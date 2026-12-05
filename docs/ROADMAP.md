@@ -239,7 +239,7 @@ ACLED, Ookla, WHO GHO, NHM BII (NC-SA, replaced by the CC BY one), SOS data take
 from the catalogue. OpenSky, Blitzortung and TeleGeography stay out unless their letters
 get a yes.
 
-Done on 5 December 2026 (version 1.3.0, not yet published when this was written):
+Done on 5 December 2026 (version 1.3.0, published that evening):
 
 - **Three ways to draw the Earth**: real, relief (hypsometric colours, heights exaggerated
   45 times, the sea floor laid bare) and lines (coasts, contours, graticule). Explore has a
@@ -258,9 +258,9 @@ Done on 5 December 2026 (version 1.3.0, not yet published when this was written)
 
 Left open by that round:
 
-- "Who knocks" is a dated snapshot made by hand (`scripts/prepare-machine.mjs scans`): to
-  make it daily, the workflow has to run it and keep the DB-IP City Lite download (a
-  monthly file) in its cache.
+- Done the same evening: "Who knocks" is daily. The workflow runs
+  `scripts/prepare-machine.mjs scans` and keeps the monthly DB-IP City Lite file in its
+  cache; the committed day is the fallback when a source fails.
 - The texts of the new chapters in Chinese, Japanese, Korean, Arabic, Hindi and Russian
   await a native review, like the rest of those dictionaries.
 - New sounds for the machine (a power-grid hum, a cabin in flight, a data centre): the

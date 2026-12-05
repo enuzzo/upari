@@ -11,9 +11,11 @@
 //              CC BY-NC-SA), placed by city with the free DB-IP City Lite database (CC BY 4.0)
 //              → public/layers/scans.json
 // Run by hand: node scripts/prepare-machine.mjs [plants] [airways] [plates] [scans]
-// Needs `unzip` (plants). Downloads are kept in $UPARI_TMP (default: the system temp folder).
+// The daily workflow runs `scans` only; the other three are releases that no longer change.
+// Needs `unzip` (plants). Downloads are kept in $UPARI_TMP (default: the system temp folder);
+// the monthly DB-IP file in $DBIP_DIR when set, so the workflow can keep it between runs.
 import { execFileSync } from 'node:child_process';
-import { createReadStream, existsSync, mkdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { createGunzip } from 'node:zlib';
 import { tmpdir } from 'node:os';
@@ -26,8 +28,8 @@ const UA = { 'User-Agent': 'Upari/1.3 (+https://upari.earth)' };
 const write = (file, obj) => { writeFileSync(`${PUBLIC}${file}.part`, JSON.stringify(obj)); renameSync(`${PUBLIC}${file}.part`, `${PUBLIC}${file}`); console.log(`wrote ${file}: ${(statSync(PUBLIC + file).size / 1024).toFixed(0)} KB`); };
 const r2 = (x) => Math.round(x * 100) / 100;
 
-async function download(url, name, maxAgeDays = 20) {
-  const path = join(TMP, name);
+async function download(url, name, maxAgeDays = 20, dir = TMP) {
+  const path = join(dir, name);
   if (existsSync(path) && Date.now() - statSync(path).mtimeMs < maxAgeDays * 864e5 && statSync(path).size > 1000) return path;
   const res = await fetch(url, { headers: UA });
   if (!res.ok) throw new Error(`${res.status} ${url}`);
@@ -166,12 +168,17 @@ const JOBS = {
     const toInt = (ip) => ip.split('.').reduce((n, p) => n * 256 + Number(p), 0);
     const want = src.map((s) => ({ n: toInt(s.ip), reports: Number(s.count) || 0, targets: Number(s.attacks) || 0 })).sort((a, b) => a.n - b.n);
     // DB-IP City Lite of this month (or the last one, early in the month): rows sorted by address.
+    // One download a month: the file is kept and used again until the next one is out.
+    const dbDir = process.env.DBIP_DIR || TMP;
+    mkdirSync(dbDir, { recursive: true });
     let db = null;
     for (const back of [0, 1]) {
       const m = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - back, 1)).toISOString().slice(0, 7);
-      try { db = await download(`https://download.db-ip.com/free/dbip-city-lite-${m}.csv.gz`, `dbip-city-lite-${m}.csv.gz`, 40); break; } catch (err) { console.warn(String(err)); }
+      try { db = await download(`https://download.db-ip.com/free/dbip-city-lite-${m}.csv.gz`, `dbip-city-lite-${m}.csv.gz`, 70, dbDir); break; } catch (err) { console.warn(String(err)); }
     }
     if (!db) throw new Error('DB-IP City Lite unavailable');
+    // Only the month in use stays in the folder.
+    for (const f of readdirSync(dbDir)) if (/^dbip-city-lite-.*\.csv\.gz(\.part)?$/.test(f) && join(dbDir, f) !== db) rmSync(join(dbDir, f), { force: true });
     const cities = new Map();
     let k = 0, placed = 0;
     const rl = createInterface({ input: createReadStream(db).pipe(createGunzip()), crlfDelay: Infinity });
@@ -195,6 +202,9 @@ const JOBS = {
       }
     }
     rl.close();
+    // A database that places too few addresses is a broken download: keep the published day.
+    if (placed < src.length * 0.8) throw new Error(`DB-IP placed only ${placed} of ${src.length} addresses`);
+    if (!summary || !(Number(summary.records) > 0)) throw new Error(`DShield: no summary of ${day}`);
     const list = [...cities.values()].sort((a, b) => b.reports - a.reports);
     const byCountry = {};
     for (const c of list) byCountry[c.cc] = (byCountry[c.cc] ?? 0) + c.ips;

@@ -97,7 +97,7 @@ node scripts/prepare-earth.mjs    # day, night, cloud and relief textures
 node scripts/prepare-fields.mjs   # GFS winds and OSCAR currents
 node scripts/prepare-layers.mjs   # sea, anomalies, ice, chlorophyll, rain, fires and more
 node scripts/prepare-sky.mjs      # Sun, aurora, satellites, debris, launches, fireballs, asteroids, Voyager
-node scripts/prepare-machine.mjs  # power plants, air routes, plate boundaries, scans (by hand)
+node scripts/prepare-machine.mjs  # power plants, air routes, plate boundaries (by hand); scans (daily)
 node scripts/prepare-wdi.mjs      # World Bank indicators (by hand)
 node scripts/prepare-climate.mjs  # temperature, CO₂, sea ice
 node scripts/prepare-stars.mjs    # Yale Bright Star Catalogue
@@ -117,8 +117,8 @@ ambience, active after the first click), Esc closes panels.
 The workflow [`pages.yml`](.github/workflows/pages.yml) runs every day at 10:41 UTC (after
 NASA publishes the previous day's data), on every push to `main` and on demand. It downloads
 winds, sea, anomalies, ice, phytoplankton, 24 hours of rain, fires, earthquakes, cyclones,
-lightning, snow and ice, marine heatwaves, the sky and the orbit of the ISS, rebuilds the
-site and publishes it to https://upari.earth (SiteGround, over FTPS, with
+lightning, snow and ice, marine heatwaves, the sky, the orbit of the ISS and the previous
+day's scans of the internet, rebuilds the site and publishes it to https://upari.earth (SiteGround, over FTPS, with
 [`scripts/deploy-siteground.sh`](scripts/deploy-siteground.sh): it sends only the files that
 changed, `index.html` last). Credentials live in the repository secrets (`DEPLOY_HOST`,
 `DEPLOY_PORT`, `DEPLOY_USER`, `DEPLOY_PASSWORD`, `DEPLOY_PATH`) and, locally, in `.env`,

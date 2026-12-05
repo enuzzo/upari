@@ -15,15 +15,31 @@ export interface SatMeta {
   fetched: string;
 }
 
+export interface Orbiters<M> { points: Points; material: ShaderMaterial; meta: M; base: number }
+
 /** Colours by kind: other, Starlink, other constellations, navigation, geostationary, stations. */
 const KIND = ['#a8bedf', '#7fd8ff', '#b4a3ff', '#ffd27a', '#ff9f6b', '#ffffff'];
 /** μ in Earth radii³ per minute². */
 const MU = (398600.4418 * 3600) / 6378.137 ** 3;
 
-export async function loadSatellites() {
+/** A debris cloud: the pieces still in orbit of one breakup. */
+export interface DebrisMeta {
+  count: number;
+  base: string;
+  events: { id: string; year: number; count: number }[];
+  source: string;
+  fetched: string;
+}
+
+/** Colours of the breakups, in the order of the file. */
+export const DEBRIS_COLORS = ['#ff5d73', '#ffb84d', '#7fd8ff', '#c98bff'];
+
+export function loadSatellites(): Promise<Orbiters<SatMeta>>;
+export function loadSatellites(name: 'debris', colors: string[]): Promise<Orbiters<DebrisMeta>>;
+export async function loadSatellites(name = 'satellites', colors: string[] = KIND): Promise<Orbiters<any>> {
   const [meta, buf] = await Promise.all([
-    fetch(fresh('sky/satellites.json')).then((r) => { if (!r.ok) throw new Error('no satellites'); return r.json() as Promise<SatMeta>; }),
-    fetch(fresh('sky/satellites.bin')).then((r) => { if (!r.ok) throw new Error('no satellites'); return r.arrayBuffer(); }),
+    fetch(fresh(`sky/${name}.json`)).then((r) => { if (!r.ok) throw new Error(`no ${name}`); return r.json(); }),
+    fetch(fresh(`sky/${name}.bin`)).then((r) => { if (!r.ok) throw new Error(`no ${name}`); return r.arrayBuffer(); }),
   ]);
   const el = new Float32Array(buf);
   const n = el.length / 8;
@@ -31,7 +47,7 @@ export async function loadSatellites() {
   for (let i = 0; i < n; i++) {
     a0.set(el.subarray(i * 8, i * 8 + 4), i * 4);
     a1.set(el.subarray(i * 8 + 4, i * 8 + 8), i * 4);
-    col.set(hexToLinear(KIND[el[i * 8 + 7]] ?? KIND[0]), i * 3);
+    col.set(hexToLinear(colors[el[i * 8 + 7]] ?? colors[0]), i * 3);
   }
   const geo = new BufferGeometry();
   // three needs a position attribute; the real one is computed in the shader.
@@ -42,13 +58,13 @@ export async function loadSatellites() {
   const material = new ShaderMaterial({
     uniforms: {
       uMinutes: { value: 0 }, uGmst: { value: 0 }, uSun: { value: new Vector3(1, 0, 0) }, uOpacity: { value: 0 },
-      uPixelRatio: { value: Math.min(devicePixelRatio, 2) }, uMu: { value: MU },
+      uPixelRatio: { value: Math.min(devicePixelRatio, 2) }, uMu: { value: MU }, uPlain: { value: name === 'satellites' ? 0 : 1 },
     },
     vertexShader: /* glsl */ `
       attribute vec4 el0; // a (Earth radii), e, i, node
       attribute vec4 el1; // argument of perigee, mean anomaly at epoch, epoch (minutes from base), kind
       attribute vec3 tint;
-      uniform float uMinutes, uGmst, uMu, uPixelRatio;
+      uniform float uMinutes, uGmst, uMu, uPixelRatio, uPlain;
       uniform vec3 uSun;
       varying vec3 vColor;
       varying float vLit;
@@ -82,7 +98,7 @@ export async function loadSatellites() {
         vec4 mv = modelViewMatrix * vec4(pos, 1.0);
         gl_Position = projectionMatrix * mv;
         // Stations largest; the few navigation and geostationary satellites a little larger than the crowd.
-        float big = el1.w > 4.5 ? 3.0 : el1.w > 2.5 ? 1.8 : 1.0;
+        float big = uPlain > 0.5 ? 0.8 : el1.w > 4.5 ? 3.0 : el1.w > 2.5 ? 1.8 : 1.0;
         gl_PointSize = clamp(5.0 * big / max(-mv.z, 1.0) * 3.0, 1.5 * big, 7.0 * big) * uPixelRatio;
       }`,
     fragmentShader: /* glsl */ `

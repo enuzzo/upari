@@ -55,6 +55,8 @@ const ko: Dict = {
   lang: { name: '한국어', locale: 'ko-KR', dir: 'ltr' },
 
   rail: {
+    forma: '모양', centrali: '발전소', rotteaeree: '항공로', rete: '온라인', sonde: '두드리는 자',
+    ricchezza: '부', prezzi: '물가', poverta: '빈곤', detriti: '잔해',
   },
 
   page: {
@@ -102,7 +104,7 @@ const ko: Dict = {
     embedOpen: 'Upari 열기',
   },
 
-  stories: { pianeta: '지금, 이 행성', natura: '자연', persone: '사람들', cielo: '지금, 이 하늘' },
+  stories: { pianeta: '지금, 이 행성', natura: '자연', persone: '사람들', cielo: '지금, 이 하늘', macchina: '기계' },
 
   compass: { N: 'N', S: 'S', E: 'E', W: 'W' },
 
@@ -140,7 +142,10 @@ const ko: Dict = {
     clouds: '구름',
     spin: '천천히 회전',
     compare: '전후 비교하기',
-    groups: { planet: '행성', nature: '자연', people: '사람들', sky: '하늘' },
+    view: '보기',
+    views: { real: '실제', relief: '기복', blueprint: '선' },
+    raise: '나라를 솟아오르게',
+    groups: { planet: '행성', nature: '자연', people: '사람들', sky: '하늘', machine: '기계' },
     layers: {
       adesso: '지금의 지구', venti: '바람', correnti: '해류', mare: '해수면 온도',
       anomalia: '평소보다 따뜻한 바다', plancton: '식물성 플랑크톤', pioggia: '비, 최근 24시간',
@@ -163,6 +168,9 @@ const ko: Dict = {
       ondate: '해양 열파, 오늘', fumo: '화석연료 CO₂, 배출되는 곳 (2024)',
       livello: '해수면 높이', onde: '파도, 최근 24시간',
       migranti: '외국 출생', co2: '1인당 CO₂', rifugiati: '출신국별 난민',
+      forma: '지구의 모양과 판', centrali: '발전소', rotteaeree: '항공로, 2014',
+      rete: '인터넷 이용자', cellulari: '휴대전화 가입', sonde: '네트워크의 문을 두드리는 자',
+      ricchezza: '1인당 GDP', prezzi: '물가 상승률', poverta: '극심한 빈곤', detriti: '우주 잔해',
     },
   },
 
@@ -305,6 +313,11 @@ const ko: Dict = {
     solarDay: '태양시 · 낮',
     solarNight: '태양시 · 밤',
     solarDusk: '태양시 · 황혼',
+    airport: (n: number, s: string) => `정기 취항지 ${s}곳`,
+    height: (m: string) => `해발 약 ${m} m`,
+    depth: (m: string) => `해저 약 ${m} m`,
+    heightSub: '땅의 높이',
+    depthSub: '해저의 깊이',
     measured: (year: number) => `${year}년 값`,
   },
 
@@ -368,6 +381,11 @@ const ko: Dict = {
     dam: (year: number) => `${year}년에 완공된 댐`,
     damUndated: '댐, 연도 미상',
     damSub: (cap: string, height: string | null) => `저수지 용량 ${millions(cap)} m³${height ? ` · 높이 ${height} m` : ''}`,
+    /** Coal, gas, oil, nuclear, hydro, wind, solar, other. */
+    fuels: ['석탄', '가스', '석유', '원자력', '물', '바람', '태양', '기타'],
+    plant: (fuel: string, mw: string) => `${fuel} · ${mw} MW`,
+    plantSub: '발전소',
+    scan: (n: number, s: string) => `주소 ${s}개`,
   },
 
   classe: {
@@ -394,12 +412,18 @@ const ko: Dict = {
   },
 
   /** What kind of data a chapter or layer shows, in a chip beside its title. */
+  /** Titles of the legends made of kinds instead of a scale. */
+  keys: { plates: '판의 경계', fuels: '발전소를 돌리는 것', debris: '다음 위성의 파편:' },
   kinds: {
     observed: '측정', model: '모델', forecast: '예보', reanalysis: '재분석', estimate: '추정',
     statistics: '공식 통계', inventory: '목록', computed: '계산값', projection: '전망 포함',
   },
 
   notes: {
+    cellulari: {
+      text: '인구 100명당 휴대전화 가입 수다. 사람이 아니라 사용 중인 SIM 카드를 센다. 카드가 두 장인 사람은 두 번 세어지므로, 많은 나라가 100을 넘는다. 수치는 국제전기통신연합이 통신사업자에게서 모은 것이다.',
+      source: 'ITU, World Bank WDI 경유 · IT.CEL.SETS.P2',
+    },
     nevegiorno: {
       text: '어제의 북반구 눈과 해빙을, 구름 없이 보여 준다: NOAA 분석가들이 모든 위성과 지상 관측소를 합쳐 매일 그리는 지도이며, 해상도는 4 km다. 흰색은 눈, 파란색은 바다 위의 얼음이다. 남반구는 포함되지 않는다.',
       source: 'NOAA/NESDIS IMS 4 km · NOAA@NSIDC G02156',
@@ -516,6 +540,26 @@ const ko: Dict = {
       title: '1인당 CO₂, 한 해 동안', left: '0톤', right: '25톤', source: 'EDGAR (유럽연합 집행위원회, JRC), World Bank WDI 경유 · EN.GHG.CO2.PC.CE.AR5',
       format: (v: number) => `1인당 CO₂ ${num(v, 1)}톤`,
     },
+    internet: {
+      title: '인터넷 이용자', left: '0%', right: '100%', source: 'ITU (국제전기통신연합), World Bank WDI 경유 · IT.NET.USER.ZS',
+      format: (v: number) => `인구의 ${num(v, v < 10 ? 1 : 0)}%가 인터넷을 씀`,
+    },
+    mobile: {
+      title: '인구 100명당 휴대전화 가입', left: '0', right: '200', source: 'ITU, World Bank WDI 경유 · IT.CEL.SETS.P2',
+      format: (v: number) => `인구 100명당 가입 ${num(v)}건`,
+    },
+    gdp: {
+      title: '1인당 GDP, 같은 물가 기준', left: '0달러', right: '100,000달러', source: 'World Bank, World Development Indicators · NY.GDP.PCAP.PP.KD (2021년 국제 달러)',
+      format: (v: number) => `1인당 ${num(Math.round(v / 100) * 100)}달러`,
+    },
+    inflation: {
+      title: '1년간의 물가 상승', left: '0%', right: '30%', source: 'IMF, World Bank WDI 경유 · FP.CPI.TOTL.ZG',
+      format: (v: number) => `1년간 ${v > 0 ? '+' : ''}${num(v, 1)}%`,
+    },
+    poverty: {
+      title: '하루 3달러 미만으로 사는 사람', left: '0%', right: '80%', source: 'World Bank, Poverty and Inequality Platform, WDI 경유 · SI.POV.DDAY (하루 3달러, 2021년 물가)',
+      format: (v: number) => `인구의 ${num(v, v < 10 ? 1 : 0)}%가 하루 3달러 미만`,
+    },
     refugees: {
       title: '해외 난민, 인구 1,000명당', left: '0', right: '300', source: 'UNHCR Refugee Data Finder, CC BY 4.0, World Bank WDI 인구 기준',
       format: (v: number) => `인구 1,000명당 해외 난민 ${num(v, v < 1 ? 2 : 0)}명`,
@@ -607,6 +651,12 @@ const ko: Dict = {
     facts: [
       ['≈ 44', '지구 전체에서 1초에 치는 번개의 수, 평균'],
       ['≈ 14억', '1년 동안 치는 번개의 수'],
+      ['판의 경계', 'Peter Bird, “An updated digital model of plate boundaries” (2003), PB2002 모델; GeoJSON 버전은 Hugo Ahlenius (Nordpil), ODC Public Domain Dedication and License'],
+      ['발전소', 'World Resources Institute, Global Power Plant Database v1.3.0 (2021), CC BY 4.0'],
+      ['항공로', 'OpenFlights, 항공로와 공항 (2014년 6월), Open Database License 1.0'],
+      ['두드리는 자', 'SANS Internet Storm Center, DShield, CC BY-NC-SA 4.0; 주소의 위치: <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a>, CC BY 4.0'],
+      ['인터넷, 휴대전화, GDP, 물가, 빈곤', 'World Bank, World Development Indicators (ITU, IMF, Poverty and Inequality Platform 데이터 포함), CC BY 4.0'],
+      ['우주 잔해', 'CelesTrak, 파편의 궤도 요소'],
     ] as [string, string][],
     maracaibo: '마라카이보호',
     maracaiboSub: '지구에서 번개가 가장 많이 치는 곳',
@@ -694,6 +744,7 @@ const ko: Dict = {
     pin: (mag: string) => `규모 ${mag}`,
     pinSub: '이번 주 가장 강한 지진',
     volcanoes: '지금 분화 중인 화산, 주황색 점 (Smithsonian GVP)',
+    plates: '가는 선은 PB2002 모델(Bird, 2003)에 따른 판의 경계다.',
   },
   ghiaccio: {
     title: '얼음', kicker: '극지방의 한 해',
@@ -1072,6 +1123,91 @@ const ko: Dict = {
     there: (au: string) => `우리에게서 ${au} AU, 이 방향으로`,
     text: '지구로부터의 거리는 JPL Horizons 천체력으로 계산한다. 1천문단위(AU)는 지구와 태양 사이의 거리, 1억 5,000만 km다. 태양권계면은 태양풍이 별과 별 사이의 기체에 자리를 내주는 경계다: 보이저 1호는 2012년에, 보이저 2호는 2018년에 그곳을 넘었다.',
     source: 'NASA/JPL Horizons',
+  },
+  forma: {
+    title: '모양', kicker: '물이 없는 지구',
+    narrate: '물과 구름을 걷어 내면 지구는 제 모양을 드러낸다. 여기서는 기복을 45배 부풀렸다. 실제 축척에서는 보이지 않을 것이다. 바다 밑에는 이 행성에서 가장 긴 산맥이 뻗어 있다. 길이가 65,000킬로미터다. 선은 판의 경계다. 판이 서로 멀어지는 곳, 부딪치는 곳, 옆으로 미끄러지는 곳이다.',
+    /** Spreading, converging, sliding past. */
+    kinds: ['서로 멀어짐', '충돌', '옆으로 미끄러짐'],
+    everest: '에베레스트, 가장 높은 곳',
+    challenger: '챌린저 해연, 마리아나 해구',
+    boundaries: '판 경계의 길이, PB2002 모델',
+    exaggeration: '이 화면의 수직 과장 배율',
+    text: '높이는 수치 표고 모델(SRTM 임무와 각국의 측량)에서, 바다 밑은 ETOPO1 수심 자료에서 왔다. 여기서는 약 5 km마다 점 하나인 지도로 줄였다. 땅은 초록과 황토색, 봉우리는 흰색, 해저는 갈수록 짙어지는 파랑이다. 높이는 1,000미터마다, 깊이는 2,000미터마다 선을 그었다. 실제 축척에서 지구는 매끈하다. 에베레스트 꼭대기에서 마리아나 해구 바닥까지는 20 km가 채 되지 않으며, 이는 반지름의 천분의 3이다. 판의 경계는 Peter Bird의 PB2002 모델을 따랐다. 호박색은 두 판이 멀어지며 새 해저가 생기는 곳, 빨간색은 한 판이 다른 판 밑으로 가라앉거나 두 판이 부딪치는 곳, 하늘색은 옆으로 미끄러지는 곳이다.',
+    source: 'Mapzen Terrain Tiles (SRTM, GMTED2010, ETOPO1) · Bird (2003), PB2002',
+  },
+  centrali: {
+    title: '발전소', kicker: '전기는 어디에서 오는가',
+    narrate: (p: { total: string; gw: string; fossil: string }) => `하나하나 기록된 발전소 ${p.total}곳이 종류별로 차례로 켜진다. 먼저 석탄, 이어서 가스, 석유, 원자력, 그다음 물, 바람, 태양이다. 모두 합치면 ${p.gw}기가와트를 만들어 낼 수 있다. 그 용량의 ${p.fossil}%는 석탄, 가스, 석유를 태운다.`,
+    total: '집계된 발전소',
+    capacity: '설비 용량, 전부 합쳐서',
+    fossil: '용량이 석탄, 가스, 석유를 태움',
+    largest: (name: string, country: string) => `가장 큰 곳${name ? `: ${name}${country ? `, ${country}` : ''}` : ''}`,
+    text: 'World Resources Institute의 Global Power Plant Database는 각국의 목록과 공개 자료를 모아 167개국 약 35,000곳의 발전소를 하나의 집계로 묶었다. 점의 크기는 용량을 따르고, 색은 무엇이 발전소를 돌리는지를 말해 준다. 이것은 측정이 아니라 목록이며, 나이가 있다. 마지막 버전은 2021년의 것이고 더는 갱신되지 않는다. 큰 발전소는 거의 다 들어 있지만, 작거나 최근에 생긴 시설은 많이 빠져 있다. 특히 태양광과 풍력이 그렇다. 그 뒤로 다른 어떤 원천보다 크게 늘어난 것이 이 둘이다. 용량은 발전소가 최대로 만들 수 있는 양이지 실제로 만드는 양이 아니다. 태양과 바람은 석탄이나 원자력보다 가동하는 시간이 짧다.',
+    source: (month: string) => `World Resources Institute, Global Power Plant Database v1.3.0 · ${month} · CC BY 4.0`,
+  },
+  rotteaeree: {
+    title: '하늘의 길', kicker: '정기 항공편의 연결망',
+    narrate: (p: { routes: string; airports: string; month: string }) => `정기 항공로 ${p.routes}개가 공항 ${p.airports}곳을 잇는다. 먼저 짧은 노선이 그려지고, 이어서 대륙과 대양을 건너는 노선이 그려진다. 모두 구 위의 가장 짧은 길을 따른다. 이것은 ${p.month}의 연결망이다. OpenFlights가 열린 라이선스로 공개한 마지막 완전한 모습이다.`,
+    routes: '두 공항을 잇는 연결',
+    airports: '항공로가 하나 이상인 공항',
+    hub: (n: string) => `취항지가 가장 많은 공항: ${n}`,
+    longest: (a: string, b: string) => `가장 긴 항공로: ${a} – ${b}`,
+    text: 'OpenFlights는 2014년 6월까지 수백 개 항공사의 정기 항공로를 모았다. 누가 어디에서 어디로 나는지만 담겼고, 운항 횟수나 승객 수는 없다. 호는 모두 두 공항 사이의 연결 하나이며, 여러 항공사가 운항해도 한 번만 그렸다. 경로는 대원을 따른다. 유럽과 아메리카 사이의 항로가 그린란드 가까이를 지나는 까닭이다. 호의 높이는 읽기 쉽게 하려는 것일 뿐이다. 여객기는 약 10킬로미터 높이를 나는데, 이 축척에서는 얇은 막에 불과하다. 그 뒤로 연결망은 달라졌다. 새 노선이 생기고, 사라진 항공사가 있고, 팬데믹이 있었다.',
+    source: (month: string) => `OpenFlights · 항공로와 공항, ${month} · Open Database License`,
+  },
+  rete: {
+    title: '온라인', kicker: '인터넷을 쓰는 사람, 2000년부터',
+    narrate: (p: { then: string; now: string; year: number; below: string }) => `2005년에는 인류의 ${p.then}%가 인터넷을 썼다. ${p.year}년에는 ${p.now}%다. 2000년부터 나라들이 하나씩 차례로 켜지는 모습을 지켜보자. ${p.below}개국에서는 아직도 두 사람 중 한 사람 미만만 온라인에 있다.`,
+    world: (year: number) => `인류가 인터넷을 씀 (${year}년)`,
+    high: '인구의 90% 이상이 온라인인 나라',
+    low: '인구의 절반이 안 되는 사람이 온라인인 나라',
+    mobile: (year: number) => `세계의 인구 100명당 휴대전화 가입 (${year}년)`,
+    text: '지난 석 달 동안 어떤 기기로든 한 번이라도 접속했다면 인터넷을 쓰는 사람이다. 각국의 조사가 이를 묻고, 국제전기통신연합이 답을 모아 빈 곳을 추정치로 채운다. 연결이 얼마나 빠른지, 얼마나 드는지, 얼마나 자주 쓰는지는 말해 주지 않는다. 세계의 수치는 World Bank가 발표한 것이며, 각국의 수치는 한두 해 늦게 도착한다.',
+  },
+  sonde: {
+    title: '두드리는 자', kicker: '들어오려는 시도, 하루치',
+    narrate: (p: { day: string; records: string; sources: string; shown: string }) => `인터넷에 연결된 모든 컴퓨터는 하루 종일 아무도 청하지 않은 접속을 받는다. 열린 문을 찾아 문을 하나씩 밀어 보는 프로그램들이다. ${p.day}에 DShield 자원봉사자들의 센서가 이런 접속을 ${millions(p.records)}번 헤아렸고, 주소는 ${p.sources}개였다. 여기에는 가장 끈질긴 ${p.shown}곳이 등록된 도시에 표시되어 있다.`,
+    millions: (n: string) => `${millions(n)}`,
+    records: (day: string) => `${day} 센서에 기록된 시도`,
+    sources: '시도가 나온 주소',
+    cities: (countries: string) => `지도 위의 도시, ${countries}개국`,
+    top: (share: string) => `주소가 가장 많은 세 나라: 표시된 것의 ${share}%`,
+    text: 'DShield는 자원봉사자들이 운영하고 SANS Internet Storm Center가 조율하는 센서 네트워크다. 아무것도 제공하지 않고 들어오려는 자를 기록만 하는 컴퓨터들이다. 거의 전부가 자동이다. 다른 희생자를 찾는 감염된 컴퓨터와 기기, 빌린 서버, 그리고 공개적으로 네트워크 전체를 훑는 연구자들도 있다. 주소가 알려 주는 것은 기계가 등록된 곳이지 그것을 조종하는 사람이 아니다. 공격하는 쪽은 거의 언제나 남의 기계를 거친다. 대형 데이터 센터가 있는 도시가 두드러지는 까닭이다. 점은 주소가 많을수록 커지고, 위치는 DB-IP 데이터베이스에서 온 것으로 도시 단위까지만 정확하다. 이것은 하루의 모습이지 실시간 중계가 아니다.',
+    source: (day: string) => `SANS Internet Storm Center, DShield · ${day} · CC BY-NC-SA 4.0 · 위치: DB-IP City Lite, CC BY 4.0`,
+  },
+  ricchezza: {
+    title: '부', kicker: '한 사람당 나라가 만들어 내는 것',
+    narrate: (p: { then: string; now: string; year: number }) => `나라마다 한 해 동안 만들어 낸 것의 가치를 인구로 나누고, 어디에서나 같은 물가로 재어, 그만큼 솟아오른다. 1990년 세계의 평균은 1인당 ${p.then}달러였고, ${p.year}년에는 ${p.now}달러다. 누가 오르는지, 누가 땅에 남는지, 서로 얼마나 멀어졌는지 지켜보자.`,
+    world: (year: number) => `세계의 평균 (${year}년)`,
+    highest: (v: string) => `가장 높음: ${v}`,
+    lowest: (v: string) => `가장 낮음: ${v}`,
+    ratio: '가장 높은 나라와 가장 낮은 나라 사이',
+    text: '1인당 국내총생산이며, 2021년 국제 달러 기준이다. 구매력평가로, 곧 나라마다 생활비가 다른 것을 바로잡고 인플레이션을 뺀 값이라 여러 해를 비교할 수 있다. 이것은 평균이다. 한 나라 안에서 부가 어떻게 나뉘는지는 말해 주지 않고, 무급 노동도 환경 피해도 세지 않는다. 금융이나 석유가 많은 작은 나라가 맨 위에 오르는 일이 잦다. 높이와 색은 값의 제곱근을 따른다. 가장 가난한 나라도 읽을 수 있게 하려는 것이다. 두 배 높은 나라는 약 네 배를 만들어 낸다.',
+  },
+  prezzi: {
+    title: '물가', kicker: '물가 상승, 2019년부터',
+    narrate: (p: { before: string; peak: string; peakYear: number; now: string; year: number }) => `나라별로 한 해 동안 물가가 얼마나 올랐는지 본다. 2019년에는 순위 한가운데에 있는 나라에서 ${p.before}% 올랐다. 그 뒤 팬데믹이 왔고, 에너지와 곡물이 비싸졌다. ${p.peakYear}년에는 ${p.peak}%였다. ${p.year}년에는 ${p.now}%다. 색이 밝게 남은 곳에서는 돈이 달마다 가치를 잃는다.`,
+    world: (year: number) => `세계의 물가 상승률 중앙값 (${year}년)`,
+    high: (year: number) => `물가가 10% 이상 오른 나라 (${year}년)`,
+    falling: '물가가 내린 나라',
+    highest: (v: string) => `가장 높음: ${v}`,
+    text: '인플레이션은 소비자물가지수가 1년 사이에 오른 폭이다. 가계가 쓰는 돈을 대표하도록 각국 통계청이 고른 상품과 서비스 묶음의 값이다. 수치는 각국이 국제통화기금에 보고한 것이다. 세계의 값은 중앙값이어서, 나라의 절반은 그보다 위에, 절반은 아래에 있다. 눈금은 30%에서 멈춘다. 그 위에서는 색이 더 변하지 않지만, 커서는 실제 값을 읽어 준다. 어떤 나라는 해마다 수치를 발표하지 않는다.',
+  },
+  poverta: {
+    title: '빈곤', kicker: '하루 3달러 미만',
+    narrate: (p: { then: string; thenYear: number; now: string; year: number }) => `${p.thenYear}년에는 인류의 ${p.then}%가 하루 3달러가 안 되는 돈으로 살았다. ${p.year}년에는 ${p.now}%다. 40여 년 사이의 일이다. 그러나 모든 곳이 그런 것은 아니다. 나라마다 가장 최근의 조사를 보여 주는데, 어떤 나라에서는 아직도 절반이 넘는 사람이 그 선 아래에서 산다.`,
+    world: (year: number) => `인류가 하루 3달러 미만으로 삶 (${year}년)`,
+    highest: (v: string, year: number) => `가장 높은 값: ${v}, ${year}년 조사`,
+    text: '극심한 빈곤의 국제 기준선은 1인당 하루 3달러이며, 2021년 물가와 구매력평가를 따른다. 가장 가난한 나라에서 최소한의 음식, 옷, 잠자리에 드는 돈이다. World Bank는 가구 조사로 이를 재는데, 많은 나라는 여러 해에 한 번만 조사한다. 그래서 나라마다 가장 최근 조사를 보여 주고, 커서가 그 해를 알려 준다. 조사가 없는 나라는 어둡게 남는다. 전쟁 중인 여러 나라가 그 속에 있다. 세계의 수치는 이런 빈 곳을 채운 World Bank의 추정치다.',
+  },
+  detriti: {
+    title: '잔해', kicker: '산산조각 난 위성 넷',
+    narrate: (p: { count: string }) => `이 점 ${p.count}개는 위성이 아니다. 산산조각 난 위성 네 대의 조각들이며, 아직 궤도에 있다. 둘은 2009년 시베리아 상공에서 충돌했다. 둘은 2007년과 2021년에 시험으로 미사일에 일부러 파괴되었다. 파편 하나하나는 초속 7킬로미터가 넘는 속도로 날고, 다른 위성에게도 같은 일을 일으킬 수 있다.`,
+    pieces: (name: string) => `추적되는 ${name}의 파편`,
+    text: '2007년 중국은 자국의 기상위성 Fengyun-1C를 고도 865 km에서 미사일로 파괴했다. 지금까지 만들어진 가장 큰 잔해 구름이다. 2009년 2월 10일에는 작동을 멈춘 러시아 위성 Cosmos 2251과 작동 중이던 위성 Iridium 33이 789 km에서 충돌했다. 온전한 위성 두 대가 부딪친 최초의 사고였다. 2021년에는 러시아가 시험으로 Cosmos 1408을 파괴했다. 이 위성은 더 낮은 궤도에 있었고, 그 조각들은 거의 다 이미 대기로 돌아와 불타 없어졌다. 여기에는 레이더로 추적할 만큼 큰 파편, 곧 약 10센티미터 이상인 것만 있으며, 저마다 궤도 요소에 따라 지금 있는 자리에 표시된다. 아무도 추적하지 않는 더 작은 파편은 훨씬 많다. ESA의 추정으로는 1센티미터보다 큰 것만 100만 개가 넘는다.',
+    unavailable: '오늘은 잔해의 궤도가 도착하지 않았다. CelesTrak이 응답하지 않았다. 내일 다시 시도한다.',
+    source: (day: string) => `CelesTrak · 파편의 궤도 요소 · ${day}`,
   },
 };
 

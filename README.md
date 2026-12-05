@@ -1,7 +1,7 @@
 # Upari
 
 The planet Earth told through today's data. An interactive documentary for the desktop (it
-also works on a phone held upright): four stories of short chapters, a written narration, and
+also works on a phone held upright): five stories of short chapters, a written narration, and
 a globe you can drag, bring as close as 10 m per pixel and question point by point.
 
 ## Stories
@@ -11,7 +11,8 @@ a globe you can drag, bring as close as 10 m per pixel and question point by poi
   Lightning (GOES GLM, the last half hour, over the LIS/OTD climatology) · Currents (OSCAR) ·
   The warmth of the sea (GHRSST MUR) · Marine heatwaves (Hobday method on NOAA OISST) ·
   Fever (sea temperature anomaly) · The sea in bloom (PACE) · Rain (GPM IMERG, 24 hours) ·
-  Fire (FIRMS) · The Earth shakes (USGS, with GVP volcanoes) · Ice (GAMSSA, with icebergs) ·
+  Fire (FIRMS) · The shape (the relief with the water taken away, and the plate boundaries
+  of PB2002) · The Earth shakes (USGS, with GVP volcanoes) · Ice (GAMSSA, with icebergs) ·
   Lights (Black Marble) · Up there (the ISS in real time) · A day on Earth.
 - **Nature**: Green breath (NDVI) · The breath of carbon (Mauna Loa, NOAA CarbonTracker) · Lost forests
   (Hansen/GFW) · The mangroves (Global Mangrove Watch) · How much nature is left
@@ -23,11 +24,17 @@ a globe you can drag, bring as close as 10 m per pixel and question point by poi
   electricity (World Bank WDI) · The world lights up (night lights 1992–2024) · Where it
   burns (ODIAC fossil CO₂) · The footprint · Far from home · Fleeing and The routes of asylum
   (UNHCR) · The wars (UCDP).
+- **The machine**: Power plants (WRI Global Power Plant Database) · Air routes
+  (OpenFlights) · Online (ITU, World Bank WDI) · Who knocks (DShield scans of the internet,
+  on a globe drawn in lines) · Wealth (GDP per person, each country raised by its number) ·
+  Prices (inflation) · Poverty (World Bank WDI).
 - **The sky, right now**: The Sun (SDO) · The aurora (NOAA SWPC) · The satellites
-  (CelesTrak) · Departures (Launch Library 2) · Shooting stars and Passing by (JPL CNEOS) ·
+  (CelesTrak) · The debris (the fragments of four breakups, CelesTrak) · Departures (Launch Library 2) · Shooting stars and Passing by (JPL CNEOS) ·
   One light day (Voyager, JPL Horizons).
 
-Next to the stories: Explore (every layer on its own, with a note on how to read it), Your
+Next to the stories: Explore (every layer on its own, with a note on how to read it; the
+globe can be shown as it is, as bare relief or drawn in lines, and the countries of a
+statistic can be raised by their number), Your
 place (search a place, read what is there, see when the Space Station passes overhead), a
 card for each country, a postcard of the current view and a mode for classrooms.
 
@@ -60,7 +67,7 @@ The text of "Why Upari", opened from the copyright line at the bottom right, is 
 
 The version is the one in `package.json` and appears at the bottom right next to the
 Netmilk Studio copyright (the year is the current one). It goes up a patch for fixes (1.1.1)
-and a minor for new features (1.2.0).
+and a minor for new features (1.3.0).
 
 ## Engine
 
@@ -68,7 +75,10 @@ three.js and custom shaders: single-scattering atmosphere (Rayleigh + Mie) on bo
 and the surface, sunlight computed for the present instant, relief from a DEM in grazing
 light, clouds 10 km up carried by the real winds (flow map) with their parallax and shadow,
 a sea glint that moves with the wind, GPU particles for winds and currents, scientific
-palettes resampled bicubically, HDR bloom and ACES tone mapping. Close up, EOX Sentinel-2
+palettes resampled bicubically, HDR bloom and ACES tone mapping. The same sphere can be drawn
+in three styles: real, relief (hypsometric colours, the heights exaggerated 45 times and the
+sea floor laid bare) and lines (coasts, contours and a graticule); the vertices are displaced
+in the shader, by the relief or by a country's number. Close up, EOX Sentinel-2
 cloudless tiles are loaded. Resolution adapts by itself when the GPU struggles, and motion
 is reduced when the system asks for it.
 
@@ -86,7 +96,9 @@ Data (all regenerable, ImageMagick required):
 node scripts/prepare-earth.mjs    # day, night, cloud and relief textures
 node scripts/prepare-fields.mjs   # GFS winds and OSCAR currents
 node scripts/prepare-layers.mjs   # sea, anomalies, ice, chlorophyll, rain, fires and more
-node scripts/prepare-sky.mjs      # Sun, aurora, launches, fireballs, asteroids, Voyager
+node scripts/prepare-sky.mjs      # Sun, aurora, satellites, debris, launches, fireballs, asteroids, Voyager
+node scripts/prepare-machine.mjs  # power plants, air routes, plate boundaries, scans (by hand)
+node scripts/prepare-wdi.mjs      # World Bank indicators (by hand)
 node scripts/prepare-climate.mjs  # temperature, CO₂, sea ice
 node scripts/prepare-stars.mjs    # Yale Bright Star Catalogue
 node tools/shots.mjs http://127.0.0.1:4181/ shots   # QA screenshots in headless Chrome

@@ -14,7 +14,7 @@ import { countryName } from '../i18n/regions';
 // a year without a value stays empty.
 
 export type AtlasId = 'population' | 'birth' | 'death' | 'balance' | 'life' | 'under5' | 'electricity' | 'unemployment'
-  | 'migrants' | 'co2' | 'refugees';
+  | 'migrants' | 'co2' | 'refugees' | 'internet' | 'mobile' | 'gdp' | 'inflation' | 'poverty';
 
 export interface AtlasDef {
   /** Fixed scale for every year and country, so a colour always means the same value. */
@@ -25,7 +25,7 @@ export interface AtlasDef {
   palette: Stop[];
   /** Drawn as coloured countries (population is drawn as dust instead). */
   fill: boolean;
-  file: 'world' | 'health' | 'electricity' | 'migrants' | 'co2' | 'refugees';
+  file: 'world' | 'health' | 'electricity' | 'migrants' | 'co2' | 'refugees' | 'internet' | 'mobile' | 'gdp' | 'inflation' | 'poverty';
   /** Measured only now and then (every five years): a year shows the latest measurement before it. */
   hold?: boolean;
 }
@@ -75,6 +75,27 @@ export const ATLAS: Record<AtlasId, AtlasDef> = {
     min: 0, max: 300, curve: 0.4, fill: true, file: 'refugees',
     palette: [[0, '#141a26'], [0.2, '#2f3f63'], [0.5, '#8a5aa8'], [0.8, '#e07ab0'], [1, '#ffd0e4']],
   },
+  // The machine: who is connected, and what money measures.
+  internet: {
+    min: 0, max: 100, curve: 1, fill: true, file: 'internet',
+    palette: [[0, '#0d1220'], [0.25, '#1f2f66'], [0.5, '#2f6fd0'], [0.75, '#4fd0e8'], [1, '#e8fffb']],
+  },
+  mobile: {
+    min: 0, max: 200, curve: 0.8, fill: true, file: 'mobile',
+    palette: [[0, '#10121c'], [0.3, '#3a2a66'], [0.55, '#8a4fc0'], [0.8, '#e88ad8'], [1, '#fff0fa']],
+  },
+  gdp: {
+    min: 0, max: 100000, curve: 0.5, fill: true, file: 'gdp',
+    palette: [[0, '#0e1512'], [0.25, '#1f4a3a'], [0.5, '#3f9a6a'], [0.75, '#c8d870'], [1, '#fff6c8']],
+  },
+  inflation: {
+    min: 0, max: 30, curve: 0.6, fill: true, file: 'inflation',
+    palette: [[0, '#101826'], [0.2, '#2a4a5a'], [0.5, '#c8a050'], [0.8, '#f06a3a'], [1, '#ff3a5a']],
+  },
+  poverty: {
+    min: 0, max: 80, curve: 0.6, fill: true, file: 'poverty', hold: true,
+    palette: [[0, '#10141c'], [0.2, '#3a2f4a'], [0.5, '#a04a5a'], [0.8, '#f08a4a'], [1, '#ffe0a0']],
+  },
 };
 
 /** World Bank regions of origin, for the routes from every origin: colour and order. */
@@ -105,6 +126,7 @@ export class Atlas {
   idMap: Texture | null = null;
   private series = new Map<AtlasId, Series>();
   private textures = new Map<AtlasId, DataTexture>();
+  private worldSeries = new Map<AtlasId, (number | null)[]>();
   private palettes = new Map<AtlasId, Texture>();
   relations: Relation[] = [];
   asylumByCountry: Series = {};
@@ -145,8 +167,8 @@ export class Atlas {
     this.series.set('under5', health.values);
     this.series.set('electricity', electricity.values);
     // The newer indicators are optional: the atlas still works without them.
-    await Promise.all((['migrants', 'co2', 'refugees'] as const).map((id) =>
-      get(`${id}.json`).then((d) => { this.series.set(id, d.values); }).catch(() => {})));
+    await Promise.all((['migrants', 'co2', 'refugees', 'internet', 'mobile', 'gdp', 'inflation', 'poverty'] as const).map((id) =>
+      get(`${id}.json`).then((d) => { this.series.set(id, d.values); if (d.world) this.worldSeries.set(id, d.world); }).catch(() => {})));
     this.relations = asylum.relations;
     this.asylumByCountry = asylum.values;
     this.countries = countries;
@@ -266,6 +288,17 @@ export class Atlas {
     for (let y = this.years.length - 1; y >= 0; y--) if (Object.values(s).some((row) => row[y] != null)) return this.years[y];
     return this.years[0];
   }
+
+  /** The World Bank's own figure for the whole world, and the year it is of (the latest up to `year`). */
+  worldValue(id: AtlasId, year: number): { value: number; year: number } | null {
+    const row = this.worldSeries.get(id);
+    if (!row) return null;
+    for (let y = Math.min(Math.round(year) - this.years[0], row.length - 1); y >= 0; y--) if (row[y] != null) return { value: row[y]!, year: this.years[y] };
+    return null;
+  }
+
+  /** Whether a statistic has arrived (the newer ones are optional). */
+  has(id: AtlasId) { return this.series.has(id); }
 
   /** Mean over countries weighted by their population that year: the value for the world's people. */
   worldMean(id: AtlasId, year: number): number | null {

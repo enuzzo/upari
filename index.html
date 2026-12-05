@@ -169,7 +169,16 @@
       <div class="ex-title"><span data-t="explore.hour"></span> <b id="ex-hours-label"></b> <button class="ex-now" id="ex-now" data-t="explore.backToNow"></button></div>
       <input type="range" id="ex-hours" min="-24" max="24" step="0.25" value="0" data-t-aria="explore.hoursFromNow" />
     </div>
+    <div class="ex-block">
+      <div class="ex-title" data-t="explore.view"></div>
+      <div class="ex-view" id="ex-view" role="group" data-t-aria="explore.view">
+        <button data-view="real" data-t="explore.views.real"></button>
+        <button data-view="relief" data-t="explore.views.relief"></button>
+        <button data-view="blueprint" data-t="explore.views.blueprint"></button>
+      </div>
+    </div>
     <div class="ex-block ex-switches">
+      <label class="ex-raise" id="ex-raise-row"><input type="checkbox" id="ex-raise" /> <span data-t="explore.raise"></span></label>
       <label><input type="checkbox" id="ex-real" /> <span data-t="explore.realLight"></span></label>
       <label><input type="checkbox" id="ex-clouds" /> <span data-t="explore.clouds"></span></label>
       <label><input type="checkbox" id="ex-spin" /> <span data-t="explore.spin"></span></label>
@@ -207,6 +216,7 @@
         <span class="break" aria-hidden="true"></span>
         <button class="cta cta-line" id="nature-btn"><span data-t="stories.natura"></span></button>
         <button class="cta cta-line" id="people-btn"><span data-t="stories.persone"></span></button>
+        <button class="cta cta-line" id="machine-btn"><span data-t="stories.macchina"></span></button>
         <button class="cta cta-line" id="sky-btn"><span data-t="stories.cielo"></span></button>
         <button class="ghost" id="explore-btn" data-t="page.exploreAlone"></button>
       </div>

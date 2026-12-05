@@ -5,7 +5,7 @@ import { t } from '../i18n';
 // link that opens the holder's own page in a new tab. The full notices are in
 // THIRD_PARTY_NOTICES.md and in the credits panel.
 
-interface Holder { name: string; url: string; licence?: 'CC BY 4.0' | 'CC BY-SA 4.0' }
+interface Holder { name: string; url: string; licence?: 'CC BY 4.0' | 'CC BY-SA 4.0' | 'CC BY-NC-SA 4.0' | 'ODbL 1.0' | 'ODC PDDL' }
 
 export const HOLDERS = {
   blueMarble: { name: 'NASA Blue Marble', url: 'https://visibleearth.nasa.gov/collection/1484/blue-marble' },
@@ -60,12 +60,21 @@ export const HOLDERS = {
   spacedevs: { name: 'The Space Devs', url: 'https://thespacedevs.com' },
   cneos: { name: 'NASA/JPL CNEOS', url: 'https://cneos.jpl.nasa.gov' },
   horizons: { name: 'NASA/JPL Horizons', url: 'https://ssd.jpl.nasa.gov/horizons/' },
+  wri: { name: 'WRI Global Power Plant Database', url: 'https://datasets.wri.org/datasets/global-power-plant-database', licence: 'CC BY 4.0' },
+  openflights: { name: 'OpenFlights', url: 'https://openflights.org/data', licence: 'ODbL 1.0' },
+  dshield: { name: 'SANS Internet Storm Center, DShield', url: 'https://isc.sans.edu', licence: 'CC BY-NC-SA 4.0' },
+  dbip: { name: 'DB-IP', url: 'https://db-ip.com', licence: 'CC BY 4.0' },
+  pb2002: { name: 'Bird (2003), PB2002', url: 'https://doi.org/10.1029/2001GC000252', licence: 'ODC PDDL' },
   stars: { name: 'Yale Bright Star Catalogue', url: 'https://github.com/brettonw/YaleBrightStarCatalog' },
 } satisfies Record<string, Holder>;
 
 export type HolderId = keyof typeof HOLDERS;
 
-const LICENCES = { 'CC BY 4.0': 'https://creativecommons.org/licenses/by/4.0/', 'CC BY-SA 4.0': 'https://creativecommons.org/licenses/by-sa/4.0/' };
+const LICENCES = {
+  'CC BY 4.0': 'https://creativecommons.org/licenses/by/4.0/', 'CC BY-SA 4.0': 'https://creativecommons.org/licenses/by-sa/4.0/',
+  'CC BY-NC-SA 4.0': 'https://creativecommons.org/licenses/by-nc-sa/4.0/', 'ODbL 1.0': 'https://opendatacommons.org/licenses/odbl/1-0/',
+  'ODC PDDL': 'https://opendatacommons.org/licenses/pddl/1-0/',
+};
 
 const link = (href: string, text: string) => {
   const a = document.createElement('a');

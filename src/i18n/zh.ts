@@ -19,6 +19,8 @@ const zh: Dict = {
   lang: { name: '中文', locale: 'zh-CN', dir: 'ltr' },
 
   rail: {
+    forma: '形状', centrali: '电厂', rotteaeree: '航线', rete: '上网', sonde: '谁在敲门',
+    ricchezza: '财富', prezzi: '物价', poverta: '贫困', detriti: '碎片',
   },
 
   page: {
@@ -66,7 +68,7 @@ const zh: Dict = {
     embedOpen: '打开 Upari',
   },
 
-  stories: { pianeta: '此刻的地球', natura: '自然', persone: '人类', cielo: '此刻的天空' },
+  stories: { pianeta: '此刻的地球', natura: '自然', persone: '人类', cielo: '此刻的天空', macchina: '机器' },
 
   compass: { N: 'N', S: 'S', E: 'E', W: 'W' },
 
@@ -104,7 +106,10 @@ const zh: Dict = {
     clouds: '云层',
     spin: '缓慢自转',
     compare: '对比前后',
-    groups: { planet: '地球', nature: '自然', people: '人类', sky: '天空' },
+    view: '视图',
+    views: { real: '实景', relief: '地形', blueprint: '线条' },
+    raise: '抬升各国',
+    groups: { planet: '地球', nature: '自然', people: '人类', sky: '天空', machine: '机器' },
     layers: {
       adesso: '此刻的地球', venti: '风', correnti: '洋流', mare: '海表温度',
       anomalia: '比往常更暖的海', plancton: '浮游植物', pioggia: '降雨，过去 24 小时',
@@ -127,6 +132,9 @@ const zh: Dict = {
       ondate: '海洋热浪，今天', fumo: '化石 CO₂，排放在哪里（2024）',
       livello: '海平面', onde: '海浪，过去 24 小时',
       migranti: '出生在国外', co2: '人均 CO₂', rifugiati: '按原籍国统计的难民',
+      forma: '地球的形状与板块', centrali: '发电厂', rotteaeree: '航线，2014 年', 
+      rete: '使用互联网的人', cellulari: '移动电话用户', sonde: '谁在敲网络的门',
+      ricchezza: '人均 GDP', prezzi: '通货膨胀', poverta: '极端贫困', detriti: '太空碎片',
     },
   },
 
@@ -267,6 +275,11 @@ const zh: Dict = {
     solarDay: '太阳时 · 白天',
     solarNight: '太阳时 · 夜晚',
     solarDusk: '太阳时 · 晨昏',
+    airport: (n: number, s: string) => `${s} 个定期航班目的地`,
+    height: (m: string) => `海拔约 ${m} 米`,
+    depth: (m: string) => `海面以下约 ${m} 米`,
+    heightSub: '地面高度',
+    depthSub: '海底深度',
     measured: (year: number) => `${year} 年的数据`,
   },
 
@@ -330,6 +343,11 @@ const zh: Dict = {
     dam: (year: number) => `${year} 年建成的水坝`,
     damUndated: '水坝，年份不详',
     damSub: (cap: string, height: string | null) => `水库库容 ${wan(cap)} m³${height ? ` · 坝高 ${height} 米` : ''}`,
+    /** Coal, gas, oil, nuclear, hydro, wind, solar, other. */
+    fuels: ['煤', '天然气', '石油', '核能', '水', '风', '太阳', '其他'],
+    plant: (fuel: string, mw: string) => `${fuel} · ${mw} MW`,
+    plantSub: '发电厂',
+    scan: (n: number, s: string) => `${s} 个地址`,
   },
 
   classe: {
@@ -356,12 +374,18 @@ const zh: Dict = {
   },
 
   /** What kind of data a chapter or layer shows, in a chip beside its title. */
+  /** Titles of the legends made of kinds instead of a scale. */
+  keys: { plates: '板块的边缘', fuels: '电厂靠什么发电', debris: '碎片来自' },
   kinds: {
     observed: '实测', model: '模型', forecast: '预报', reanalysis: '再分析', estimate: '估算',
     statistics: '官方统计', inventory: '名录', computed: '计算', projection: '含预测',
   },
 
   notes: {
+    cellulari: {
+      text: '每 100 人拥有的移动电话用户数：统计的是有效的 SIM 卡，而不是人。一个人有两张卡，就算两次，所以许多国家超过了 100。数据由国际电信联盟向运营商收集。',
+      source: 'ITU，经由 World Bank WDI · IT.CEL.SETS.P2',
+    },
     nevegiorno: {
       text: '昨天北半球的积雪和海冰，不含云：NOAA 的分析员每天综合所有卫星和地面站绘制的地图，分辨率 4 km。白色是雪，蓝色是海上的冰。南半球不在覆盖范围内。',
       source: 'NOAA/NESDIS IMS 4 km · NOAA@NSIDC G02156',
@@ -478,6 +502,26 @@ const zh: Dict = {
       title: '人均 CO₂，每年', left: '0 吨', right: '25 吨', source: 'EDGAR（欧盟委员会，JRC），经由 World Bank WDI · EN.GHG.CO2.PC.CE.AR5',
       format: (v: number) => `人均 ${num(v, 1)} 吨 CO₂`,
     },
+    internet: {
+      title: '使用互联网的人', left: '0%', right: '100%', source: 'ITU（国际电信联盟），经由 World Bank WDI · IT.NET.USER.ZS',
+      format: (v: number) => `${num(v, v < 10 ? 1 : 0)}% 的人使用互联网`,
+    },
+    mobile: {
+      title: '每 100 人的移动电话用户', left: '0', right: '200', source: 'ITU，经由 World Bank WDI · IT.CEL.SETS.P2',
+      format: (v: number) => `每 100 人 ${num(v)} 个用户`,
+    },
+    gdp: {
+      title: '人均 GDP，按相同价格计算', left: '0 美元', right: '100,000 美元', source: 'World Bank，World Development Indicators · NY.GDP.PCAP.PP.KD（2021 年国际元）',
+      format: (v: number) => `人均 ${num(Math.round(v / 100) * 100)} 美元`,
+    },
+    inflation: {
+      title: '一年内的物价涨幅', left: '0%', right: '30%', source: 'IMF，经由 World Bank WDI · FP.CPI.TOTL.ZG',
+      format: (v: number) => `一年 ${v > 0 ? '+' : ''}${num(v, 1)}%`,
+    },
+    poverty: {
+      title: '每天生活费不足 3 美元的人', left: '0%', right: '80%', source: 'World Bank，Poverty and Inequality Platform，经由 WDI · SI.POV.DDAY（每天 3 美元，2021 年价格）',
+      format: (v: number) => `${num(v, v < 10 ? 1 : 0)}% 的人每天不足 3 美元`,
+    },
     refugees: {
       title: '身在国外的难民，每千名居民', left: '0', right: '300', source: 'UNHCR Refugee Data Finder，CC BY 4.0，人口数据来自 World Bank WDI',
       format: (v: number) => `每千名居民中有 ${num(v, v < 1 ? 2 : 0)} 人在国外做难民`,
@@ -569,6 +613,12 @@ const zh: Dict = {
     facts: [
       ['≈ 44', '次闪电每秒，全球平均'],
       ['≈ 14 亿', '次闪电，一年之内'],
+      ['板块边界', 'Peter Bird，“An updated digital model of plate boundaries”（2003），即 PB2002 模型；GeoJSON 版本由 Hugo Ahlenius（Nordpil）制作，ODC Public Domain Dedication and License'],
+      ['发电厂', 'World Resources Institute，Global Power Plant Database v1.3.0（2021），CC BY 4.0'],
+      ['航线', 'OpenFlights，航线与机场（2014 年 6 月），Open Database License 1.0'],
+      ['谁在敲门', 'SANS Internet Storm Center，DShield，CC BY-NC-SA 4.0；地址所在位置：<a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a>，CC BY 4.0'],
+      ['互联网、移动电话、GDP、物价、贫困', 'World Bank，World Development Indicators（数据来自 ITU、IMF 和 Poverty and Inequality Platform），CC BY 4.0'],
+      ['太空碎片', 'CelesTrak，碎片的轨道根数'],
     ] as [string, string][],
     maracaibo: '马拉开波湖',
     maracaiboSub: '地球上闪电最多的地方',
@@ -656,6 +706,7 @@ const zh: Dict = {
     pin: (mag: string) => `${mag} 级`,
     pinSub: '本周最强',
     volcanoes: '此刻正在喷发的火山，即橙色的点（Smithsonian GVP）',
+    plates: '细线是板块的边缘，来自 PB2002 模型（Bird，2003）。',
   },
   ghiaccio: {
     title: '冰', kicker: '两极的一年',
@@ -1034,6 +1085,91 @@ const zh: Dict = {
     there: (au: string) => `距离我们 ${au} 天文单位，在这个方向`,
     text: '与地球的距离根据 JPL Horizons 星历计算；一个天文单位是日地距离，1.5 亿公里。日球层顶是一道边界，越过它，太阳风就让位给恒星之间的气体：旅行者 1 号在 2012 年越过，旅行者 2 号在 2018 年。',
     source: 'NASA/JPL Horizons',
+  },
+  forma: {
+    title: '形状', kicker: '没有水的地球',
+    narrate: '拿走水和云，地球就露出了它的形状。这里的起伏被夸大了四十五倍：按真实比例，你根本看不出来。在海洋之下，延伸着地球上最长的山脉，足有 65,000 公里。那些线是板块的边缘：板块在这里分开，在那里碰撞，在另一处擦肩而过。',
+    /** Spreading, converging, sliding past. */
+    kinds: ['分离', '碰撞', '擦肩而过'],
+    everest: '珠穆朗玛峰，最高点',
+    challenger: '挑战者深渊，位于马里亚纳海沟',
+    boundaries: '板块边界，按 PB2002 模型',
+    exaggeration: '这个视图的垂直夸大倍数',
+    text: '高度来自数字高程模型（SRTM 任务和各国的测量），海面以下来自 ETOPO1 海底地形：这里把它们简化成每隔约 5 km 一个点的地图。陆地用绿色和赭色，山顶用白色，海底是越来越深的蓝；高处每一千米画一条线，深处每两千米画一条线。按真实比例，地球是光滑的：从珠穆朗玛峰顶到马里亚纳海沟底，相差不到 20 km，只有半径的千分之三。板块边界来自 Peter Bird 的 PB2002 模型：琥珀色表示两个板块分离、新的海底诞生，红色表示一个板块俯冲到另一个之下或两者碰撞，浅蓝色表示它们擦肩而过。',
+    source: 'Mapzen Terrain Tiles（SRTM、GMTED2010、ETOPO1）· Bird（2003），PB2002',
+  },
+  centrali: {
+    title: '发电厂', kicker: '电从哪里来',
+    narrate: (p: { total: string; gw: string; fossil: string }) => `${p.total} 座发电厂，逐一列入名录，一次点亮一种：先是煤，然后是天然气、石油、核能；再是水、风和太阳。它们加在一起，能发出 ${p.gw} 吉瓦的电。其中 ${p.fossil}% 的电力来自燃烧煤、天然气或石油。`,
+    total: '名录中的发电厂',
+    capacity: '全部装机容量',
+    fossil: '的电力来自燃烧煤、天然气或石油',
+    largest: (name: string, country: string) => `最大的一座${name ? `：${name}${country ? `，${country}` : ''}` : ''}`,
+    text: 'World Resources Institute 的 Global Power Plant Database 把各国的名单和公开来源合在一起，形成一份名录，收录约 35,000 座电厂，分布在 167 个国家。圆点的大小对应功率，颜色说明靠什么发电。这是一份名录，不是测量，而且有年份：最新版本是 2021 年的，不再更新。几乎所有大型电厂都在其中；许多小型的和新建的没有收录，尤其是太阳能和风能，它们自那以后增长得比任何其他能源都快。功率是一座电厂最多能发多少电，而不是实际发了多少：太阳和风的运转时间比煤或核能少。',
+    source: (month: string) => `World Resources Institute，Global Power Plant Database v1.3.0 · ${month} · CC BY 4.0`,
+  },
+  rotteaeree: {
+    title: '天空的航线', kicker: '定期航班网络',
+    narrate: (p: { routes: string; airports: string; month: string }) => `${p.routes} 条定期航线连接着 ${p.airports} 座机场。先画出短途的航线，再画出横跨大陆和海洋的航班，始终沿着球面上最短的路径。这是 ${p.month} 时的网络：OpenFlights 以开放许可发布的最后一份完整图景。`,
+    routes: '两座机场之间的连线',
+    airports: '至少有一条航线的机场',
+    hub: (n: string) => `目的地最多的机场：${n}`,
+    longest: (a: string, b: string) => `最长的航线：${a} – ${b}`,
+    text: '到 2014 年 6 月为止，OpenFlights 收集了数百家航空公司的定期航线：谁从哪里飞到哪里，而不是有多少航班或多少乘客。每条弧线是两座机场之间的一条连线，即使有几家航空公司飞同一条线也只画一次，沿大圆航线画出：所以欧洲与美洲之间的航线会经过格陵兰附近。弧线的高度只是为了看得清楚：客机飞在大约十公里的高度，在这个比例下薄如一层膜。此后这个网络已经变了：新的航线、消失的航空公司，还有一场大流行病。',
+    source: (month: string) => `OpenFlights · 航线与机场，${month} · Open Database License`,
+  },
+  rete: {
+    title: '上网', kicker: '谁在使用互联网，自 2000 年起',
+    narrate: (p: { then: string; now: string; year: number; below: string }) => `2005 年，人类中有 ${p.then}% 使用互联网。到 ${p.year} 年，是 ${p.now}%。看各个国家从 2000 年起一个接一个亮起来。在 ${p.below} 个国家，不到一半的人上网，至今如此。`,
+    world: (year: number) => `的人类使用互联网（${year} 年）`,
+    high: '至少 90% 的人上网的国家',
+    low: '不到一半的人上网的国家',
+    mobile: (year: number) => `全世界每 100 人的移动电话用户（${year} 年）`,
+    text: '如果一个人在过去三个月里至少上过一次网，无论用什么设备，就算作互联网使用者：各国通过全国性调查提出这个问题，国际电信联盟汇总答案，并用估算填补空白。它不说明网速有多快、费用多少，也不说明使用得多频繁。世界的数字是 World Bank 发布的；各国的数字要晚一两年才到。',
+  },
+  sonde: {
+    title: '谁在敲门', kicker: '一天里试图闯入的记录',
+    narrate: (p: { day: string; records: string; sources: string; shown: string }) => `每一台连接互联网的计算机，一整天都会收到没有人请求的连接：程序一扇门一扇门地试，寻找一扇开着的。${p.day}，DShield 志愿者的传感器记录了其中的 ${p.records} 百万次，来自 ${p.sources} 个地址。这里是最执着的 ${p.shown} 个，显示在它们登记所在的城市。`,
+    millions: (n: string) => `${n} 百万`,
+    records: (day: string) => `${day}传感器记录的尝试次数`,
+    sources: '它们来自的地址',
+    cities: (countries: string) => `地图上的城市，分布在 ${countries} 个国家`,
+    top: (share: string) => `地址最多的三个国家：占所显示地址的 ${share}%`,
+    text: 'DShield 是由志愿者维护、SANS Internet Storm Center 协调的传感器网络：这些计算机什么服务也不提供，只记下谁在试图闯入。几乎全部都是自动的：被感染的计算机和设备在寻找其他受害者，租用的服务器，还有公开扫描整个网络的研究人员。一个地址只说明一台机器登记在哪里，不说明是谁在指挥它：发起攻击的人几乎总是借道别人的机器。这就是为什么大型数据中心所在的城市格外突出。圆点随地址数量变大；它的位置来自 DB-IP 数据库，精确到城市。这是某一天的图景，不是实时画面。',
+    source: (day: string) => `SANS Internet Storm Center，DShield · ${day} · CC BY-NC-SA 4.0 · 位置：DB-IP City Lite，CC BY 4.0`,
+  },
+  ricchezza: {
+    title: '财富', kicker: '各国每人生产多少',
+    narrate: (p: { then: string; now: string; year: number }) => `每个国家升起的高度，是它一年里生产的价值除以人口，并且各处都用同样的价格衡量。1990 年，世界的平均值是每人 ${p.then} 美元；到 ${p.year} 年，是 ${p.now} 美元。看谁在攀升，谁还留在地面，以及他们相距有多远。`,
+    world: (year: number) => `世界的平均值（${year} 年）`,
+    highest: (v: string) => `最高：${v}`,
+    lowest: (v: string) => `最低：${v}`,
+    ratio: '最高的国家与最低的国家之比',
+    text: '人均国内生产总值，按 2021 年国际元计算：按购买力平价，也就是根据各国的生活成本做了校正，并扣除了通货膨胀，因此不同年份可以比较。这是一个平均数：它不说明财富在一个国家内部如何分配，也不计入无偿劳动和对环境的损害。金融业发达或石油丰富的小国常常排在最前面。高度和颜色按数值的平方根变化，以便最穷的国家依然看得清：高出一倍的国家，产出大约是四倍。',
+  },
+  prezzi: {
+    title: '物价', kicker: '通货膨胀，自 2019 年起',
+    narrate: (p: { before: string; peak: string; peakYear: number; now: string; year: number }) => `一年里物价涨了多少，一个国家一个国家地看。2019 年，排在中间的那个国家，涨了 ${p.before}%。然后是大流行病，以及更贵的能源和谷物：${p.peakYear} 年，涨了 ${p.peak}%。${p.year} 年是 ${p.now}%。颜色一直鲜亮的地方，钱一个月接一个月地贬值。`,
+    world: (year: number) => `世界的通胀率中位数（${year} 年）`,
+    high: (year: number) => `物价上涨 10% 或以上的国家（${year} 年）`,
+    falling: '物价下跌的国家',
+    highest: (v: string) => `最高：${v}`,
+    text: '通货膨胀是居民消费价格指数一年间的涨幅：也就是一篮子商品和服务的成本，这篮子由各国统计机构挑选，用来代表一个家庭的花销。数字是各国向国际货币基金组织报告的。世界的数值是中位数：一半的国家在它之上，一半在它之下。刻度到 30% 为止：超过之后颜色不再变化，但光标读出的是真实数字。有些国家并非每年都公布这个数字。',
+  },
+  poverta: {
+    title: '贫困', kicker: '每天不到三美元',
+    narrate: (p: { then: string; thenYear: number; now: string; year: number }) => `${p.thenYear} 年，人类中有 ${p.then}% 每天的生活费不到三美元。${p.year} 年，是 ${p.now}%：只用了四十多年。但并非到处如此。每个国家显示的是它最近一次调查，在其中一些国家，仍有一半以上的人生活在这条线以下。`,
+    world: (year: number) => `的人类每天生活费不足 3 美元（${year} 年）`,
+    highest: (v: string, year: number) => `最高值：${v}，${year} 年的调查`,
+    text: '国际极端贫困线是每人每天 3 美元，按 2021 年价格和购买力平价计算：在最穷的国家，这是维持最低限度的食物、衣物和住所所需的钱。World Bank 用住户调查来测量，许多国家只是每隔几年才做一次：每个国家显示它最近一次的调查，光标会告诉你是哪一年。没有调查的地方，国家保持深色；其中有好几个处于战争中的国家。世界的数字是 World Bank 的估算，填补了这些空白。',
+  },
+  detriti: {
+    title: '碎片', kicker: '四颗碎裂的卫星',
+    narrate: (p: { count: string }) => `这 ${p.count} 个点不是卫星：它们是四颗已经解体的卫星留下的、仍在轨道上的碎片。其中两颗在 2009 年相撞，地点在西伯利亚上空。另外两颗被导弹蓄意摧毁，作为试验，分别在 2007 年和 2021 年。每一块碎片的速度都超过每秒七公里，也能对另一颗卫星造成同样的后果。`,
+    pieces: (name: string) => `${name} 被追踪的碎片`,
+    text: '2007 年，中国用导弹摧毁了自己的气象卫星 Fengyun-1C，高度 865 km：这是有史以来最大的一团碎片云。2009 年 2 月 10 日，已经失效的俄罗斯卫星 Cosmos 2251 与仍在工作的卫星 Iridium 33 在 789 km 高度相撞：这是两颗完整卫星之间的第一次相撞。2021 年，俄罗斯作为试验摧毁了 Cosmos 1408：它的轨道更低，几乎所有碎片已经坠回并烧毁。这里只有大到能被雷达追踪的碎片，约十厘米或更大，每一块都依据它的轨道根数画在现在所处的位置。更小的碎片没有人追踪，数量要多得多：据 ESA 估计，大于一厘米的超过一百万块。',
+    unavailable: '今天没有收到碎片的轨道：CelesTrak 没有响应。我们明天再试。',
+    source: (day: string) => `CelesTrak · 碎片的轨道根数 · ${day}`,
   },
 };
 

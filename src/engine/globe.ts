@@ -16,7 +16,8 @@ import { DATA, LayerStore, Sampler, SplitSampler, loadBitmapTexture, loadTexture
 import { gmst, lonLatToVec, moonBrightness, moonDirection, sunDirection, vecToLonLat } from './astro';
 import { Tiles } from './tiles';
 import { loadSpots, nearestSpot, type SpotId, type SpotSet } from './spots';
-import { loadSatellites } from './satellites';
+import { DEBRIS_COLORS, loadSatellites, type DebrisMeta, type Orbiters, type SatMeta } from './satellites';
+import { loadAirways, loadPlates, type Airport, type Airways, type Plates } from './lines';
 import { createSunBody } from './sunbody';
 import { createAuroraCurtains } from './aurora';
 import { createTrajectories, type Launch } from './trajectories';
@@ -84,6 +85,20 @@ export interface Look {
   meteorLoop: number;
   /** The next asteroid's pass with the Moon's orbit, 0..1. */
   flyby: number;
+  /** How the planet is drawn: as it is, as a relief map without water, or as a line drawing. */
+  style: 'real' | 'relief' | 'blueprint';
+  /** Vertical exaggeration of the relief, times (0: a smooth sphere). */
+  exag: number;
+  /** The countries of the atlas raised as prisms, 0..1. */
+  lift: number;
+  /** The boundaries of the tectonic plates, 0..1. */
+  plates: number;
+  /** The scheduled air routes as arcs, 0..1. */
+  airways: number;
+  /** Seconds to draw the routes in, the short hops first (0: all at once). */
+  airReplay: number;
+  /** The pieces still in orbit of the great breakups, 0..1. */
+  debris: number;
 }
 
 export const DEFAULT_LOOK: Look = {
@@ -91,6 +106,7 @@ export const DEFAULT_LOOK: Look = {
   fires: 0, iss: 0, stars: 1, atmo: 1, exposure: 1, relief: 1, bloom: 1, pin: null,
   atlas: null, dust: 0, migration: 0, migrationAll: 0, year: null, years: null, yearSeconds: 18, quakes: 0, quakeReplay: 0,
   spots: null, spotReplay: 0, lapse: 0, satellites: 0, solar: 0, reach: 26, rockets: 0, rocketYear: 0, meteorLoop: -1, flyby: 0,
+  style: 'real', exag: 0, lift: 0, plates: 0, airways: 0, airReplay: 0, debris: 0,
 };
 
 export interface Probe {
@@ -132,7 +148,14 @@ export class Globe {
   private clock = new Clock();
   private time = 0;
   private look: Look = { ...DEFAULT_LOOK };
-  cur = { clouds: 1, cloudFlow: 1, night: 1, dim: 0, desat: 0, fires: 0, iss: 0, stars: 1, atmo: 1, exposure: 1, relief: 1, bloom: 1, dataMix: 0, trail: 0, studio: 0, pin: 0, atlas: 0, dust: 0, migration: 0, migrationAll: 0, quakes: 0, spots: 0, satellites: 0, solar: 0, rockets: 0, rocketYear: 0, flyby: 0 };
+  cur = { clouds: 1, cloudFlow: 1, night: 1, dim: 0, desat: 0, fires: 0, iss: 0, stars: 1, atmo: 1, exposure: 1, relief: 1, bloom: 1, dataMix: 0, trail: 0, studio: 0, pin: 0, atlas: 0, dust: 0, migration: 0, migrationAll: 0, quakes: 0, spots: 0, satellites: 0, solar: 0, rockets: 0, rocketYear: 0, flyby: 0, hypso: 0, blueprint: 0, exag: 0, lift: 0, plates: 0, airways: 0, debris: 0 };
+  private plateLines: Plates | null = null;
+  private platesLoading: Promise<void> | null = null;
+  private air: Airways | null = null;
+  private airLoading: Promise<void> | null = null;
+  private airT0 = 0;
+  private junk: Orbiters<DebrisMeta> | null = null;
+  private junkLoading: Promise<void> | null = null;
   private flybyScene: ReturnType<typeof createFlyby> | null = null;
   private earthRing!: ReturnType<typeof createEarthRing>;
   private flybyLoading: Promise<void> | null = null;
@@ -146,7 +169,7 @@ export class Globe {
   private spotSets: Partial<Record<SpotId, SpotSet>> = {};
   private spotShown: SpotId | null = null;
   private spotT0 = 0;
-  private sats: Awaited<ReturnType<typeof loadSatellites>> | null = null;
+  private sats: Orbiters<SatMeta> | null = null;
   /** Before and after: a vertical line (CSS px) with the first year or frame left, the last right. */
   private compare: { x: number; from: number; to: number } | null = null;
   private satsLoading: Promise<void> | null = null;
@@ -233,6 +256,7 @@ export class Globe {
     this.rig.resize(w, h);
     this.grain.uniforms.uRes.value.set(w, h);
     this.station.setResolution(w, h, this.renderer.getPixelRatio());
+    this.plateLines?.material.uniforms.uRes.value.set(w, h);
   }
 
   async init(progress: (p: number) => void) {
@@ -316,6 +340,9 @@ export class Globe {
     if (look.satellites) jobs.push(this.loadSats());
     if (look.solar) jobs.push(this.sunBody.load());
     if (look.flyby) jobs.push(this.loadFlyby());
+    if (look.plates) jobs.push(this.loadPlateLines());
+    if (look.airways) jobs.push(this.loadAir());
+    if (look.debris) jobs.push(this.loadDebris());
     await Promise.all(jobs);
   }
 
@@ -333,6 +360,35 @@ export class Globe {
   }
 
   get satellites() { return this.sats?.meta ?? null; }
+
+  loadPlateLines(): Promise<void> {
+    this.platesLoading ??= loadPlates(this.u).then((p) => {
+      this.plateLines = p;
+      p.material.uniforms.uRes.value.set(innerWidth, innerHeight);
+      this.scene.add(p.mesh);
+    });
+    this.platesLoading.catch(() => { this.platesLoading = null; });
+    return this.platesLoading;
+  }
+
+  /** Kilometres of plate boundary: spreading, converging, sliding. */
+  get plateKm() { return this.plateLines?.km ?? null; }
+
+  loadAir(): Promise<void> {
+    this.airLoading ??= loadAirways().then((a) => { this.air = a; this.scene.add(a.lines); });
+    this.airLoading.catch(() => { this.airLoading = null; });
+    return this.airLoading;
+  }
+
+  get airways() { return this.air; }
+
+  loadDebris(): Promise<void> {
+    this.junkLoading ??= loadSatellites('debris', DEBRIS_COLORS).then((s) => { this.junk = s; this.scene.add(s.points); });
+    this.junkLoading.catch(() => { this.junkLoading = null; });
+    return this.junkLoading;
+  }
+
+  get debris() { return this.junk?.meta ?? null; }
 
   loadFlyby(): Promise<void> {
     this.flybyLoading ??= fetch(fresh('sky/neo.json')).then((r) => r.json()).then((d) => {
@@ -410,6 +466,7 @@ export class Globe {
   shiftClocks(seconds: number) {
     this.quakeT0 -= seconds;
     this.spotT0 -= seconds;
+    this.airT0 -= seconds;
     this.yearT0 -= seconds;
     if (this.yearRun) this.yearRun.t0 -= seconds;
     if (this.look.lapse > 0) this.timeOffset = Math.max(0, this.timeOffset + seconds * this.look.lapse * 3600e3);
@@ -423,6 +480,7 @@ export class Globe {
     } else if (this.look.year != null) this.setYear(this.look.year);
     this.quakeT0 = this.time;
     this.spotT0 = this.time;
+    this.airT0 = this.time;
     void this.prepare(this.look).catch(() => {});
     if (this.look.pin) lonLatToVec(this.look.pin.lon, this.look.pin.lat, 1, this.pinVec);
   }
@@ -558,6 +616,38 @@ export class Globe {
       // The stars are at infinity: they travel with the camera, however far it goes.
       this.sky.group.position.copy(cam.position);
       this.sky.setOpacity(c.stars);
+    }
+
+    // How the planet is drawn. The relief stands up only where nothing has to sit on the ground
+    // (dots, fires, the station) and from far enough: close up the sharp imagery is flat.
+    c.hypso = approach(c.hypso, L.style === 'relief' ? 1 : 0, dt, 1.5);
+    c.blueprint = approach(c.blueprint, L.style === 'blueprint' ? 1 : 0, dt, 1.5);
+    const flatOnly = !!(L.spots || L.quakes || L.fires || L.dust || L.migration || L.migrationAll || L.iss || L.airways || L.pin);
+    c.exag = approach(c.exag, flatOnly ? 0 : L.exag, dt, 1.3);
+    c.lift = approach(c.lift, L.atlas && !flatOnly ? L.lift : 0, dt, 1.3);
+    const farK = Math.min(1, Math.max(0, (alt - 0.12) / 0.45));
+    const farS = farK * farK * (3 - 2 * farK);
+    u.uHypso.value = c.hypso * c.hypso * (3 - 2 * c.hypso);
+    u.uBlueprint.value = c.blueprint * c.blueprint * (3 - 2 * c.blueprint);
+    u.uExag.value = c.exag < 0.01 ? 0 : c.exag * farS;
+    u.uAtlasLift.value = c.lift < 0.002 || !this.atlasShown ? 0 : c.lift * 0.085 * farS * (this.cur.atlas * this.cur.atlas);
+
+    // The edges of the plates.
+    c.plates = approach(c.plates, L.plates, dt, 1.4);
+    if (this.plateLines) {
+      const m = this.plateLines.material.uniforms;
+      m.uOpacity.value = c.plates;
+      m.uTime.value = this.time;
+      this.plateLines.mesh.visible = c.plates > 0.002;
+    }
+
+    // The air routes, drawn the short hops first.
+    c.airways = approach(c.airways, L.airways, dt, 1.4);
+    if (this.air) {
+      const m = this.air.material.uniforms;
+      m.uOpacity.value = c.airways;
+      m.uClock.value = L.airReplay > 0 ? Math.min(1, (this.time - this.airT0) / L.airReplay) : 1;
+      this.air.lines.visible = c.airways > 0.002;
     }
 
     // Pin.
@@ -743,6 +833,17 @@ export class Globe {
       this.sats.points.visible = c.satellites > 0.002;
     }
 
+    // Debris: what is left in orbit of the great breakups.
+    c.debris = approach(c.debris, L.debris, dt, 1.2);
+    if (this.junk) {
+      const m = this.junk.material.uniforms;
+      m.uMinutes.value = (date.getTime() - this.junk.base) / 60e3;
+      m.uGmst.value = gmst(date);
+      m.uSun.value.copy(this.sunVec);
+      m.uOpacity.value = c.debris;
+      this.junk.points.visible = c.debris > 0.002;
+    }
+
     // Fires and the station.
     if (this.fires) {
       const m = this.fires.material.uniforms;
@@ -878,8 +979,18 @@ export class Globe {
     } else if (L.spots && this.spotShown === L.spots) {
       const set = this.spotSets[L.spots]!;
       const clock = set.material.uniforms.uClock.value as number;
-      const s = nearestSpot(set, lon, lat, L.spots === 'cyclones' ? 220 : L.spots === 'slicks' || L.spots === 'conflicts' ? 120 : 300, clock);
+      const s = nearestSpot(set, lon, lat, L.spots === 'cyclones' ? 220 : L.spots === 'slicks' || L.spots === 'conflicts' || L.spots === 'scans' ? 120 : L.spots === 'plants' ? 70 : 300, clock);
       if (s) { text = s.text(); sub = s.sub(); }
+    } else if (L.airways && this.air) {
+      // The nearest airport with scheduled routes, within about 150 km; the busier wins a tie.
+      const p = lonLatToVec(lon, lat), q = new Vector3();
+      let best: Airport | null = null, bestDot = Math.cos(150 / 6371);
+      for (const a of this.air.airports) {
+        if (Math.abs(a.lat - lat) > 1.5) continue;
+        const d = lonLatToVec(a.lon, a.lat, 1, q).dot(p) + a.routes * 2e-7;
+        if (d > bestDot) { bestDot = d; best = a; }
+      }
+      if (best) { text = t.probe.airport(best.routes, num(best.routes)); sub = `${best.city} (${best.iata})`; }
     } else if (L.quakes && this.quakes) {
       // The nearest earthquake within about 300 km.
       const p = lonLatToVec(lon, lat), q = new Vector3();
@@ -907,6 +1018,14 @@ export class Globe {
       text = n ? t.probe.fires(n, num(n)) : t.probe.noFire;
       sub = t.probe.firesSub;
     }
+    if (!text && L.style !== 'real') {
+      // A map of heights: the height of the ground, or the depth of the sea, under the cursor.
+      const km = this.heightAt(lon, lat);
+      // The relief is stored in 8 bits: tens of metres near the sea, hundreds on the peaks and in the trenches.
+      const m = Math.abs(km) < 1 ? Math.round(Math.abs(km) * 100) * 10 : Math.round(Math.abs(km) * 10) * 100;
+      text = km >= 0 ? t.probe.height(num(m)) : t.probe.depth(num(m));
+      sub = km >= 0 ? t.probe.heightSub : t.probe.depthSub;
+    }
     if (!text) {
       // Local solar time: where the Sun is, it is noon.
       const sunLon = vecToLonLat(this.sunVec).lon;
@@ -923,10 +1042,18 @@ export class Globe {
   private landSampler: Sampler | null = null;
   private isLand(lon: number, lat: number): boolean {
     if (!this.landSampler) {
-      const img = (this.u.uRelief.value as Texture).image as HTMLImageElement;
-      this.landSampler = Sampler.fromImage(img, 1440);
+      const img = (this.u.uRelief.value as Texture).image as HTMLImageElement | ImageBitmap;
+      // The 8K relief arrives as a bitmap already flipped for WebGL: read it the right way up.
+      this.landSampler = Sampler.fromImage(img, 1440, typeof ImageBitmap !== 'undefined' && img instanceof ImageBitmap);
     }
     return this.landSampler.read(lon, lat)[0] > 0.503;
+  }
+
+  /** Height in km (negative under the sea) from the relief picture, as the shader decodes it. */
+  heightAt(lon: number, lat: number): number {
+    this.isLand(lon, lat);
+    const s = this.landSampler!.read(lon, lat)[0] * 255 - 128;
+    return s >= 0 ? (s / 127) ** 2 * 8.8 : -((-s / 128) ** 2) * 11;
   }
 
   flowSampler(id: FlowId) { return this.flowSamplers[id] ?? null; }

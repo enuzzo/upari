@@ -2,7 +2,7 @@ import type { Globe } from '../engine/globe';
 import { lonLatToVec, sunDirection } from '../engine/astro';
 import { loadCountries, placeBelow, type Country } from './geo';
 import { cssGradient } from '../engine/palettes';
-import type { Chapter } from './chapters';
+import { legendClasses, type Chapter } from './chapters';
 import { STORIES, type Story } from './stories';
 import { showCredit } from './holders';
 import { showChart } from './charts';
@@ -95,6 +95,8 @@ export class Director {
   private buildRail() {
     const ol = $('chapters');
     ol.innerHTML = '';
+    // A long story has less room for each name.
+    ol.classList.toggle('dense', this.chapters.length > 16);
     $('next-btn').title = `${t.page.nextChapter} (→)`;
     this.chapterEls = [];
     this.chapters.forEach((c, i) => {
@@ -352,6 +354,7 @@ export class Director {
     $('legend-bar').style.background = cssGradient(c.legend.stops);
     $('legend-left').textContent = c.legend.left;
     $('legend-right').textContent = c.legend.right;
+    legendClasses(lg, c.legend);
     lg.classList.add('on');
   }
 

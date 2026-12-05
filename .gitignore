@@ -20,3 +20,6 @@ __pycache__/
 
 # Fetched in CI only (CelesTrak); a local copy is just for testing
 /public/sky/satellites.*
+
+# Fetched in CI only (CelesTrak), like the satellites
+/public/sky/debris.*

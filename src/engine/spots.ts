@@ -2,6 +2,7 @@ import { BufferAttribute, BufferGeometry, CustomBlending, MaxEquation, OneFactor
 import { lonLatToVec } from './astro';
 import { hexToLinear } from './palettes';
 import { t } from '../i18n';
+import { countryName } from '../i18n/regions';
 import { dayShort, num, timeUtc } from '../i18n/format';
 import { fresh } from './fresh';
 
@@ -9,7 +10,7 @@ import { fresh } from './fresh';
 // oil slicks, launch pads and fireballs. Each set is a cloud of glowing dots on the globe,
 // revealed in the order of their time when the story replays them; the cursor reads them.
 
-export type SpotId = 'cyclones' | 'volcanoes' | 'icebergs' | 'slicks' | 'launches' | 'launchyear' | 'fireballs' | 'dams' | 'glm' | 'conflicts';
+export type SpotId = 'cyclones' | 'volcanoes' | 'icebergs' | 'slicks' | 'launches' | 'launchyear' | 'fireballs' | 'dams' | 'glm' | 'conflicts' | 'plants' | 'scans';
 
 export interface Spot {
   lon: number;
@@ -36,6 +37,14 @@ export interface SpotSet {
   /** Raw file, for the stories (counts, the strongest, the next one). */
   data: any;
 }
+
+/** What a power plant burns or catches, in the order of the file: coal, gas, oil, nuclear, hydro, wind, solar, other. */
+export const FUEL_COLORS = ['#ff6a4d', '#ffab5c', '#c79a78', '#c98bff', '#56b0ff', '#86f0d6', '#ffe36e', '#9ad17a'] as const;
+
+/** A country's name from its two-letter code, in the language of the page. */
+const region = (cc: string) => {
+  try { return new Intl.DisplayNames([t.lang.locale], { type: 'region' }).of(cc) ?? cc; } catch { return cc; }
+};
 
 const kmh = (kt: number) => kt * 1.852;
 const sqrt = Math.sqrt;
@@ -137,6 +146,30 @@ const BUILD: Record<SpotId, (d: any) => Spot[]> = {
       text: () => t.spots.conflict(num(deaths), d.latest), sub: () => t.spots.conflictSub(t.spots.violence[type - 1], num(events)),
     }));
   },
+  plants(d) {
+    // Every power plant of the census, lit fuel after fuel, the largest of each first.
+    const names = new Map<number, [string, string]>(d.named.map(([i, name, country]: [number, string, string]) => [i, [name, country]]));
+    const seen = new Array(d.fuels.length).fill(0);
+    return d.list.map(([lon, lat, mw, f]: [number, number, number, number], i: number) => {
+      const rank = seen[f]++ / Math.max(1, d.count[f]);
+      const who = names.get(i);
+      return {
+        lon, lat, size: 2.1 + sqrt(mw) / 8.5, color: FUEL_COLORS[f], order: (f + 0.8 * rank) / d.fuels.length * 0.97,
+        text: () => t.spots.plant(t.spots.fuels[f], num(mw)),
+        sub: () => (who ? `${who[0]} · ${countryName(who[1], who[1])}` : t.spots.plantSub),
+      };
+    });
+  },
+  scans(d) {
+    // Where the addresses that knocked on the sensors' doors are registered, city by city.
+    const n = d.list.length;
+    return d.list.map(([lon, lat, ips, , cc, city]: [number, number, number, number, string, string], i: number) => ({
+      lon, lat, size: 3 + sqrt(ips) * 1.7, color: ips >= 20 ? '#f4ff8a' : ips >= 4 ? '#8dffb8' : '#4fd6a0',
+      // In no order of time (the file has none): scattered, so the map fills like static.
+      order: ((i * 7919) % n) / n * 0.95, pulse: ips >= 40,
+      text: () => t.spots.scan(ips, num(ips)), sub: () => `${city ? `${city} · ` : ''}${region(cc)}`,
+    }));
+  },
   launchyear(d) {
     // Every launch of the last twelve months, flashing on its pad in the order they flew.
     const list = d.past as { lat: number; lon: number; name: string; net: string; place: string; pad: string }[];
@@ -159,6 +192,7 @@ const FILES: Record<SpotId, string> = {
   cyclones: 'layers/cyclones.json', volcanoes: 'layers/volcanoes.json', icebergs: 'layers/icebergs.json',
   slicks: 'layers/slicks.json', launches: 'sky/launches.json', launchyear: 'sky/launches.json', fireballs: 'sky/fireballs.json',
   dams: 'statistics/dams.json', glm: 'layers/glm.json', conflicts: 'statistics/conflicts.json',
+  plants: 'statistics/plants.json', scans: 'layers/scans.json',
 };
 
 function createSet(id: SpotId, spots: Spot[], data: any): SpotSet {

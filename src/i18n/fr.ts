@@ -78,6 +78,8 @@ const fr: Dict = {
     impronta: 'Empreinte', rotte_asilo: 'Routes de l’asile', sole: 'Soleil', aurora: 'Aurore',
     satelliti: 'Satellites', bolidi: 'Étoiles filantes',
     nascite: 'Naissances',
+    forma: 'Forme', centrali: 'Centrales', rotteaeree: 'Routes aériennes', rete: 'En ligne', sonde: 'Qui frappe',
+    ricchezza: 'Richesse', prezzi: 'Prix', poverta: 'Pauvreté', detriti: 'Débris',
   },
 
   page: {
@@ -125,7 +127,7 @@ const fr: Dict = {
     embedOpen: 'Ouvrir Upari',
   },
 
-  stories: { pianeta: 'La planète, en ce moment', natura: 'La nature', persone: 'Les humains', cielo: 'Le ciel, en ce moment' },
+  stories: { pianeta: 'La planète, en ce moment', natura: 'La nature', persone: 'Les humains', cielo: 'Le ciel, en ce moment', macchina: 'La machine' },
 
   compass: { N: 'N', S: 'S', E: 'E', W: 'O' },
 
@@ -163,7 +165,10 @@ const fr: Dict = {
     clouds: 'Nuages',
     spin: 'Rotation lente',
     compare: 'Comparer avant et après',
-    groups: { planet: 'La planète', nature: 'La nature', people: 'Les humains', sky: 'Le ciel' },
+    view: 'Vue',
+    views: { real: 'Réelle', relief: 'Relief', blueprint: 'Lignes' },
+    raise: 'Élever les pays',
+    groups: { planet: 'La planète', nature: 'La nature', people: 'Les humains', sky: 'Le ciel', machine: 'La machine' },
     layers: {
       adesso: 'La Terre, en ce moment', venti: 'Vents', correnti: 'Courants', mare: 'Température de la mer',
       anomalia: 'Mer plus chaude que d’habitude', plancton: 'Phytoplancton', pioggia: 'Pluie, dernières 24 heures',
@@ -186,6 +191,9 @@ const fr: Dict = {
       ondate: 'Vagues de chaleur marines, aujourd’hui', fumo: 'CO₂ fossile, où il est émis (2024)',
       livello: 'Niveau de la mer', onde: 'Vagues, dernières 24 heures',
       migranti: 'Nés à l’étranger', co2: 'CO₂ par personne', rifugiati: 'Réfugiés par pays d’origine',
+      forma: 'La forme de la Terre et les plaques', centrali: 'Centrales électriques', rotteaeree: 'Routes aériennes, 2014',
+      rete: 'Qui utilise Internet', cellulari: 'Abonnements de téléphonie mobile', sonde: 'Qui frappe aux portes du réseau',
+      ricchezza: 'PIB par personne', prezzi: 'Inflation', poverta: 'Pauvreté extrême', detriti: 'Débris spatiaux',
     },
   },
 
@@ -326,6 +334,11 @@ const fr: Dict = {
     solarDay: 'heure solaire · il fait jour',
     solarNight: 'heure solaire · il fait nuit',
     solarDusk: 'heure solaire · crépuscule',
+    airport: (n: number, s: string) => `${s} ${n < 2 ? 'destination régulière' : 'destinations régulières'}`,
+    height: (m: string) => `environ ${m} m au-dessus de la mer`,
+    depth: (m: string) => `environ ${m} m sous la mer`,
+    heightSub: 'altitude du terrain',
+    depthSub: 'profondeur du fond marin',
     measured: (year: number) => `donnée de ${year}`,
   },
 
@@ -389,6 +402,11 @@ const fr: Dict = {
     dam: (year: number) => `barrage achevé en ${year}`,
     damUndated: 'barrage, année inconnue',
     damSub: (cap: string, height: string | null) => `réservoir de ${cap} ${plural(cap, 'million')} de m³${height ? ` · ${height} m de haut` : ''}`,
+    /** Coal, gas, oil, nuclear, hydro, wind, solar, other. */
+    fuels: ['charbon', 'gaz', 'pétrole', 'nucléaire', 'eau', 'vent', 'soleil', 'autre'],
+    plant: (fuel: string, mw: string) => `${fuel} · ${mw} MW`,
+    plantSub: 'centrale électrique',
+    scan: (n: number, s: string) => `${s} ${n < 2 ? 'adresse' : 'adresses'}`,
   },
 
   classe: {
@@ -415,12 +433,18 @@ const fr: Dict = {
   },
 
   /** What kind of data a chapter or layer shows, in a chip beside its title. */
+  /** Titles of the legends made of kinds instead of a scale. */
+  keys: { plates: 'les bords des plaques', fuels: 'ce qui fait tourner la centrale', debris: 'les fragments de' },
   kinds: {
     observed: 'mesuré', model: 'modèle', forecast: 'prévision', reanalysis: 'réanalyse', estimate: 'estimation',
     statistics: 'statistique officielle', inventory: 'inventaire', computed: 'calculé', projection: 'avec projections',
   },
 
   notes: {
+    cellulari: {
+      text: 'Abonnements de téléphonie mobile pour 100 habitants : des cartes SIM actives, pas des personnes. Qui a deux cartes compte deux fois, et c’est pourquoi beaucoup de pays dépassent 100. Les chiffres sont recueillis auprès des opérateurs par l’Union internationale des télécommunications.',
+      source: 'ITU, via World Bank WDI · IT.CEL.SETS.P2',
+    },
     nevegiorno: {
       text: 'La neige et la glace de mer de l’hémisphère nord d’hier, sans nuages : la carte que les analystes de la NOAA dessinent chaque jour en réunissant tous les satellites et les stations au sol, à 4 km. En blanc la neige, en bleu la glace sur la mer. L’hémisphère sud n’est pas couvert.',
       source: 'NOAA/NESDIS IMS 4 km · NOAA@NSIDC G02156',
@@ -541,6 +565,26 @@ const fr: Dict = {
       title: 'CO₂ par personne, sur une année', left: '0 t', right: '25 t', source: 'EDGAR (Commission européenne, JRC), via World Bank WDI · EN.GHG.CO2.PC.CE.AR5',
       format: (v: number) => `${num(v, 1)} t de CO₂ par personne`,
     },
+    internet: {
+      title: 'personnes qui utilisent Internet', left: '0 %', right: '100 %', source: 'ITU (Union internationale des télécommunications), via World Bank WDI · IT.NET.USER.ZS',
+      format: (v: number) => `${num(v, v < 10 ? 1 : 0)} % utilisent Internet`,
+    },
+    mobile: {
+      title: 'abonnements de téléphonie mobile pour 100 habitants', left: '0', right: '200', source: 'ITU, via World Bank WDI · IT.CEL.SETS.P2',
+      format: (v: number) => `${num(v)} abonnements pour 100 habitants`,
+    },
+    gdp: {
+      title: 'PIB par personne, à prix égaux', left: '0 $', right: '100 000 $', source: 'World Bank, World Development Indicators · NY.GDP.PCAP.PP.KD (dollars internationaux de 2021)',
+      format: (v: number) => `${num(Math.round(v / 100) * 100)} $ par personne`,
+    },
+    inflation: {
+      title: 'hausse des prix en un an', left: '0 %', right: '30 %', source: 'FMI, via World Bank WDI · FP.CPI.TOTL.ZG',
+      format: (v: number) => `${v > 0 ? '+' : ''}${num(v, 1)} % en un an`,
+    },
+    poverty: {
+      title: 'personnes vivant avec moins de 3 dollars par jour', left: '0 %', right: '80 %', source: 'World Bank, Poverty and Inequality Platform, via WDI · SI.POV.DDAY (3 $ par jour, prix de 2021)',
+      format: (v: number) => `${num(v, v < 10 ? 1 : 0)} % avec moins de 3 $ par jour`,
+    },
     refugees: {
       title: 'réfugiés à l’étranger, pour 1 000 habitants', left: '0', right: '300', source: 'UNHCR Refugee Data Finder, CC BY 4.0, avec la population World Bank WDI',
       format: (v: number) => { const n = num(v, v < 1 ? 2 : 0); return `${n} ${plural(n, 'réfugié')} à l’étranger pour 1 000 habitants`; },
@@ -632,6 +676,12 @@ const fr: Dict = {
     facts: [
       ['≈ 44', 'éclairs par seconde sur toute la Terre, en moyenne'],
       ['≈ 1,4 milliard', 'd’éclairs en un an'],
+      ['Bords des plaques', 'Peter Bird, « An updated digital model of plate boundaries » (2003), modèle PB2002 ; version GeoJSON de Hugo Ahlenius (Nordpil), ODC Public Domain Dedication and License'],
+      ['Centrales électriques', 'World Resources Institute, Global Power Plant Database v1.3.0 (2021), CC BY 4.0'],
+      ['Routes aériennes', 'OpenFlights, routes et aéroports (juin 2014), Open Database License 1.0'],
+      ['Qui frappe', 'SANS Internet Storm Center, DShield, CC BY-NC-SA 4.0 ; position des adresses : <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a>, CC BY 4.0'],
+      ['Internet, téléphonie mobile, PIB, prix, pauvreté', 'World Bank, World Development Indicators (avec des données de l’ITU, du FMI et de la Poverty and Inequality Platform), CC BY 4.0'],
+      ['Débris spatiaux', 'CelesTrak, éléments orbitaux des fragments'],
     ] as [string, string][],
     maracaibo: 'Lac Maracaibo',
     maracaiboSub: 'l’endroit où il y a le plus d’éclairs sur Terre',
@@ -719,6 +769,7 @@ const fr: Dict = {
     pin: (mag: string) => `magnitude ${mag}`,
     pinSub: 'le plus fort de la semaine',
     volcanoes: 'volcans en éruption en ce moment, les points orange (Smithsonian GVP)',
+    plates: 'Les lignes fines sont les bords des plaques, d’après le modèle PB2002 (Bird, 2003).',
   },
   ghiaccio: {
     title: 'La glace', kicker: 'Une année aux pôles',
@@ -1097,6 +1148,91 @@ const fr: Dict = {
     there: (au: string) => `${au} UA de nous, dans cette direction`,
     text: 'Distances depuis la Terre calculées avec les éphémérides JPL Horizons ; une unité astronomique (UA) est la distance Terre–Soleil, 150 millions de km. L’héliopause est la frontière au-delà de laquelle le vent du Soleil cède la place au gaz entre les étoiles : Voyager 1 l’a franchie en 2012, Voyager 2 en 2018.',
     source: 'NASA/JPL Horizons',
+  },
+  forma: {
+    title: 'La forme', kicker: 'La Terre sans eau',
+    narrate: 'Retirez l’eau et les nuages, et la Terre montre sa forme. Ici, le relief est exagéré quarante-cinq fois : à l’échelle réelle, vous ne le verriez pas. Sous les océans court la plus longue chaîne de montagnes de la planète, longue de 65 000 kilomètres. Les lignes sont les bords des plaques : là où elles s’écartent, là où elles se heurtent, là où elles glissent l’une contre l’autre.',
+    /** Spreading, converging, sliding past. */
+    kinds: ['s’écartent', 'se heurtent', 'glissent de côté'],
+    everest: 'l’Everest, le point culminant',
+    challenger: 'l’abysse du Challenger, dans la fosse des Mariannes',
+    boundaries: 'de limites entre plaques, dans le modèle PB2002',
+    exaggeration: 'l’exagération verticale de cette vue',
+    text: 'Les altitudes viennent de modèles numériques de terrain (la mission SRTM et les relevés nationaux) et, sous la mer, de la bathymétrie ETOPO1 : elles sont ici réduites à une carte avec un point tous les 5 km environ. Vert et ocre pour les terres, blanc pour les sommets, un bleu de plus en plus sombre pour les fonds marins ; une ligne tous les mille mètres d’altitude et tous les deux mille mètres de profondeur. À l’échelle réelle, la Terre est lisse : entre le sommet de l’Everest et le fond des Mariannes, il y a moins de 20 km, trois millièmes du rayon. Les limites des plaques sont celles du modèle PB2002 de Peter Bird : ambre là où deux plaques s’écartent et où naît un nouveau fond marin, rouge là où l’une plonge sous l’autre ou où les deux se heurtent, bleu clair là où elles glissent de côté.',
+    source: 'Mapzen Terrain Tiles (SRTM, GMTED2010, ETOPO1) · Bird (2003), PB2002',
+  },
+  centrali: {
+    title: 'Les centrales', kicker: 'D’où vient le courant',
+    narrate: (p: { total: string; gw: string; fossil: string }) => `${p.total} centrales électriques, recensées une à une, s’allument un type à la fois : d’abord le charbon, puis le gaz, le pétrole, le nucléaire ; ensuite l’eau, le vent, le soleil. Ensemble, elles peuvent produire ${p.gw} gigawatts. ${p.fossil} % de cette puissance brûle du charbon, du gaz ou du pétrole.`,
+    total: 'centrales dans le recensement',
+    capacity: 'de puissance installée, toutes ensemble',
+    fossil: 'de la puissance brûle du charbon, du gaz ou du pétrole',
+    largest: (name: string, country: string) => `la plus grande${name ? ` : ${name}${country ? `, ${country}` : ''}` : ''}`,
+    text: 'La Global Power Plant Database du World Resources Institute réunit des listes nationales et des sources publiques en un seul recensement d’environ 35 000 centrales dans 167 pays. La taille du point suit la puissance, la couleur dit ce qui la fait tourner. C’est un inventaire, pas une mesure, et il a un âge : la dernière version date de 2021 et n’est plus mise à jour. Presque toutes les grandes centrales y figurent ; beaucoup d’installations petites et récentes manquent, surtout solaires et éoliennes, qui ont depuis plus progressé que toute autre source. La puissance est ce qu’une centrale peut produire au maximum, pas ce qu’elle produit : le soleil et le vent travaillent moins d’heures que le charbon ou le nucléaire.',
+    source: (month: string) => `World Resources Institute, Global Power Plant Database v1.3.0 · ${month} · CC BY 4.0`,
+  },
+  rotteaeree: {
+    title: 'Les routes du ciel', kicker: 'Le réseau des vols réguliers',
+    narrate: (p: { routes: string; airports: string; month: string }) => `${p.routes} routes régulières relient ${p.airports} aéroports. On dessine d’abord les vols courts, puis ceux qui traversent continents et océans, toujours par le chemin le plus court sur la sphère. C’est le réseau tel qu’il était en ${p.month} : la dernière image complète qu’OpenFlights a publiée sous licence libre.`,
+    routes: 'liaisons entre deux aéroports',
+    airports: 'aéroports avec au moins une route',
+    hub: (n: string) => `l’aéroport qui a le plus de destinations : ${n}`,
+    longest: (a: string, b: string) => `la route la plus longue : ${a} – ${b}`,
+    text: 'Jusqu’en juin 2014, OpenFlights a recensé les routes régulières de centaines de compagnies : qui vole d’où à où, pas combien de vols ni combien de passagers. Chaque arc est une liaison entre deux aéroports, dessinée une seule fois même si plusieurs compagnies l’assurent, le long du grand cercle : c’est pourquoi les routes entre l’Europe et l’Amérique passent près du Groenland. La hauteur des arcs sert seulement à les rendre lisibles : un avion de ligne vole à une dizaine de kilomètres d’altitude, un voile à cette échelle. Le réseau a changé depuis : routes nouvelles, compagnies disparues, une pandémie.',
+    source: (month: string) => `OpenFlights · routes et aéroports, ${month} · Open Database License`,
+  },
+  rete: {
+    title: 'En ligne', kicker: 'Qui utilise Internet, depuis 2000',
+    narrate: (p: { then: string; now: string; year: number; below: string }) => `En 2005, ${p.then} % de l’humanité utilisait Internet. En ${p.year}, ${p.now}. Regardez les pays s’allumer l’un après l’autre, depuis 2000. Dans ${p.below} pays, moins d’une personne sur deux est encore en ligne.`,
+    world: (year: number) => `de l’humanité utilise Internet (${year})`,
+    high: 'pays où au moins 90 % des personnes sont en ligne',
+    low: 'pays où moins de la moitié des personnes sont en ligne',
+    mobile: (year: number) => `abonnements de téléphonie mobile pour 100 personnes dans le monde (${year})`,
+    text: 'Utilise Internet qui s’est connecté au moins une fois au cours des trois derniers mois, depuis n’importe quel appareil : ce sont des enquêtes nationales qui posent la question, et l’Union internationale des télécommunications recueille les réponses et comble les manques par des estimations. Cela ne dit ni la vitesse de la connexion, ni son coût, ni la fréquence d’usage. Le chiffre du monde est celui que publie la Banque mondiale ; ceux des pays arrivent avec un ou deux ans de retard.',
+  },
+  sonde: {
+    title: 'Qui frappe', kicker: 'Un jour de tentatives d’entrée',
+    narrate: (p: { day: string; records: string; sources: string; shown: string }) => `Chaque ordinateur connecté à Internet reçoit, toute la journée, des connexions que personne n’a demandées : des programmes qui essaient les portes une à une, en quête d’une porte ouverte. Le ${first(p.day)}, les capteurs des bénévoles de DShield en ont compté ${p.records} ${plural(p.records, 'million')}, depuis ${p.sources} adresses. Voici les ${p.shown} plus insistantes, dans la ville où elles sont enregistrées.`,
+    millions: (n: string) => `${n} ${plural(n, 'million')}`,
+    records: (day: string) => `tentatives enregistrées par les capteurs le ${first(day)}`,
+    sources: 'adresses d’où elles sont parties',
+    cities: (countries: string) => `villes sur la carte, dans ${countries} pays`,
+    top: (share: string) => `les trois pays qui ont le plus d’adresses : ${share} % de celles qui sont montrées`,
+    text: 'DShield est un réseau de capteurs tenus par des bénévoles et coordonné par le SANS Internet Storm Center : des ordinateurs qui n’offrent rien et notent qui essaie d’entrer. Presque tout est automatique : ordinateurs et appareils infectés qui cherchent d’autres victimes, serveurs loués, et aussi des chercheurs qui balayent tout le réseau au grand jour. Une adresse dit où une machine est enregistrée, pas qui la commande : ceux qui attaquent passent presque toujours par les machines des autres. C’est pourquoi les villes des grands centres de données ressortent. Le point grandit avec le nombre d’adresses ; sa position, tirée de la base DB-IP, est approximative à l’échelle de la ville. C’est la photographie d’un jour, pas un flux en direct.',
+    source: (day: string) => `SANS Internet Storm Center, DShield · ${first(day)} · CC BY-NC-SA 4.0 · positions : DB-IP City Lite, CC BY 4.0`,
+  },
+  ricchezza: {
+    title: 'La richesse', kicker: 'Ce que produit chaque pays, par personne',
+    narrate: (p: { then: string; now: string; year: number }) => `Chaque pays s’élève de la valeur de ce qu’il produit en un an, divisée par ses habitants et mesurée avec les mêmes prix partout. En 1990, la moyenne du monde était de ${p.then} dollars par personne ; en ${p.year}, de ${p.now}. Regardez qui monte, qui reste au sol, et à quelle distance ils sont les uns des autres.`,
+    world: (year: number) => `la moyenne du monde (${year})`,
+    highest: (v: string) => `le plus haut : ${v}`,
+    lowest: (v: string) => `le plus bas : ${v}`,
+    ratio: 'entre le pays le plus haut et le plus bas',
+    text: 'Le produit intérieur brut par personne, en dollars internationaux de 2021 : à parité de pouvoir d’achat, c’est-à-dire corrigé de ce que coûte la vie dans chaque pays, et net d’inflation, pour que les années puissent se comparer. C’est une moyenne : elle ne dit pas comment la richesse est partagée dans un pays, et ne compte ni le travail non rémunéré ni les dégâts causés à l’environnement. En haut figurent souvent de petits États riches en finance ou en pétrole. La hauteur et la couleur suivent la racine carrée de la valeur, pour que les pays les plus pauvres restent lisibles : un pays deux fois plus haut produit environ quatre fois plus.',
+  },
+  prezzi: {
+    title: 'Les prix', kicker: 'L’inflation, depuis 2019',
+    narrate: (p: { before: string; peak: string; peakYear: number; now: string; year: number }) => `De combien les prix ont monté en un an, pays par pays. En 2019, dans le pays au milieu du classement, de ${p.before} %. Puis la pandémie, l’énergie et le blé plus chers : en ${p.peakYear}, de ${p.peak}. En ${p.year}, nous en sommes à ${p.now}. Là où la couleur reste vive, l’argent perd de la valeur mois après mois.`,
+    world: (year: number) => `l’inflation médiane dans le monde (${year})`,
+    high: (year: number) => `pays où les prix ont monté de 10 % ou plus (${year})`,
+    falling: 'pays où les prix ont baissé',
+    highest: (v: string) => `le plus haut : ${v}`,
+    text: 'L’inflation est la hausse en un an de l’indice des prix à la consommation : le coût d’un panier de biens et de services que chaque institut de statistique choisit pour représenter les dépenses d’un ménage. Les chiffres sont ceux que les pays communiquent au Fonds monétaire international. La valeur du monde est la médiane : la moitié des pays est au-dessus, la moitié au-dessous. L’échelle s’arrête à 30 % : au-delà, la couleur ne change plus, mais le curseur lit le vrai chiffre. Certains pays ne publient pas la donnée chaque année.',
+  },
+  poverta: {
+    title: 'La pauvreté', kicker: 'Sous trois dollars par jour',
+    narrate: (p: { then: string; thenYear: number; now: string; year: number }) => `En ${p.thenYear}, ${p.then} % de l’humanité vivait avec moins de trois dollars par jour. En ${p.year}, ${p.now} : en un peu plus de quarante ans. Mais pas partout. Chaque pays montre sa dernière enquête, et dans certains, plus de la moitié de la population vit encore sous ce seuil.`,
+    world: (year: number) => `de l’humanité avec moins de 3 $ par jour (${year})`,
+    highest: (v: string, year: number) => `la valeur la plus haute : ${v}, enquête de ${year}`,
+    text: 'Le seuil international de l’extrême pauvreté est de 3 dollars par jour et par personne, aux prix de 2021 et à parité de pouvoir d’achat : ce qu’il faut, dans les pays les plus pauvres, pour le minimum de nourriture, de vêtements et d’abri. La Banque mondiale le mesure avec des enquêtes auprès des ménages, que beaucoup de pays ne mènent que tous les quelques années : chaque pays montre son enquête la plus récente, et le curseur en dit l’année. Là où il n’y a pas d’enquête, le pays reste sombre ; parmi eux, plusieurs pays en guerre. Le chiffre du monde est une estimation de la Banque mondiale qui comble ces vides.',
+  },
+  detriti: {
+    title: 'Les débris', kicker: 'Quatre satellites en morceaux',
+    narrate: (p: { count: string }) => `Ces ${p.count} points ne sont pas des satellites : ce sont les morceaux, toujours en orbite, de quatre satellites mis en pièces. Deux se sont heurtés en 2009, au-dessus de la Sibérie. Deux ont été détruits à dessein par un missile, pour un essai, en 2007 et en 2021. Chaque fragment file à plus de sept kilomètres par seconde, et peut faire de même à un autre satellite.`,
+    pieces: (name: string) => `fragments suivis de ${name}`,
+    text: 'En 2007, la Chine a détruit avec un missile son satellite météorologique Fengyun-1C, à 865 km d’altitude : c’est le plus grand nuage de débris jamais créé. Le 10 février 2009, le satellite russe hors service Cosmos 2251 et le satellite en activité Iridium 33 se sont heurtés à 789 km : la première collision entre deux satellites entiers. En 2021, la Russie a détruit Cosmos 1408 pour un essai : il était plus bas, et presque tous ses morceaux sont déjà retombés en brûlant. Ne figurent ici que les fragments assez grands pour être suivis par les radars, une dizaine de centimètres ou plus, chacun là où il se trouve maintenant d’après ses éléments orbitaux. Les plus petits, que personne ne suit, sont bien plus nombreux : plus d’un million de plus d’un centimètre, selon les estimations de l’ESA.',
+    unavailable: 'Les orbites des débris ne sont pas arrivées aujourd’hui : CelesTrak n’a pas répondu. Nous réessaierons demain.',
+    source: (day: string) => `CelesTrak · éléments orbitaux des fragments · ${first(day)}`,
   },
 };
 

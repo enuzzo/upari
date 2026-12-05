@@ -1,7 +1,9 @@
 import type { Globe, Look } from '../engine/globe';
 import { ATLAS, atlasText, type AtlasId } from '../engine/atlas';
 import { PALETTES, cssGradient } from '../engine/palettes';
-import { CHAPTERS, legend, type Chapter, type Legend } from './chapters';
+import { CHAPTERS, legend, legendClasses, type Chapter, type Legend } from './chapters';
+import { MACHINE } from './machine';
+import { ALL_CHAPTERS } from './stories';
 import { PEOPLE } from './people';
 import { NATURE } from './nature';
 import { SKY_CHAPTERS } from './sky';
@@ -22,7 +24,7 @@ interface Layer { id: LayerId; look: () => Partial<Look>; legend?: Legend; peopl
 type NoteId = keyof typeof t.notes;
 const SEA = { sun: 'studio' as const, clouds: 0, night: 0, atmo: 0.8 };
 /** The kind of data of the layers with their own note. */
-const OWN_KIND: Record<NoteId, keyof typeof t.kinds> = { livello: 'observed', onde: 'model', vulcani: 'inventory', nevegiorno: 'observed' };
+const OWN_KIND: Record<NoteId, keyof typeof t.kinds> = { livello: 'observed', onde: 'model', vulcani: 'inventory', nevegiorno: 'observed', cellulari: 'statistics' };
 
 const chapterLook = (id: string) => () => ({ ...CHAPTERS.find((c) => c.id === id)!.look });
 const chapterLegend = (id: string) => CHAPTERS.find((c) => c.id === id)?.legend;
@@ -49,6 +51,7 @@ const PLANET: Layer[] = [
   { id: 'plancton', look: chapterLook('fioritura'), legend: chapterLegend('fioritura') },
   { id: 'pioggia', look: chapterLook('pioggia'), legend: chapterLegend('pioggia') },
   { id: 'fuochi', look: chapterLook('fuoco') },
+  { id: 'forma', look: chapterLook('forma'), legend: chapterLegend('forma') },
   { id: 'terremoti', look: () => ({ ...chapterLook('terremoti')(), quakeReplay: 0 }), legend: chapterLegend('terremoti') },
   { id: 'vulcani', credit: ['gvp', 's5p', 'gibs'], look: () => ({ sun: 'studio', clouds: 0, dim: 0.7, desat: 0.75, night: 0, atmo: 0.7, data: 'so2', spots: 'volcanoes', bloom: 1.2 }) },
   { id: 'ghiaccio', look: chapterLook('ghiaccio'), legend: chapterLegend('ghiaccio') },
@@ -103,16 +106,33 @@ const NATURE_LAYERS: Layer[] = [
   { id: 'coralli', look: () => ({ ...NATURE.find((c) => c.id === 'coralli')!.look }), legend: NATURE.find((c) => c.id === 'coralli')!.legend },
 ];
 
+const machineLayer = (id: LayerId, extra: Partial<Look> = {}, people = false): Layer => ({
+  id, people, look: () => ({ ...MACHINE.find((c) => c.id === id)!.look, ...extra }), legend: MACHINE.find((c) => c.id === id)!.legend,
+});
+
+const MACHINE_LAYERS: Layer[] = [
+  machineLayer('centrali', { spotReplay: 0 }),
+  machineLayer('rotteaeree', { airReplay: 0 }),
+  machineLayer('rete', {}, true),
+  atlasLayer('cellulari', 'mobile'),
+  machineLayer('sonde', { spotReplay: 0 }),
+  machineLayer('ricchezza', {}, true),
+  machineLayer('prezzi', {}, true),
+  machineLayer('poverta', {}, true),
+];
+
 const SKY_LAYERS: Layer[] = [
   skyLayer('aurora'),
   skyLayer('satelliti'),
+  skyLayer('detriti'),
   skyLayer('partenze'),
   skyLayer('bolidi', { spotReplay: 0 }),
 ];
 
-const LAYERS = [...PLANET, ...NATURE_LAYERS, ...HUMAN, ...SKY_LAYERS];
+const LAYERS = [...PLANET, ...NATURE_LAYERS, ...HUMAN, ...MACHINE_LAYERS, ...SKY_LAYERS];
 /** Chapter → layer, to open the panel on what the story was showing. */
 const FROM_CHAPTER: Record<string, string> = {
+  forma: 'forma', centrali: 'centrali', rotteaeree: 'rotteaeree', rete: 'rete', sonde: 'sonde', ricchezza: 'ricchezza', prezzi: 'prezzi', poverta: 'poverta', detriti: 'detriti',
   pianeta: 'adesso', respiro: 'venti', correnti: 'correnti', calore: 'mare', febbre: 'anomalia', fioritura: 'plancton', pioggia: 'pioggia',
   fuoco: 'fuochi', terremoti: 'terremoti', ghiaccio: 'ghiaccio', luci: 'luci', lassu: 'stazione', popolazione: 'popolazione', nascite: 'nascite', vita: 'vita',
   bambini: 'bambini', saldo: 'saldo', luce: 'elettricita', fuga: 'asilo', verde: 'verde', foreste: 'foreste', mangrovie: 'mangrovie', acido: 'acido', integrita: 'integrita', aria: 'aria', coralli: 'coralli',
@@ -128,6 +148,10 @@ export class Explorer {
   realLight = false;
   clouds = true;
   spin = false;
+  /** How the planet is drawn, whatever the layer: as it is, as a relief map, as a line drawing. */
+  view: 'real' | 'relief' | 'blueprint' = 'real';
+  /** The countries of a statistic raised as prisms. */
+  raised = false;
   private open = false;
   private hashAt = 0;
 
@@ -143,7 +167,7 @@ export class Explorer {
   get chapter(): Chapter | null {
     const id = Object.entries(FROM_CHAPTER).find(([, l]) => l === this.layer.id)?.[0];
     // Statistics without a chapter of their own sound like the other people layers.
-    return [...CHAPTERS, ...NATURE, ...PEOPLE, ...SKY_CHAPTERS].find((c) => c.id === id) ?? (this.layer.people ? PEOPLE[0] : null);
+    return ALL_CHAPTERS.find((c) => c.id === id) ?? (this.layer.people ? PEOPLE[0] : null);
   }
 
   private build() {
@@ -154,7 +178,7 @@ export class Explorer {
     const hours = $<HTMLInputElement>('ex-hours');
     hours.addEventListener('input', () => { this.hours = Number(hours.value); this.applyTime(); });
     $('ex-now').addEventListener('click', () => { this.hours = 0; hours.value = '0'; this.applyTime(); });
-    const toggle = (id: string, key: 'realLight' | 'clouds' | 'spin') => {
+    const toggle = (id: string, key: 'realLight' | 'clouds' | 'spin' | 'raised') => {
       const el = $<HTMLInputElement>(id);
       el.checked = this[key];
       el.addEventListener('change', () => { this[key] = el.checked; this.apply(); });
@@ -162,6 +186,11 @@ export class Explorer {
     toggle('ex-real', 'realLight');
     toggle('ex-clouds', 'clouds');
     toggle('ex-spin', 'spin');
+    toggle('ex-raise', 'raised');
+    document.querySelectorAll<HTMLButtonElement>('#ex-view button').forEach((b) => b.addEventListener('click', () => {
+      this.view = b.dataset.view as Explorer['view'];
+      this.apply();
+    }));
     $('ex-iss').addEventListener('click', () => this.reachStation());
     $('ex-compare').addEventListener('click', () => this.setComparing(!this.comparing));
     const handle = $('swipe-handle');
@@ -201,7 +230,7 @@ export class Explorer {
     const list = $('ex-layers');
     list.innerHTML = '';
     const g = t.explore.groups;
-    list.append(group(g.planet, PLANET), group(g.nature, NATURE_LAYERS), group(g.people, HUMAN), group(g.sky, SKY_LAYERS));
+    list.append(group(g.planet, PLANET), group(g.nature, NATURE_LAYERS), group(g.people, HUMAN), group(g.machine, MACHINE_LAYERS), group(g.sky, SKY_LAYERS));
   }
 
   /** The words follow the language. */
@@ -235,6 +264,7 @@ export class Explorer {
   select(id: string) {
     this.setComparing(false);
     this.layer = LAYERS.find((l) => l.id === id) ?? this.layer;
+    this.raised = !!this.layer.look().lift;
     if (this.layer.people) this.year = Math.min(this.year, this.layer.id === 'asilo' ? 2025 : 2024);
     this.apply();
   }
@@ -245,6 +275,13 @@ export class Explorer {
     if (this.layer.people) look.year = this.year;
     if (!this.clouds) look.clouds = 0;
     if (this.realLight) { look.sun = 'real'; look.night = Math.max(look.night ?? 0, 0.9); }
+    // The view chosen by hand wins over the layer's own; a relief map has no clouds and no night.
+    if (this.view !== 'real') {
+      look.style = this.view;
+      look.clouds = 0;
+      if (this.view === 'relief') { look.exag = 45; look.night = 0; look.sun = this.realLight ? 'real' : 'studio'; }
+    }
+    if (this.raisable()) look.lift = this.raised ? 1 : 0;
     this.globe.setLook(look);
     this.globe.rig.drift = this.spin ? 1.2 : 0;
     this.applyTime();
@@ -264,8 +301,14 @@ export class Explorer {
     this.year = last;
   }
 
+  /** A statistic drawn as coloured countries can stand up as prisms. */
+  private raisable() {
+    const atlas = this.layer.look().atlas;
+    return !!atlas && ATLAS[atlas].fill;
+  }
+
   private firstYear() {
-    const FIRST: Record<string, number> = { asilo: 2000, asilomondo: 2000, foreste: 2001, elettricita: 1990, migranti: 1990, rifugiati: 1990, co2: 1970 };
+    const FIRST: Record<string, number> = { rete: 1990, cellulari: 1980, ricchezza: 1990, poverta: 1981, asilo: 2000, asilomondo: 2000, foreste: 2001, elettricita: 1990, migranti: 1990, rifugiati: 1990, co2: 1970 };
     return FIRST[this.layer.id] ?? 1960;
   }
 
@@ -314,7 +357,7 @@ export class Explorer {
   private async note() {
     const layer = this.layer;
     const id = Object.entries(FROM_CHAPTER).find(([, l]) => l === layer.id)?.[0];
-    const c = [...CHAPTERS, ...NATURE, ...PEOPLE, ...SKY_CHAPTERS].find((ch) => ch.id === id);
+    const c = ALL_CHAPTERS.find((ch) => ch.id === id);
     const box = $('ex-note');
     const own = (t.notes as Record<string, { text: string; source: string }>)[layer.id as NoteId];
     if (!c && own) {
@@ -338,7 +381,7 @@ export class Explorer {
     const layer = this.layer;
     if (layer.credit) return layer.credit;
     const id = Object.entries(FROM_CHAPTER).find(([, l]) => l === layer.id)?.[0];
-    const c = [...CHAPTERS, ...NATURE, ...PEOPLE, ...SKY_CHAPTERS].find((ch) => ch.id === id);
+    const c = ALL_CHAPTERS.find((ch) => ch.id === id);
     return c?.credit ?? (layer.people ? ['wdi', 'naturalEarth'] : []);
   }
 
@@ -349,6 +392,11 @@ export class Explorer {
     $('ex-years').classList.toggle('on', !!this.layer.people);
     $('ex-iss').classList.toggle('on', this.layer.id === 'stazione');
     $('ex-compare').classList.toggle('on', this.comparable());
+    $('ex-raise-row').classList.toggle('on', this.raisable());
+    $<HTMLInputElement>('ex-raise').checked = this.raised;
+    // Relief and lines show the ground with nothing over it: the clouds have no say there.
+    $<HTMLInputElement>('ex-clouds').disabled = (this.view === 'real' ? this.layer.look().style ?? 'real' : this.view) !== 'real';
+    document.querySelectorAll<HTMLButtonElement>('#ex-view button').forEach((b) => b.classList.toggle('current', b.dataset.view === (this.view === 'real' ? this.layer.look().style ?? 'real' : this.view)));
     if (this.comparing) this.moveSwipe(parseFloat($('swipe').style.getPropertyValue('--x')) || innerWidth / 2);
     $<HTMLInputElement>('ex-year').value = String(this.year);
     const lg = this.layer.legend;
@@ -359,6 +407,7 @@ export class Explorer {
       $('ex-legend-left').textContent = lg.left;
       $('ex-legend-right').textContent = lg.right;
     }
+    legendClasses($('ex-legend'), lg);
   }
 
   /** Called every frame: the running year, and the link of what is on screen. */
@@ -385,6 +434,7 @@ export class Explorer {
     const layer = m && LAYERS.find((l) => l.id === m[1]);
     if (!m || !layer) return false;
     this.layer = layer;
+    this.raised = !!layer.look().lift;
     if (m[5]) this.year = Number(m[5]);
     if (this.open) this.apply(); else this.toggle(true);
     if (m[2]) void this.globe.rig.flyTo({ lon: Number(m[2]), lat: Number(m[3]), dist: Number(m[4]) }, 3);

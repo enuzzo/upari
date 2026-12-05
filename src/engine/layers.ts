@@ -205,10 +205,12 @@ export class SplitSampler {
 export class Sampler {
   constructor(private data: Uint8ClampedArray, private w: number, private h: number) {}
 
-  static fromImage(img: CanvasImageSource & { width: number; height: number }, w = 1440): Sampler {
+  /** `flipped`: the image is stored south up (the large bitmaps decoded for WebGL are). */
+  static fromImage(img: CanvasImageSource & { width: number; height: number }, w = 1440, flipped = false): Sampler {
     const h = Math.round(w / 2);
     const c = new OffscreenCanvas(w, h);
     const ctx = c.getContext('2d', { willReadFrequently: true })!;
+    if (flipped) { ctx.translate(0, h); ctx.scale(1, -1); }
     ctx.drawImage(img, 0, 0, w, h);
     return new Sampler(ctx.getImageData(0, 0, w, h).data, w, h);
   }

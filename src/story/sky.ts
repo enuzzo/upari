@@ -1,4 +1,5 @@
 import type { Globe } from '../engine/globe';
+import { DEBRIS_COLORS } from '../engine/satellites';
 import { PALETTES } from '../engine/palettes';
 import { Vector3 } from 'three';
 import { gmst, sunDirection, vecToLonLat } from '../engine/astro';
@@ -29,6 +30,9 @@ async function aurora(g: Globe) {
   const m = meta as typeof meta & { kp?: { now: number; max24h: number } | null };
   return { time: meta.dates?.[0] ?? '', kp: m.kp ?? null };
 }
+
+/** The breakups whose pieces are shown, in the order of the file: proper names, the same in every language. */
+const DEBRIS_EVENTS = ['Fengyun-1C · 2007', 'Cosmos 2251 · 2009', 'Iridium 33 · 2009', 'Cosmos 1408 · 2021'];
 
 export const SKY_CHAPTERS: Chapter[] = titled([
   {
@@ -140,6 +144,35 @@ export const SKY_CHAPTERS: Chapter[] = titled([
     beats: async () => [
       { shot: { lon: 10, lat: 25, dist: 4 }, drift: 1.5, hold: 7 },
       { shot: { lon: -20, lat: 18, dist: 19 }, seconds: 6, drift: 0.8 },
+    ],
+  },
+  {
+    id: 'detriti',
+    credit: ['celestrak'],
+    kind: 'computed',
+    mood: 'grave', sound: 'station',
+    look: { ...SKY, debris: 1, satellites: 0.12, clouds: 0.5, dim: 0.35 },
+    duration: 25,
+    legend: {
+      stops: [], get left() { return ''; }, get right() { return ''; }, get title() { return t.keys.debris; },
+      classes: () => DEBRIS_EVENTS.map((name, i) => [DEBRIS_COLORS[i], name] as [string, string]),
+    },
+    narrate: async (g) => {
+      if (!(await g.loadDebris().then(() => true).catch(() => false))) return t.detriti.unavailable;
+      return t.detriti.narrate({ count: num(g.debris!.count) });
+    },
+    detail: async (g) => {
+      await g.loadDebris();
+      const m = g.debris!;
+      return {
+        facts: m.events.map((e, i) => ({ value: num(e.count), label: t.detriti.pieces(DEBRIS_EVENTS[i]) })),
+        text: t.detriti.text,
+        source: t.detriti.source(dayMonth(m.fetched)),
+      };
+    },
+    beats: async () => [
+      { shot: { lon: 60, lat: 30, dist: 3.6 }, drift: 1.8, hold: 9 },
+      { shot: { lon: 100, lat: 62, dist: 5.2 }, seconds: 7, drift: 1.2 },
     ],
   },
   {

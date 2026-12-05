@@ -836,3 +836,23 @@ body[data-probe="v1"] .chart .ch-v2, body[data-probe="v2"] .chart .ch-v1 { opaci
 /* For screen readers only. */
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 #scene:focus-visible { outline: 1px solid var(--ink-3); outline-offset: -6px; }
+
+/* ——— Kinds instead of a scale: a chip of colour and its name each ——— */
+.legend-classes { display: none; }
+.has-classes .legend-bar, .has-classes .legend-ends { display: none; }
+.has-classes .legend-classes { display: flex; flex-wrap: wrap; gap: 7px 16px; font-family: var(--serif); font-size: 16px; line-height: 1.25; color: var(--ink); }
+.legend-classes span { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.legend-classes i { width: 9px; height: 9px; border-radius: 50%; flex: none; box-shadow: 0 0 10px currentColor; }
+.legend.has-classes { width: min(330px, 30vw); }
+@media (max-width: 760px) { .legend.has-classes { width: 150px; } .has-classes .legend-classes { font-size: 12.5px; gap: 4px 10px; } }
+
+/* ——— How the planet is drawn: three ways, one at a time ——— */
+.ex-view { display: flex; border: 1px solid var(--ink-4); border-radius: 999px; padding: 3px; gap: 2px; }
+.ex-view button { flex: 1; font-size: 12px; letter-spacing: 0.06em; color: var(--ink-2); padding: 7px 6px; border-radius: 999px; transition: background 0.3s, color 0.3s; white-space: nowrap; }
+.ex-view button:hover { color: var(--ink); }
+.ex-view button.current { background: rgba(255, 217, 160, 0.14); color: var(--ink); box-shadow: inset 0 0 0 1px rgba(255, 217, 160, 0.5); }
+.ex-switches label.ex-raise { display: none; }
+.ex-switches label.ex-raise.on { display: flex; }
+
+/* A story of more than sixteen chapters: the short names a little smaller, so none breaks in two. */
+.chapters.dense .label { font-size: 10px; letter-spacing: 0; }

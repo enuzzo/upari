@@ -29,6 +29,8 @@ const ja: Dict = {
 
   rail: {
     integrita: '残る自然',
+    forma: '形', centrali: '発電所', rotteaeree: '航空路', rete: 'ネット', sonde: '訪問者',
+    ricchezza: '富', prezzi: '物価', poverta: '貧困', detriti: '破片',
   },
 
   page: {
@@ -76,7 +78,7 @@ const ja: Dict = {
     embedOpen: 'Upariを開く',
   },
 
-  stories: { pianeta: 'いまの地球', natura: '自然', persone: '人々', cielo: 'いまの空' },
+  stories: { pianeta: 'いまの地球', natura: '自然', persone: '人々', cielo: 'いまの空', macchina: '機械' },
 
   compass: { N: 'N', S: 'S', E: 'E', W: 'W' },
 
@@ -114,7 +116,10 @@ const ja: Dict = {
     clouds: '雲',
     spin: 'ゆっくり回転',
     compare: '前後を比べる',
-    groups: { planet: '地球', nature: '自然', people: '人々', sky: '空' },
+    view: '表示',
+    views: { real: '実景', relief: '起伏', blueprint: '線' },
+    raise: '国を持ち上げる',
+    groups: { planet: '地球', nature: '自然', people: '人々', sky: '空', machine: '機械' },
     layers: {
       adesso: 'いまの地球', venti: '風', correnti: '海流', mare: '海面水温',
       anomalia: '平年より温かい海', plancton: '植物プランクトン', pioggia: '雨（過去24時間）',
@@ -137,6 +142,9 @@ const ja: Dict = {
       ondate: '海洋熱波（今日）', fumo: '化石燃料のCO₂：排出される場所（2024年）',
       livello: '海面の高さ', onde: '波（過去24時間）',
       migranti: '外国生まれ', co2: '1人あたりのCO₂', rifugiati: '出身国別の難民',
+      forma: '地球の形とプレート', centrali: '発電所', rotteaeree: '航空路（2014年）',
+      rete: 'インターネット利用者', cellulari: '携帯電話の契約数', sonde: 'ネットワークの扉を叩く者',
+      ricchezza: '1人あたりGDP', prezzi: 'インフレ', poverta: '極度の貧困', detriti: '宇宙ごみ',
     },
   },
 
@@ -277,6 +285,11 @@ const ja: Dict = {
     solarDay: '太陽時 · 昼',
     solarNight: '太陽時 · 夜',
     solarDusk: '太陽時 · 薄明',
+    airport: (n: number, s: string) => `定期便の就航先${s}か所`,
+    height: (m: string) => `海抜およそ${m} m`,
+    depth: (m: string) => `海面下およそ${m} m`,
+    heightSub: '地面の高さ',
+    depthSub: '海底の深さ',
     measured: (year: number) => `${year}年の値`,
   },
 
@@ -340,6 +353,11 @@ const ja: Dict = {
     dam: (year: number) => `${year}年に完成したダム`,
     damUndated: 'ダム（完成年は不明）',
     damSub: (cap: string, height: string | null) => `貯水池の容量${cap}百万m³${height ? ` · 高さ${height} m` : ''}`,
+    /** Coal, gas, oil, nuclear, hydro, wind, solar, other. */
+    fuels: ['石炭', 'ガス', '石油', '原子力', '水力', '風力', '太陽光', 'その他'],
+    plant: (fuel: string, mw: string) => `${fuel} · ${mw} MW`,
+    plantSub: '発電所',
+    scan: (n: number, s: string) => `アドレス${s}件`,
   },
 
   classe: {
@@ -366,12 +384,18 @@ const ja: Dict = {
   },
 
   /** What kind of data a chapter or layer shows, in a chip beside its title. */
+  /** Titles of the legends made of kinds instead of a scale. */
+  keys: { plates: 'プレートの境界', fuels: '発電所を動かすもの', debris: '破片の由来' },
   kinds: {
     observed: '実測', model: 'モデル', forecast: '予報', reanalysis: '再解析', estimate: '推計',
     statistics: '公式統計', inventory: '台帳', computed: '計算値', projection: '予測を含む',
   },
 
   notes: {
+    cellulari: {
+      text: '人口100人あたりの携帯電話の契約数。数えているのは有効なSIMカードで、人ではない。2枚持つ人は2回数えられるため、多くの国で100を超える。数字は、国際電気通信連合が通信事業者から集めたものだ。',
+      source: 'ITU、World Bank WDI経由 · IT.CEL.SETS.P2',
+    },
     nevegiorno: {
       text: '昨日の北半球の雪と海氷を、雲を除いて示す。NOAAの解析者が、すべての衛星と地上局を組み合わせて毎日描く地図で、解像度は4km。白が雪、青が海の氷。南半球は含まれない。',
       source: 'NOAA/NESDIS IMS 4 km · NOAA@NSIDC G02156',
@@ -488,6 +512,26 @@ const ja: Dict = {
       title: '1人あたりのCO₂排出量（年間）', left: '0トン', right: '25トン', source: 'EDGAR（欧州委員会、JRC）、World Bank WDI経由 · EN.GHG.CO2.PC.CE.AR5',
       format: (v: number) => `1人あたり${num(v, 1)}トンのCO₂`,
     },
+    internet: {
+      title: 'インターネットを使う人の割合', left: '0%', right: '100%', source: 'ITU（国際電気通信連合）、World Bank WDI経由 · IT.NET.USER.ZS',
+      format: (v: number) => `人口の${num(v, v < 10 ? 1 : 0)}%がインターネットを利用`,
+    },
+    mobile: {
+      title: '人口100人あたりの携帯電話契約数', left: '0', right: '200', source: 'ITU、World Bank WDI経由 · IT.CEL.SETS.P2',
+      format: (v: number) => `100人あたり${num(v)}契約`,
+    },
+    gdp: {
+      title: '1人あたりGDP（同じ物価で比較）', left: '0ドル', right: '100,000ドル', source: 'World Bank, World Development Indicators · NY.GDP.PCAP.PP.KD（2021年国際ドル）',
+      format: (v: number) => `1人あたり${num(Math.round(v / 100) * 100)}ドル`,
+    },
+    inflation: {
+      title: '1年間の物価上昇率', left: '0%', right: '30%', source: 'IMF、World Bank WDI経由 · FP.CPI.TOTL.ZG',
+      format: (v: number) => `1年で${v > 0 ? '+' : ''}${num(v, 1)}%`,
+    },
+    poverty: {
+      title: '1日3ドル未満で暮らす人の割合', left: '0%', right: '80%', source: 'World Bank, Poverty and Inequality Platform、WDI経由 · SI.POV.DDAY（1日3ドル、2021年の価格）',
+      format: (v: number) => `人口の${num(v, v < 10 ? 1 : 0)}%が1日3ドル未満`,
+    },
     refugees: {
       title: '国外にいる難民（人口1,000人あたり）', left: '0', right: '300', source: 'UNHCR Refugee Data Finder、CC BY 4.0、人口はWorld Bank WDI',
       format: (v: number) => `国外の難民、人口1,000人あたり${num(v, v < 1 ? 2 : 0)}人`,
@@ -579,6 +623,12 @@ const ja: Dict = {
     facts: [
       ['≈ 44', '地球全体で1秒間に起こる稲妻の数（平均）'],
       ['≈ 14億', '1年間に起こる稲妻の数'],
+      ['プレート境界', 'Peter Bird「An updated digital model of plate boundaries」（2003）、PB2002モデル。GeoJSON版はHugo Ahlenius（Nordpil）、ODC Public Domain Dedication and License'],
+      ['発電所', 'World Resources Institute、Global Power Plant Database v1.3.0（2021）、CC BY 4.0'],
+      ['航空路', 'OpenFlights、航空路と空港（2014年6月）、Open Database License 1.0'],
+      ['訪問者', 'SANS Internet Storm Center、DShield、CC BY-NC-SA 4.0。アドレスの所在地：<a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a>、CC BY 4.0'],
+      ['インターネット、携帯電話、GDP、物価、貧困', 'World Bank, World Development Indicators（ITU、IMF、Poverty and Inequality Platformのデータによる）、CC BY 4.0'],
+      ['宇宙ごみ', 'CelesTrak、破片の軌道要素'],
     ] as [string, string][],
     maracaibo: 'マラカイボ湖',
     maracaiboSub: '地球でいちばん稲妻の多い場所',
@@ -666,6 +716,7 @@ const ja: Dict = {
     pin: (mag: string) => `マグニチュード${mag}`,
     pinSub: '今週最大の地震',
     volcanoes: 'いま噴火している火山、オレンジ色の点（Smithsonian GVP）',
+    plates: '細い線はプレートの境界で、PB2002モデル（Bird, 2003）による。',
   },
   ghiaccio: {
     title: '氷', kicker: '極地の一年',
@@ -1044,6 +1095,91 @@ const ja: Dict = {
     there: (au: string) => `私たちから${au} au、この方向に`,
     text: '地球からの距離は、JPL Horizonsの天体暦で計算している。1天文単位（au）は地球と太陽のあいだの距離で、1億5,000万km。ヘリオポーズは、太陽風が恒星間のガスに場所をゆずる境界だ。ボイジャー1号は2012年に、ボイジャー2号は2018年にそこを越えた。',
     source: 'NASA/JPL Horizons',
+  },
+  forma: {
+    title: '地球の形', kicker: '水のない地球',
+    narrate: '水と雲を取り去ると、地球は本来の形を見せる。ここでは起伏を45倍に誇張している。実際の縮尺では、ほとんど見えない。海の下には、地球で最も長い山脈が6万5,000キロメートルにわたって続いている。線はプレートの境界だ。プレートが離れていく場所、ぶつかる場所、すれ違う場所を示している。',
+    /** Spreading, converging, sliding past. */
+    kinds: ['離れる', 'ぶつかる', 'すれ違う'],
+    everest: 'エベレスト、最も高い地点',
+    challenger: 'チャレンジャー海淵、マリアナ海溝',
+    boundaries: 'プレート境界の長さ（PB2002モデル）',
+    exaggeration: 'この表示での垂直方向の誇張',
+    text: '高さは数値標高モデル（SRTM計画と各国の測量）と、海中ではETOPO1の海底地形から得ている。ここでは約5 kmごとに1点の地図に縮約した。陸は緑と黄土色、山頂は白、海底は深くなるほど濃い青で、等高線は高さ1,000 mごと、深さ2,000 mごとに引いてある。実際の縮尺では、地球はなめらかだ。エベレストの頂上からマリアナ海溝の底までは20 km足らずで、半径の1,000分の3にすぎない。プレート境界はPeter BirdのPB2002モデルによる。琥珀色は2つのプレートが離れて新しい海底が生まれる場所、赤は一方がもう一方の下に沈み込む、またはぶつかる場所、水色はすれ違う場所だ。',
+    source: 'Mapzen Terrain Tiles（SRTM、GMTED2010、ETOPO1）· Bird（2003）、PB2002',
+  },
+  centrali: {
+    title: '発電所', kicker: '電気の出どころ',
+    narrate: (p: { total: string; gw: string; fossil: string }) => `${p.total}の発電所が、台帳に1つずつ載っている。燃料の種類ごとに順に光る。最初は石炭、次にガス、石油、原子力。そのあと水力、風力、太陽光。すべて合わせると、${p.gw}ギガワットを発電できる。その${p.fossil}%は、石炭、ガス、石油を燃やす電力だ。`,
+    total: '台帳に載っている発電所',
+    capacity: '設備容量の合計',
+    fossil: 'の電力が石炭、ガス、石油を燃やすもの',
+    largest: (name: string, country: string) => `最大のもの${name ? `：${name}${country ? `、${country}` : ''}` : ''}`,
+    text: 'World Resources InstituteのGlobal Power Plant Databaseは、各国の一覧と公開資料をまとめて、167か国のおよそ35,000か所の発電所の台帳にしたものだ。点の大きさは出力に比例し、色は何で動くかを示す。これは測定ではなく台帳で、古さもある。最新版は2021年のもので、更新はもう行われていない。大きな発電所はほぼすべて載っているが、小さなものや新しいものの多くは載っていない。特に太陽光と風力は、その後どの電源よりも増えた。出力は発電所が最大でどれだけ作れるかであり、実際の発電量ではない。太陽や風は、石炭や原子力より稼働する時間が短い。',
+    source: (month: string) => `World Resources Institute, Global Power Plant Database v1.3.0 · ${month} · CC BY 4.0`,
+  },
+  rotteaeree: {
+    title: '空の道', kicker: '定期便のネットワーク',
+    narrate: (p: { routes: string; airports: string; month: string }) => `${p.routes}の定期路線が、${p.airports}の空港を結んでいる。はじめに短い路線が描かれ、次に大陸や海を越える便が続く。どれも球面上の最短経路をたどる。これは${p.month}のネットワークで、OpenFlightsがオープンライセンスで公開した最後の完全な姿だ。`,
+    routes: '2つの空港を結ぶ路線',
+    airports: '路線が1本以上ある空港',
+    hub: (n: string) => `就航先が最も多い空港：${n}`,
+    longest: (a: string, b: string) => `最も長い路線：${a} – ${b}`,
+    text: '2014年6月まで、OpenFlightsは何百もの航空会社の定期路線を集めていた。どこからどこへ飛ぶかであり、便数や乗客数ではない。それぞれの弧は2つの空港を結ぶ1本の線で、複数の航空会社が飛ばしていても1回だけ描き、大圏コースに沿わせている。ヨーロッパとアメリカを結ぶ路線がグリーンランドの近くを通るのはそのためだ。弧の高さは見やすくするためだけのものだ。旅客機は約10キロメートルの高さを飛ぶが、この縮尺では薄い膜ほどにしかならない。ネットワークはその後変わった。新しい路線、姿を消した航空会社、そしてパンデミック。',
+    source: (month: string) => `OpenFlights · 航空路と空港、${month} · Open Database License`,
+  },
+  rete: {
+    title: 'ネット', kicker: 'インターネットを使う人、2000年から',
+    narrate: (p: { then: string; now: string; year: number; below: string }) => `2005年、人類の${p.then}%がインターネットを使っていた。${p.year}年には${p.now}%だ。2000年から、国々が次々に光っていくのを見てほしい。${p.below}か国では、いまも、オンラインにいる人は2人に1人に満たない。`,
+    world: (year: number) => `の人がインターネットを利用（${year}年）`,
+    high: '人口の90%以上がオンラインの国',
+    low: 'オンラインの人が半数に満たない国',
+    mobile: (year: number) => `世界の人口100人あたりの携帯電話契約数（${year}年）`,
+    text: '過去3か月に、どの機器からでも1回以上ネットに接続した人を、インターネットの利用者とする。各国が調査で尋ね、国際電気通信連合が回答を集め、欠けた部分を推計で埋める。通信の速さも、料金も、利用の頻度もわからない。世界の値はWorld Bankが公表しているもので、各国の値は1、2年遅れて届く。',
+  },
+  sonde: {
+    title: '訪問者', kicker: '侵入の試みの1日',
+    narrate: (p: { day: string; records: string; sources: string; shown: string }) => `インターネットにつながったコンピューターには、1日中、誰も頼んでいない接続が届く。プログラムが扉を1つずつ試し、開いているものを探しているのだ。${p.day}、DShieldのボランティアのセンサーは、その${p.records}百万件を数えた。アドレスは${p.sources}個。ここでは、最もしつこい${p.shown}個を、登録されている都市に示す。`,
+    millions: (n: string) => `${n}百万`,
+    records: (day: string) => `${day}にセンサーが記録した試行`,
+    sources: '送信元のアドレス',
+    cities: (countries: string) => `地図上の都市、${countries}か国`,
+    top: (share: string) => `アドレスが最も多い3か国：表示分の${share}%`,
+    text: 'DShieldは、ボランティアが運用し、SANS Internet Storm Centerが取りまとめるセンサーのネットワークだ。何のサービスも提供せず、侵入を試みた相手を記録するだけのコンピューターである。ほとんどが自動的なものだ。感染したコンピューターや機器が次の被害者を探している。借りられたサーバー。ネットワーク全体を公開でスキャンする研究者もいる。アドレスが示すのは機械の登録場所であって、誰が操っているかではない。攻撃する側は、ほとんどいつも他人の機械を経由する。大きなデータセンターのある都市が目立つのはそのためだ。点はアドレスの数とともに大きくなり、位置はDB-IPのデータベースによる都市単位の概算だ。これは1日の姿であり、リアルタイムの映像ではない。',
+    source: (day: string) => `SANS Internet Storm Center、DShield · ${day} · CC BY-NC-SA 4.0 · 位置：DB-IP City Lite、CC BY 4.0`,
+  },
+  ricchezza: {
+    title: '富', kicker: '各国が1人あたりに生み出すもの',
+    narrate: (p: { then: string; now: string; year: number }) => `それぞれの国は、1年に生み出す価値を人口で割り、どこでも同じ物価で測った分だけ立ち上がる。1990年、世界の平均は1人あたり${p.then}ドルだった。${p.year}年には${p.now}ドルだ。誰が上がり、誰が地面にとどまり、どれほど離れているかを見てほしい。`,
+    world: (year: number) => `世界の平均（${year}年）`,
+    highest: (v: string) => `最も高い国：${v}`,
+    lowest: (v: string) => `最も低い国：${v}`,
+    ratio: '最も高い国と最も低い国の比',
+    text: '1人あたりの国内総生産で、2021年の国際ドルで表す。購買力平価、つまり各国の生活費の違いを補正し、インフレを除いてあるので、年どうしを比べられる。これは平均だ。国の中で富がどう分かれているかはわからないし、無償の労働も、環境への損害も数えていない。金融や石油の多い小さな国が上位に並ぶことが多い。高さと色は値の平方根に従う。いちばん貧しい国も見えるようにするためだ。2倍の高さの国は、およそ4倍を生み出している。',
+  },
+  prezzi: {
+    title: '物価', kicker: 'インフレ、2019年から',
+    narrate: (p: { before: string; peak: string; peakYear: number; now: string; year: number }) => `1年で物価がどれだけ上がったかを、国ごとに示す。2019年、順位の真ん中の国では${p.before}%だった。そのあとパンデミックがあり、エネルギーと穀物が高くなった。${p.peakYear}年には${p.peak}%。${p.year}年は${p.now}%だ。色が明るいままの場所では、お金の価値が月ごとに下がっている。`,
+    world: (year: number) => `世界のインフレ率の中央値（${year}年）`,
+    high: (year: number) => `物価が10%以上上がった国（${year}年）`,
+    falling: '物価が下がった国',
+    highest: (v: string) => `最も高い国：${v}`,
+    text: 'インフレとは、消費者物価指数の1年間の上昇率だ。各国の統計機関が、家計の支出を代表するものとして選んだ商品とサービスの組み合わせの費用である。数字は、各国が国際通貨基金に報告したものだ。世界の値は中央値で、半数の国がそれより上、半数が下にある。目盛りは30%で止まる。それを超えると色は変わらないが、カーソルは正確な数字を示す。毎年は数字を公表しない国もある。',
+  },
+  poverta: {
+    title: '貧困', kicker: '1日3ドル未満',
+    narrate: (p: { then: string; thenYear: number; now: string; year: number }) => `${p.thenYear}年、人類の${p.then}%が1日3ドル未満で暮らしていた。${p.year}年には${p.now}%。40年あまりでの変化だ。だが、どこでもそうなったわけではない。各国は直近の調査を示していて、いくつかの国では、いまも半数を超える人がその線の下で暮らしている。`,
+    world: (year: number) => `の人が1日3ドル未満で暮らす（${year}年）`,
+    highest: (v: string, year: number) => `最も高い値：${v}、${year}年の調査`,
+    text: '極度の貧困の国際的な基準は、1人1日3ドル（2021年の価格、購買力平価）だ。最も貧しい国で、最低限の食べ物、衣服、住まいに必要な額にあたる。World Bankは世帯調査でこれを測るが、多くの国では数年に1度しか行われない。各国は直近の調査を示し、カーソルがその年を教える。調査のない国は暗いままで、戦争中の国がいくつも含まれる。世界の値は、こうした空白を埋めたWorld Bankの推計だ。',
+  },
+  detriti: {
+    title: '破片', kicker: '砕けた4つの衛星',
+    narrate: (p: { count: string }) => `この${p.count}個の点は衛星ではない。壊れた4つの衛星の破片で、いまも軌道上にある。2つは2009年に、シベリアの上空で衝突した。あとの2つは、2007年と2021年に、試験としてミサイルで意図的に破壊された。破片はどれも秒速7キロメートルを超える速さで飛んでいて、ほかの衛星に同じことをしかねない。`,
+    pieces: (name: string) => `追跡されている${name}の破片`,
+    text: '2007年、中国は気象衛星Fengyun-1Cを高度865 kmでミサイルにより破壊した。これまでに作られた最大の破片の雲だ。2009年2月10日には、機能を失ったロシアの衛星Cosmos 2251と、稼働中の衛星Iridium 33が高度789 kmで衝突した。完全な形の2つの衛星どうしの、最初の衝突だった。2021年には、ロシアがCosmos 1408を試験で破壊した。軌道はもっと低く、破片のほとんどはすでに落下して燃え尽きている。ここにあるのは、レーダーで追えるほど大きな破片だけ、約10センチメートル以上で、それぞれ軌道要素から求めたいまの位置に置いてある。誰も追っていない小さなものは、ずっと多い。ESAの推計では、1センチメートルより大きいものが100万個を超える。',
+    unavailable: '今日は破片の軌道が届きませんでした。CelesTrakが応答しなかったためです。明日もう一度試みます。',
+    source: (day: string) => `CelesTrak · 破片の軌道要素 · ${day}`,
   },
 };
 

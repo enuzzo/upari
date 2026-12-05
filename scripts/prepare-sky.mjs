@@ -79,6 +79,45 @@ const layers = {
     }, null, 1));
     console.log(`satellites: ${k} (Starlink ${kinds[1]}, geostationary ${kinds[4]}, navigation ${kinds[3]})`);
   },
+  async debris() {
+    // The pieces still in orbit of four breakups, as CelesTrak groups them: two anti-satellite
+    // tests (Fengyun-1C in 2007, Cosmos 1408 in 2021) and the two satellites that collided in 2009.
+    // Same eight numbers per object as the satellites; the kind is the breakup it comes from.
+    const EVENTS = [['fengyun-1c-debris', 2007], ['cosmos-2251-debris', 2009], ['iridium-33-debris', 2009], ['cosmos-1408-debris', 2021]];
+    const all = [];
+    for (const [id] of EVENTS) {
+      const url = `https://celestrak.org/NORAD/elements/gp.php?GROUP=${id}&FORMAT=json`;
+      const text = await get(url, 'text').catch(() => execFileSync('curl', ['-fsS', '--max-time', '120', url], { maxBuffer: 1 << 28 }).toString());
+      let list = [];
+      // A cloud with nothing left in orbit answers with a sentence instead of a list.
+      try { list = JSON.parse(text); } catch { if (!/no gp data found/i.test(text)) throw new Error(`debris: ${id} is not a list`); }
+      all.push(list);
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+    const total = all.reduce((n, l) => n + l.length, 0);
+    if (total < 500) throw new Error(`debris: ${total} objects look incomplete`);
+    const base = Date.parse(all.flat().reduce((a, s) => (s.EPOCH > a ? s.EPOCH : a), ''));
+    const out = new Float32Array(total * 8);
+    const counts = EVENTS.map(() => 0);
+    let k = 0;
+    all.forEach((list, kind) => {
+      for (const s of list) {
+        const revPerDay = Number(s.MEAN_MOTION), e = Number(s.ECCENTRICITY);
+        if (!(revPerDay > 0.05) || !(e < 0.99)) continue;
+        const n = revPerDay * 2 * Math.PI / 1440;
+        const a = Math.cbrt(MU / (n / 60) ** 2) / RE;
+        out.set([a, e, s.INCLINATION * DEG, s.RA_OF_ASC_NODE * DEG, s.ARG_OF_PERICENTER * DEG, s.MEAN_ANOMALY * DEG, (Date.parse(`${s.EPOCH}Z`) - base) / 60e3, kind], k * 8);
+        counts[kind]++;
+        k++;
+      }
+    });
+    writeAtomic(join(OUT, 'debris.bin'), Buffer.from(out.buffer, 0, k * 8 * 4));
+    writeAtomic(join(OUT, 'debris.json'), JSON.stringify({
+      count: k, base: new Date(base).toISOString(), events: EVENTS.map(([id, year], i) => ({ id, year, count: counts[i] })),
+      source: 'CelesTrak GP · debris of four breakups', fetched: new Date().toISOString(),
+    }, null, 1));
+    console.log(`debris: ${k} (${EVENTS.map(([id], i) => `${id} ${counts[i]}`).join(', ')})`);
+  },
 
   async sun() {
     // The Sun in extreme ultraviolet (AIA 171 Å, about a million degrees), a few minutes old.

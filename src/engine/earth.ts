@@ -10,12 +10,67 @@ const blank = (() => {
   return t;
 })();
 
+/** Height in km from the relief texture (signed square root; 0.502 is sea level). */
+export const heightGLSL = /* glsl */ `
+float decodeHeight(float e) {
+  float s = (e * 255.0 - 128.0);
+  return s >= 0.0 ? pow(s / 127.0, 2.0) * 8.8 : -pow(-s / 128.0, 2.0) * 11.0; // km
+}
+`;
+
+/** How far a point of the sphere is pushed out: the relief exaggerated, or its country's number. */
+export const liftGLSL = /* glsl */ `
+${heightGLSL}
+uniform sampler2D uRelief;
+uniform float uExag;         // vertical exaggeration (times), 0: a smooth sphere
+uniform sampler2D uAtlasId;
+uniform sampler2D uAtlasValues;
+uniform float uAtlasLift;    // height of the tallest country, planet radii (0: flat)
+uniform float uAtlasYear;
+uniform float uAtlasYears;
+uniform vec3 uAtlasRange;
+int slotAt(ivec2 p, ivec2 size) {
+  vec4 id = texelFetch(uAtlasId, clamp(p, ivec2(0), size - 1), 0);
+  return id.g > 0.98 ? int(id.r * 255.0 + 0.5) : -1; // -1: a border, ask the neighbours
+}
+float slotLift(ivec2 p, ivec2 size) {
+  int slot = slotAt(p, size);
+  for (int k = 0; k < 4 && slot < 0; k++) {
+    ivec2 d = k == 0 ? ivec2(4, 0) : k == 1 ? ivec2(-4, 0) : k == 2 ? ivec2(0, 4) : ivec2(0, -4);
+    slot = slotAt(p + d, size);
+  }
+  if (slot <= 0) return 0.0;
+  int y0 = int(floor(uAtlasYear)), y1 = min(y0 + 1, int(uAtlasYears) - 1);
+  vec2 v0 = texelFetch(uAtlasValues, ivec2(slot, y0), 0).rg, v1 = texelFetch(uAtlasValues, ivec2(slot, y1), 0).rg;
+  float span = max(uAtlasRange.y - uAtlasRange.x, 1e-4);
+  float a = v0.g > 0.5 ? pow(clamp((v0.r - uAtlasRange.x) / span, 0.0, 1.0), uAtlasRange.z) : 0.0;
+  float b = v1.g > 0.5 ? pow(clamp((v1.r - uAtlasRange.x) / span, 0.0, 1.0), uAtlasRange.z) : 0.0;
+  return 0.03 + mix(a, b, fract(uAtlasYear));
+}
+float liftAt(vec2 uv) {
+  float lift = 0.0;
+  if (uExag > 0.0) lift += decodeHeight(textureLod(uRelief, uv, 3.0).r) * uExag / 6371.0;
+  if (uAtlasLift > 0.0) {
+    // A country's number, softened over a quarter of a degree so that coasts and borders
+    // are clean walls instead of saw teeth.
+    ivec2 size = textureSize(uAtlasId, 0), p = ivec2(uv * vec2(size));
+    float h = slotLift(p, size) * 2.0 + slotLift(p + ivec2(3, 0), size) + slotLift(p - ivec2(3, 0), size)
+      + slotLift(p + ivec2(0, 3), size) + slotLift(p - ivec2(0, 3), size);
+    lift += h / 6.0 * uAtlasLift;
+  }
+  return lift;
+}
+`;
+
 export const earthVertex = /* glsl */ `
+${liftGLSL}
 varying vec3 vPos;
 varying vec2 vUv;
 void main() {
   vUv = uv;
-  vec4 world = modelMatrix * vec4(position, 1.0);
+  vec3 p = position;
+  if (uExag > 0.0 || uAtlasLift > 0.0) p *= 1.0 + liftAt(uv);
+  vec4 world = modelMatrix * vec4(p, 1.0);
   vPos = world.xyz;
   gl_Position = projectionMatrix * viewMatrix * world;
 }
@@ -94,10 +149,29 @@ varying vec2 vTileUv;
 varying vec3 vPos;
 varying vec2 vUv;
 
-float decodeHeight(float e) {
-  // Signed sqrt encoding: 0.502 = sea level.
-  float s = (e * 255.0 - 128.0);
-  return s >= 0.0 ? pow(s / 127.0, 2.0) * 8.8 : -pow(-s / 128.0, 2.0) * 11.0; // km
+${heightGLSL}
+uniform float uHypso;      // 0..1: the land and the sea floor coloured by height, the water gone
+uniform float uBlueprint;  // 0..1: the planet as a drawing: coasts, contours and the grid
+uniform float uAtlasLift;
+
+// Height as colour: the sea floor from the pale shelf to the trenches, the land from the
+// plains to the ice of the highest ranges.
+vec3 hypsoColor(float km, float land) {
+  vec3 sea = mix(vec3(0.20, 0.52, 0.58), vec3(0.07, 0.30, 0.46), smoothstep(0.0, 0.25, -km));
+  sea = mix(sea, vec3(0.03, 0.13, 0.30), smoothstep(0.2, 3.2, -km));
+  sea = mix(sea, vec3(0.012, 0.045, 0.15), smoothstep(3.0, 5.6, -km));
+  sea = mix(sea, vec3(0.03, 0.01, 0.07), smoothstep(5.6, 9.5, -km));
+  vec3 gnd = mix(vec3(0.13, 0.22, 0.11), vec3(0.33, 0.35, 0.17), smoothstep(0.0, 0.5, km));
+  gnd = mix(gnd, vec3(0.52, 0.40, 0.21), smoothstep(0.4, 1.5, km));
+  gnd = mix(gnd, vec3(0.44, 0.27, 0.17), smoothstep(1.4, 3.2, km));
+  gnd = mix(gnd, vec3(0.74, 0.70, 0.66), smoothstep(3.2, 5.2, km));
+  gnd = mix(gnd, vec3(0.97), smoothstep(5.0, 7.0, km));
+  return mix(sea, gnd, land);
+}
+/** A line of constant value, about a pixel and a half wide whatever the zoom. */
+float isoline(float v) {
+  float w = max(fwidth(v), 1e-6);
+  return (1.0 - smoothstep(0.0, 1.4, abs(fract(v - 0.5) - 0.5) / w)) * (1.0 - smoothstep(0.25, 0.7, w));
 }
 
 // Slanted dashes that slide along themselves: the map sign for rain. Their size is
@@ -151,7 +225,9 @@ void main() {
   float hS = decodeHeight(texture(uRelief, uv - vec2(0.0, texel.y)).r);
   float kmX = 2.0 * PI * 6371.0 * texel.x * cosLat, kmY = PI * 6371.0 * texel.y;
   float land = smoothstep(0.500, 0.507, hc);
-  vec2 slope = vec2((hE - hW) / (2.0 * kmX), (hN - hS) / (2.0 * kmY)) * uReliefGain * land;
+  // With the water gone (or drawn as lines) the sea floor has its relief too.
+  float bare = max(uHypso, uBlueprint);
+  vec2 slope = vec2((hE - hW) / (2.0 * kmX), (hN - hS) / (2.0 * kmY)) * uReliefGain * max(land, bare * 0.55);
   vec3 n = normalize(N - slope.x * east - slope.y * north);
 
   // ---- Albedo.
@@ -176,6 +252,13 @@ void main() {
   shelf *= 1.0 - uTileMix; // Sentinel-2 shows the real shallows
 #endif
   albedo = mix(albedo, albedo * vec3(0.7, 1.35, 1.45) + vec3(0.0, 0.012, 0.018), shelf * 0.75);
+  float heightKm = decodeHeight(hc);
+  if (uHypso > 0.001) {
+    vec3 hy = hypsoColor(heightKm, land);
+    // A faint line every kilometre of height, every two of depth.
+    hy *= 1.0 - 0.22 * isoline(heightKm / (land > 0.5 ? 1.0 : 2.0));
+    albedo = mix(albedo, hy, uHypso);
+  }
   albedo = desaturate(albedo, uBaseDesat) * (1.0 - uBaseDim);
 
   // ---- Clouds, advected by today's winds (two-phase flow map).
@@ -261,10 +344,30 @@ void main() {
     float chop = fbm(N * vec3(1900.0, 2600.0, 1900.0) - drift * 1900.0 + vec3(uTime * 0.03, 0.0, 0.0));
     glint *= mix(1.0, 0.25 + 1.1 * smoothstep(0.2, 0.85, waves) * (0.6 + 0.6 * chop), uGlintWaves);
   }
-  surface += (1.0 - land) * sunT * glint * (1.0 - cloud) * uSunPower * (1.0 - uBaseDim) * uGlint;
-  surface += (1.0 - land) * fres * vec3(0.10, 0.18, 0.32) * smoothstep(-0.2, 0.4, NL) * 0.35 * (1.0 - uBaseDim);
+  surface += (1.0 - land) * sunT * glint * (1.0 - cloud) * uSunPower * (1.0 - uBaseDim) * uGlint * (1.0 - bare);
+  surface += (1.0 - land) * fres * vec3(0.10, 0.18, 0.32) * smoothstep(-0.2, 0.4, NL) * 0.35 * (1.0 - uBaseDim) * (1.0 - bare);
   vec3 Hm = normalize(uMoon.xyz + V);
-  surface += (1.0 - land) * moonC * pow(max(dot(N, Hm), 0.0), 160.0) * 0.8 * (1.0 - cloud) * uGlint;
+  surface += (1.0 - land) * moonC * pow(max(dot(N, Hm), 0.0), 160.0) * 0.8 * (1.0 - cloud) * uGlint * (1.0 - bare);
+
+  // ---- The planet as a drawing: coasts, lines of equal height, the grid of the globe.
+  if (uBlueprint > 0.001) {
+    float emboss = clamp((dot(n, L) - dot(N, L)) * 2.6, -0.5, 0.5);
+    vec3 bp = mix(vec3(0.003, 0.008, 0.016), vec3(0.010, 0.034, 0.052), land);
+    bp += vec3(0.06, 0.20, 0.25) * emboss * mix(0.35, 1.0, land);
+    float coast = 1.0 - smoothstep(0.0, 1.5, abs(hc - 0.5035) / max(fwidth(hc), 1e-6));
+    float contour = isoline(heightKm / (land > 0.5 ? 1.0 : 2.0));
+    // Meridians and parallels every 15 degrees; the meridians stop short of the poles.
+    vec2 g = vec2(uv.x * 24.0, uv.y * 12.0);
+    vec2 gw = max(fwidth(g), vec2(1e-6));
+    vec2 gl = 1.0 - smoothstep(vec2(0.0), vec2(1.3), abs(fract(g - 0.5) - 0.5) / gw);
+    float grid = max(gl.x * smoothstep(0.985, 0.9, abs(N.y)), gl.y);
+    // The equator, the tropics and the polar circles, warmer: where the Sun's year draws its lines.
+    float latDeg = degrees(lat), lw = max(fwidth(latDeg), 1e-6);
+    float sunLines = 1.0 - smoothstep(0.0, 1.4, min(abs(latDeg), min(abs(abs(latDeg) - 23.44), abs(abs(latDeg) - 66.56))) / lw);
+    vec3 ink = vec3(0.32, 0.86, 1.0);
+    bp += ink * (coast * 0.85 + contour * mix(0.05, 0.13, land) + grid * 0.085) + vec3(1.0, 0.72, 0.38) * sunLines * 0.3;
+    surface = mix(surface, bp, uBlueprint);
+  }
 
   // ---- Data layer below the clouds.
   vec4 dataColor = vec4(0.0);
@@ -348,6 +451,13 @@ void main() {
     col += vec3(1.0, 0.86, 0.66) * border * (0.16 + 0.3 * uAtlasFill) * uAtlasMix;
   }
 
+  // Countries raised as prisms: their walls fall into shade, so the heights read as volumes.
+  if (uAtlasLift > 0.0005) {
+    vec3 gn = normalize(cross(dFdx(vPos), dFdy(vPos)));
+    float wall = 1.0 - abs(dot(gn, N));
+    col *= 1.0 - 0.62 * smoothstep(0.08, 0.6, wall);
+  }
+
   // ---- City lights on the night side.
   float lights = max(texture(uNight, uv).r - 0.165, 0.0) / 0.835; // Black Marble keeps a faint land base
   float dark = smoothstep(0.08, -0.18, NL);
@@ -373,7 +483,10 @@ void main() {
   float tHit = length(cameraPosition - vPos);
   vec3 trans;
   vec3 inscatter = scatter(cameraPosition, rd, tHit, L, 10, trans);
-  col = col * mix(vec3(1.0), trans, uHaze) + inscatter * uAtmoPower * uHaze;
+  float haze = uHaze * (1.0 - 0.9 * uBlueprint);
+  col = col * mix(vec3(1.0), trans, haze) + inscatter * uAtmoPower * haze;
+  // A drawing has no air: a thin glow at the edge holds the sphere together.
+  col += vec3(0.10, 0.42, 0.56) * pow(1.0 - max(dot(N, V), 0.0), 3.2) * 0.5 * uBlueprint;
 
 #ifdef TILE
   gl_FragColor = vec4(col, uTileAlpha);
@@ -444,6 +557,10 @@ export function earthUniforms(t: EarthTextures) {
     uPin: { value: new Vector4(1, 0, 0, 0) },
     uPinColor: { value: new Vector3(1, 0.85, 0.6) },
     uPinScale: { value: 1 },
+    uHypso: { value: 0 },
+    uBlueprint: { value: 0 },
+    uExag: { value: 0 },
+    uAtlasLift: { value: 0 },
   };
 }
 
@@ -451,7 +568,7 @@ export type EarthUniforms = ReturnType<typeof earthUniforms>;
 
 export function createEarth(uniforms: EarthUniforms): Mesh {
   const material = new ShaderMaterial({ uniforms, vertexShader: earthVertex, fragmentShader: earthFragment });
-  const mesh = new Mesh(new SphereGeometry(1, 384, 192), material);
+  const mesh = new Mesh(new SphereGeometry(1, 768, 384), material);
   mesh.name = 'earth';
   return mesh;
 }

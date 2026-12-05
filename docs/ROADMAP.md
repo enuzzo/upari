@@ -239,6 +239,36 @@ ACLED, Ookla, WHO GHO, NHM BII (NC-SA, replaced by the CC BY one), SOS data take
 from the catalogue. OpenSky, Blitzortung and TeleGeography stay out unless their letters
 get a yes.
 
+Done on 5 December 2026 (version 1.3.0, not yet published when this was written):
+
+- **Three ways to draw the Earth**: real, relief (hypsometric colours, heights exaggerated
+  45 times, the sea floor laid bare) and lines (coasts, contours, graticule). Explore has a
+  switch for them on every layer; under the cursor, the height of the ground or the depth
+  of the sea floor.
+- **The planet**: "The shape", the Earth without water with the boundaries of the plates
+  (PB2002), which also appear under the earthquakes.
+- **The machine**, the fifth story: power plants by fuel (WRI), air routes that draw
+  themselves (OpenFlights, 2014), who is online (ITU), who knocks (a day of scans seen by
+  DShield, on the globe in lines), wealth (GDP per person, each country raised as a prism by
+  its number), prices (inflation) and poverty (World Bank WDI). In Explore: the same layers,
+  mobile subscriptions, and "countries raised" for every statistic.
+- **The sky**: "The debris", the fragments of four breakups still in orbit (CelesTrak, daily
+  in the workflow; a local copy is only for testing).
+- Legends with classes (fuels, kinds of boundary, breakups) next to the continuous ones.
+
+Left open by that round:
+
+- "Who knocks" is a dated snapshot made by hand (`scripts/prepare-machine.mjs scans`): to
+  make it daily, the workflow has to run it and keep the DB-IP City Lite download (a
+  monthly file) in its cache.
+- The texts of the new chapters in Chinese, Japanese, Korean, Arabic, Hindi and Russian
+  await a native review, like the rest of those dictionaries.
+- New sounds for the machine (a power-grid hum, a cabin in flight, a data centre): the
+  chapters reuse the city, sky, station and wind ambiences.
+- An idea from watched.earth: "the satellites that passed over you this week", from the
+  place the visitor chose in Your place.
+- Submarine cables: TeleGeography's map is CC BY-NC-SA, to be checked before using it.
+
 ### Still on the roadmap
 1. [x] **Your place**: the next visible pass of the Station, computed on the device with
    SGP4. [x] The year-of-birth part (see above).

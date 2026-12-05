@@ -60,6 +60,7 @@ async function boot() {
   $('nature-btn').setAttribute('disabled', '');
   $('explore-btn').setAttribute('disabled', '');
   $('sky-btn').setAttribute('disabled', '');
+  $('machine-btn').setAttribute('disabled', '');
   await globe.init((p) => (bar.style.width = `${Math.round(p * 100)}%`));
   // The planet is already where it will stay: it does not slide in, it comes out of the dark,
   // while the sharper textures arrive. Shaders are compiled first, behind the black.
@@ -82,6 +83,7 @@ async function boot() {
     $('nature-btn').removeAttribute('disabled');
     $('explore-btn').removeAttribute('disabled');
     $('sky-btn').removeAttribute('disabled');
+    $('machine-btn').removeAttribute('disabled');
   }, 900);
   if (kiosk) setTimeout(() => begin('pianeta'), 9000);
   // A shared link opens the explorer on what it showed.
@@ -113,7 +115,7 @@ function begin(story: string | null, chapter = 0) {
 
 $('start-btn').addEventListener('click', () => begin('pianeta'));
 
-// ?kiosk: the four stories one after the other, forever, for a screen in a hall or a classroom.
+// ?kiosk: the stories one after the other, forever, for a screen in a hall or a classroom.
 // ?embed: a quiet frame for other pages, with a link to the full site.
 const mode = new URLSearchParams(location.search);
 const kiosk = mode.has('kiosk'), embedded = mode.has('embed');
@@ -152,6 +154,7 @@ $('happening').addEventListener('click', () => {
 $('people-btn').addEventListener('click', () => begin('persone'));
 $('nature-btn').addEventListener('click', () => begin('natura'));
 $('sky-btn').addEventListener('click', () => begin('cielo'));
+$('machine-btn').addEventListener('click', () => begin('macchina'));
 $('explore-btn').addEventListener('click', () => begin(null));
 $('brand').addEventListener('click', () => { if (started) director.go(0); });
 $('zoom-in').addEventListener('click', () => globe.rig.zoomBy(0.5));

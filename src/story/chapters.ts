@@ -10,6 +10,7 @@ import { placeIt, type Quake } from '../engine/markers';
 import { climate, type ChartId } from './charts';
 import type { HolderId } from './holders';
 import { loadSpots } from '../engine/spots';
+import { PLATE_COLORS } from '../engine/lines';
 import { t } from '../i18n';
 import { num, dayMonth, dayMonthTime, dayShort, timeLocal, timeUtc } from '../i18n/format';
 import { fresh } from '../engine/fresh';
@@ -34,7 +35,25 @@ export interface Beat {
 export interface Fact { value: string; label: string }
 export type Kind = keyof typeof t.kinds;
 export interface Detail { facts: Fact[]; text: string; source: string }
-export interface Legend { stops: Stop[]; readonly left: string; readonly right: string; readonly title: string }
+export interface Legend {
+  stops: Stop[]; readonly left: string; readonly right: string; readonly title: string;
+  /** Kinds instead of a scale: each a colour and its name. */
+  classes?: () => [string, string][];
+}
+
+/** Draw the kinds of a legend as chips under its title (or clear them, for a scale). */
+export function legendClasses(root: HTMLElement, lg: Legend | undefined) {
+  let box = root.querySelector<HTMLElement>('.legend-classes');
+  if (!box) { box = document.createElement('div'); box.className = 'legend-classes'; root.appendChild(box); }
+  box.textContent = '';
+  root.classList.toggle('has-classes', !!lg?.classes);
+  for (const [color, name] of lg?.classes?.() ?? []) {
+    const chip = document.createElement('span'), dot = document.createElement('i');
+    dot.style.background = color;
+    chip.append(dot, name);
+    box.appendChild(chip);
+  }
+}
 
 export interface Chapter {
   id: string;
@@ -459,11 +478,44 @@ export const CHAPTERS: Chapter[] = titled([
     beats: async () => [{ shot: { lon: 14, lat: -6, dist: 3.2 }, drift: 1.2 }],
   },
   {
+    id: 'forma',
+    credit: ['terrain', 'pb2002'],
+    kind: 'observed',
+    mood: 'curious', sound: 'wind',
+    look: { style: 'relief', exag: 45, sun: 'studio', clouds: 0, night: 0, atmo: 0.75, plates: 0.9, bloom: 0.9 },
+    duration: 27,
+    legend: {
+      stops: [], get left() { return ''; }, get right() { return ''; }, get title() { return t.keys.plates; },
+      classes: () => PLATE_COLORS.map((c, i) => [c, t.forma.kinds[i]] as [string, string]),
+    },
+    narrate: async () => t.forma.narrate,
+    detail: async (g) => {
+      await g.loadPlateLines();
+      const km = g.plateKm!;
+      return {
+        facts: [
+          { value: `${num(8849)} m`, label: t.forma.everest },
+          { value: `${num(10935)} m`, label: t.forma.challenger },
+          { value: `${num(Math.round((km[0] + km[1] + km[2]) / 1000) * 1000)} ${t.units.km}`, label: t.forma.boundaries },
+          { value: '45 ×', label: t.forma.exaggeration },
+        ],
+        text: t.forma.text,
+        source: t.forma.source,
+      };
+    },
+    beats: async () => [
+      // The Mid-Atlantic Ridge, the roof of Asia, the trenches of the western Pacific.
+      { shot: { lon: -32, lat: 14, dist: 3.0 }, drift: 1.4, hold: 8 },
+      { shot: { lon: 86, lat: 24, dist: 2.5 }, seconds: 6, drift: 0.7, hold: 5 },
+      { shot: { lon: 148, lat: 16, dist: 2.7 }, seconds: 6, drift: 0.8 },
+    ],
+  },
+  {
     id: 'terremoti',
-    credit: ['usgs', 'gvp'],
+    credit: ['usgs', 'gvp', 'pb2002'],
     kind: 'observed',
     mood: 'grave', sound: 'quake',
-    look: { sun: 'studio', clouds: 0, dim: 0.74, desat: 0.75, night: 0, atmo: 0.65, quakes: 1, quakeReplay: 14, bloom: 1.3, spots: 'volcanoes' },
+    look: { sun: 'studio', clouds: 0, dim: 0.74, desat: 0.75, night: 0, atmo: 0.65, quakes: 1, quakeReplay: 14, bloom: 1.3, spots: 'volcanoes', plates: 0.5 },
     duration: 24,
     legend: legend([[0, '#ffc76b'], [0.25, '#ff6b8c'], [1, '#8c73ff']], 'quakes'),
     narrate: async (g) => {
@@ -483,7 +535,7 @@ export const CHAPTERS: Chapter[] = titled([
           { value: `${num(deepest[2])} ${t.units.km}`, label: t.terremoti.deepest(placeIt(deepest[5])) },
           ...(await loadSpots('volcanoes').then((v) => [{ value: num(v.spots.length), label: t.terremoti.volcanoes }]).catch(() => [])),
         ],
-        text: t.terremoti.text,
+        text: `${t.terremoti.text} ${t.terremoti.plates}`,
         source: t.terremoti.source(dayMonth(q.newest.slice(0, 10))),
       };
     },

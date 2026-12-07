@@ -256,6 +256,54 @@ Done on 5 December 2026 (version 1.3.0, published that evening):
   in the workflow; a local copy is only for testing).
 - Legends with classes (fuels, kinds of boundary, breakups) next to the continuous ones.
 
+Second round, the same evening (not yet published when this was written):
+
+- Raised countries drawn as volumes: walls lit from the side and coloured by their height, a
+  notch at every tenth of the scale, shade on the sea and on lower neighbours, a finer mesh on
+  large screens, names and numbers on the tallest ones. Prices and poverty are raised too.
+- Scenes inside a chapter: a beat can say its own line, put its own labels on the globe and
+  keep the replays running (`say`, `badges`, `keep`); spots can be lit one band at a time
+  (`spotBand`). Power plants are told one fuel at a time; air routes gain the hubs, the
+  airports with a single route, the longest flight and the passengers per year (ICAO, through
+  the World Bank); the attacks chapter gains the ports tried most and CISA's count of flaws
+  used in real attacks.
+- A correction: DShield's list of sources is its summary of the last thirty days, sorted by
+  the number of sensors reached, not "the most insistent addresses of the day before" as the
+  first texts said. Texts, script and notices now say so.
+- Names under discussion with the maintainer: the story "The machine" (tried: "The threads of
+  the world") and the chapter "Who knocks" (tried: "Under attack").
+- abuse.ch exports (malware hosts, botnet servers) need a personal Auth-Key since 21 October
+  2026: the maintainer's to ask for, if wanted.
+
+Third round, 6 December 2026 (local, not yet published), after the maintainer's review of the
+live site ("every view must move people, or it has no reason to be"):
+
+- Raised countries are real solids now (`src/engine/blocks.ts`): flat walls, real shadows on
+  the sea and on lower neighbours, heights read on the GPU from the atlas. The jagged walls of
+  the vertex-lifted globe are gone.
+- The story split in two, as proposed on 5 December: "The threads of the world" (power plants,
+  air routes, sea lanes, cables, attacks, the invisible war) and "The haves and the have-nots"
+  (wealth, prices, poverty).
+- Wealth on a doubling scale with the world's average as a line of light; prices as what cost
+  100 in 2019, compounded from inflation (towers for Lebanon, Sudan, Argentina, Zimbabwe);
+  poverty as people of light, the poor lit warm among everyone else.
+- Online rebuilt around the submarine cables (TeleGeography, CC BY-NC-SA 3.0): they appear
+  year by year with pulses running along them; the longest, the Red Sea passage, and who is
+  still offline.
+- The sea lanes: ship traffic through Malacca, Bab el-Mandeb, Suez, Hormuz, Gibraltar and
+  Panama. IMF PortWatch's daily transits were left out: their licence could not be verified.
+- The invisible war: 431 cyber incidents between rival states, 2000–2020 (DCID 2.0, CC0), as
+  arcs from the state that started each to the state hit; Stuxnet, Shamoon, the Ukrainian
+  grid, NotPetya. Other sources checked and refused for their licence: CFR Cyber Operations
+  Tracker, CSIS, ransomware.live; Cloudflare Radar needs a token; EuRepoC's latest release is
+  on Zenodo, unreachable from the maintainer's Mac.
+- Migrations, in "Nature": a year in the lives of 390 tagged animals of six species (Arctic
+  terns, Hudsonian and bar-tailed godwits, humpback whales, green turtles, southern elephant
+  seals), all setting off together, the head of each line where the animal is on that day.
+  Sources: OBIS-SEAMAP (CC BY-NC), Movebank Data Repository (CC0, CC BY), IMOS (CC BY).
+  Not found with a licence that could be verified: shark tracks, long caribou migrations;
+  Dryad and USGS ScienceBase refused automated downloads.
+
 Left open by that round:
 
 - Done the same evening: "Who knocks" is daily. The workflow runs

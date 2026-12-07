@@ -2,7 +2,7 @@ import type { Globe } from '../engine/globe';
 import { lonLatToVec, sunDirection } from '../engine/astro';
 import { loadCountries, placeBelow, type Country } from './geo';
 import { cssGradient } from '../engine/palettes';
-import { legendClasses, type Chapter } from './chapters';
+import { legendClasses, type Badge, type Chapter } from './chapters';
 import { STORIES, type Story } from './stories';
 import { showCredit } from './holders';
 import { showChart } from './charts';
@@ -269,14 +269,16 @@ export class Director {
   private async badges(c: Chapter, token: number) {
     const list = await c.badges?.(this.globe).catch(() => []) ?? [];
     if (token !== this.token) return;
-    for (const b of list) {
-      const el = document.createElement('div');
-      const title = document.createElement('b'), small = document.createElement('small');
-      title.textContent = b.title;
-      small.textContent = b.sub;
-      el.append(title, small);
-      this.addAnchor(b.lon, b.lat, b.altKm, el.innerHTML);
-    }
+    for (const b of list) this.addBadge(b);
+  }
+
+  private addBadge(b: Badge) {
+    const el = document.createElement('div');
+    const title = document.createElement('b'), small = document.createElement('small');
+    title.textContent = b.title;
+    small.textContent = b.sub;
+    el.append(title, small);
+    this.addAnchor(b.lon, b.lat, b.altKm, el.innerHTML);
   }
 
   /** Camera choreography for a chapter. */
@@ -292,15 +294,17 @@ export class Director {
         const b = beats[skip], fly = b.seconds ?? 4, hold = b.hold ?? 0;
         if (t + fly + hold > from) { holdLeft = Math.min(hold, t + fly + hold - from); break; }
         t += fly + hold;
-        if (b.look) this.globe.setLook({ ...c.look, ...b.look });
+        if (b.look) this.globe.setLook({ ...c.look, ...b.look }, !!b.keep);
       }
       if (skip >= beats.length) skip = beats.length - 1;
     }
     for (const [k, b] of beats.entries()) {
       if (k < skip) continue;
       this.globe.rig.drift = 0;
-      if (b.look) this.globe.setLook({ ...c.look, ...b.look });
-      if (b.clear) this.clearAnchors();
+      if (b.look) this.globe.setLook({ ...c.look, ...b.look }, !!b.keep);
+      if (b.clear || b.badges) this.clearAnchors();
+      if (b.say) this.speak(b.say);
+      for (const badge of b.badges ?? []) this.addBadge(badge);
       if (this.globe.rig.portrait && !this.drawerOpen) this.globe.rig.setFrameShift(b.portraitShift ?? 0.14);
       else if (!this.drawerOpen) this.globe.rig.setFrameShift(b.frameShift ?? 0.14);
       await this.globe.rig.flyTo(b.shot, k === skip && from > 0 ? 1.2 : b.seconds);

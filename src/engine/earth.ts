@@ -47,16 +47,19 @@ float slotLift(ivec2 p, ivec2 size) {
   float b = v1.g > 0.5 ? pow(clamp((v1.r - uAtlasRange.x) / span, 0.0, 1.0), uAtlasRange.z) : 0.0;
   return 0.03 + mix(a, b, fract(uAtlasYear));
 }
+float atlasH = 0.0; // the country's share of the lift at this vertex: 0 at sea, about 1 at the top of the scale
 float liftAt(vec2 uv) {
   float lift = 0.0;
   if (uExag > 0.0) lift += decodeHeight(textureLod(uRelief, uv, 3.0).r) * uExag / 6371.0;
   if (uAtlasLift > 0.0) {
-    // A country's number, softened over a quarter of a degree so that coasts and borders
-    // are clean walls instead of saw teeth.
+    // A country's number, softened over about half a degree (one step of the mesh) so that
+    // coasts and borders are clean bevelled walls instead of saw teeth.
     ivec2 size = textureSize(uAtlasId, 0), p = ivec2(uv * vec2(size));
-    float h = slotLift(p, size) * 2.0 + slotLift(p + ivec2(3, 0), size) + slotLift(p - ivec2(3, 0), size)
-      + slotLift(p + ivec2(0, 3), size) + slotLift(p - ivec2(0, 3), size);
-    lift += h / 6.0 * uAtlasLift;
+    float h = slotLift(p, size) * 4.0
+      + (slotLift(p + ivec2(6, 0), size) + slotLift(p - ivec2(6, 0), size) + slotLift(p + ivec2(0, 6), size) + slotLift(p - ivec2(0, 6), size)) * 2.0
+      + slotLift(p + ivec2(4, 4), size) + slotLift(p + ivec2(-4, 4), size) + slotLift(p + ivec2(4, -4), size) + slotLift(p - ivec2(4, 4), size);
+    atlasH = h / 16.0;
+    lift += atlasH * uAtlasLift;
   }
   return lift;
 }
@@ -66,10 +69,12 @@ export const earthVertex = /* glsl */ `
 ${liftGLSL}
 varying vec3 vPos;
 varying vec2 vUv;
+varying float vAtlasH;
 void main() {
   vUv = uv;
   vec3 p = position;
   if (uExag > 0.0 || uAtlasLift > 0.0) p *= 1.0 + liftAt(uv);
+  vAtlasH = atlasH;
   vec4 world = modelMatrix * vec4(p, 1.0);
   vPos = world.xyz;
   gl_Position = projectionMatrix * viewMatrix * world;
@@ -153,6 +158,26 @@ ${heightGLSL}
 uniform float uHypso;      // 0..1: the land and the sea floor coloured by height, the water gone
 uniform float uBlueprint;  // 0..1: the planet as a drawing: coasts, contours and the grid
 uniform float uAtlasLift;
+uniform float uAtlasGlass; // 0..1: the sea turns to dark glass under the raised countries (see blocks.ts)
+#ifdef TILE
+#define vAtlasH 0.0
+#else
+varying float vAtlasH;
+#endif
+// The height of the country under a texel of the atlas, as the vertices raise it: 0 at sea,
+// -1 on a border line.
+float prismAt(ivec2 p, ivec2 size) {
+  vec4 id = texelFetch(uAtlasId, clamp(p, ivec2(0), size - 1), 0);
+  if (id.g < 0.98) return -1.0;
+  int slot = int(id.r * 255.0 + 0.5);
+  if (slot <= 0) return 0.0;
+  int y0 = int(floor(uAtlasYear)), y1 = min(y0 + 1, int(uAtlasYears) - 1);
+  vec2 v0 = texelFetch(uAtlasValues, ivec2(slot, y0), 0).rg, v1 = texelFetch(uAtlasValues, ivec2(slot, y1), 0).rg;
+  float span = max(uAtlasRange.y - uAtlasRange.x, 1e-4);
+  float a = v0.g > 0.5 ? pow(clamp((v0.r - uAtlasRange.x) / span, 0.0, 1.0), uAtlasRange.z) : 0.0;
+  float b = v1.g > 0.5 ? pow(clamp((v1.r - uAtlasRange.x) / span, 0.0, 1.0), uAtlasRange.z) : 0.0;
+  return 0.03 + mix(a, b, fract(uAtlasYear));
+}
 
 // Height as colour: the sea floor from the pale shelf to the trenches, the land from the
 // plains to the ice of the highest ranges.
@@ -451,11 +476,50 @@ void main() {
     col += vec3(1.0, 0.86, 0.66) * border * (0.16 + 0.3 * uAtlasFill) * uAtlasMix;
   }
 
-  // Countries raised as prisms: their walls fall into shade, so the heights read as volumes.
+  // Countries raised as prisms, like a model on a table of dark glass: walls lit from the
+  // side and coloured by their height, a notch at every tenth of the scale, a bright lip at
+  // the top, and the shade of the tall ones on the sea and on their lower neighbours.
+  if (uAtlasGlass > 0.0005 && uAtlasLift < 0.0005) {
+    ivec2 gsz = textureSize(uAtlasId, 0);
+    float gown = prismAt(ivec2(uv * vec2(gsz)), gsz);
+    vec2 gg0 = vec2(uv.x * 36.0, uv.y * 18.0);
+    vec2 gl0 = 1.0 - smoothstep(vec2(0.0), vec2(1.2), abs(fract(gg0 - 0.5) - 0.5) / max(fwidth(gg0), vec2(1e-6)));
+    float grat0 = max(gl0.x * smoothstep(0.985, 0.9, abs(N.y)), gl0.y);
+    vec3 glass0 = col * 0.34 + vec3(0.002, 0.005, 0.011) + vec3(0.35, 0.62, 0.82) * grat0 * 0.03;
+    col = mix(col, glass0, (gown == 0.0 ? 1.0 : 0.0) * uAtlasGlass);
+  }
   if (uAtlasLift > 0.0005) {
+    float on = smoothstep(0.0, 0.02, uAtlasLift);
     vec3 gn = normalize(cross(dFdx(vPos), dFdy(vPos)));
-    float wall = 1.0 - abs(dot(gn, N));
-    col *= 1.0 - 0.62 * smoothstep(0.08, 0.6, wall);
+    if (dot(gn, V) < 0.0) gn = -gn;
+    float tilt = 1.0 - abs(dot(gn, N));
+    float wall = smoothstep(0.08, 0.5, tilt);
+    ivec2 asz = textureSize(uAtlasId, 0), ap = ivec2(uv * vec2(asz));
+    float own = prismAt(ap, asz);
+    float ground = max(max(own, 0.0), vAtlasH);
+    float occ = 0.0;
+    for (int k = 0; k < 8; k++) {
+      float a = float(k) * 0.7853982;
+      occ += max(prismAt(ap + ivec2(round(vec2(cos(a), sin(a)) * 14.0)), asz) - ground, 0.0);
+    }
+    occ = clamp(occ * 0.5, 0.0, 1.0);
+    float sea = (own == 0.0 || (own < 0.0 && vAtlasH < 0.01)) ? 1.0 - wall : 0.0;
+    vec2 gg = vec2(uv.x * 36.0, uv.y * 18.0);
+    vec2 gl2 = 1.0 - smoothstep(vec2(0.0), vec2(1.2), abs(fract(gg - 0.5) - 0.5) / max(fwidth(gg), vec2(1e-6)));
+    float grat = max(gl2.x * smoothstep(0.985, 0.9, abs(N.y)), gl2.y);
+    vec3 glass = col * 0.34 + vec3(0.002, 0.005, 0.011) + vec3(0.35, 0.62, 0.82) * grat * 0.03;
+    col = mix(col, glass, sea * on);
+    col *= 1.0 - occ * 0.62 * (1.0 - wall) * on;
+    float hN = clamp(vAtlasH - 0.03, 0.0, 1.0);
+    vec3 pw = texture(uAtlasPalette, vec2(hN, 0.5)).rgb;
+    pw *= pw;
+    float tv = pow(hN, 1.0 / max(uAtlasRange.z, 0.05)) * 10.0;
+    float tick = (1.0 - smoothstep(0.0, 1.4, abs(fract(tv + 0.5) - 0.5) / max(fwidth(tv), 1e-5))) * step(0.5, tv);
+    float side = 0.36 + 0.64 * max(dot(gn, normalize(L + V * 0.7)), 0.0);
+    vec3 wallCol = (pw * 0.6 + vec3(0.010, 0.012, 0.018)) * side * mix(0.4, 1.0, smoothstep(0.0, 0.3, hN)) + (pw * 0.7 + vec3(0.06, 0.05, 0.04)) * tick;
+    col = mix(col, wallCol, wall * on);
+    float lip = smoothstep(0.03, 0.09, tilt) * (1.0 - smoothstep(0.09, 0.3, tilt));
+    col += (pw * 0.55 + vec3(0.06, 0.052, 0.04)) * lip * on * smoothstep(0.02, 0.12, hN);
   }
 
   // ---- City lights on the night side.
@@ -561,6 +625,7 @@ export function earthUniforms(t: EarthTextures) {
     uBlueprint: { value: 0 },
     uExag: { value: 0 },
     uAtlasLift: { value: 0 },
+    uAtlasGlass: { value: 0 },
   };
 }
 

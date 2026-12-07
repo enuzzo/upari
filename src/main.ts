@@ -155,6 +155,7 @@ $('people-btn').addEventListener('click', () => begin('persone'));
 $('nature-btn').addEventListener('click', () => begin('natura'));
 $('sky-btn').addEventListener('click', () => begin('cielo'));
 $('machine-btn').addEventListener('click', () => begin('macchina'));
+$('money-btn').addEventListener('click', () => begin('denaro'));
 $('explore-btn').addEventListener('click', () => begin(null));
 $('brand').addEventListener('click', () => { if (started) director.go(0); });
 $('zoom-in').addEventListener('click', () => globe.rig.zoomBy(0.5));

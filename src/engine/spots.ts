@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, CustomBlending, MaxEquation, OneFactor, Points, ShaderMaterial, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, CustomBlending, MaxEquation, OneFactor, Points, ShaderMaterial, Vector2, Vector3 } from 'three';
 import { lonLatToVec } from './astro';
 import { hexToLinear } from './palettes';
 import { t } from '../i18n';
@@ -210,11 +210,12 @@ function createSet(id: SpotId, spots: Spot[], data: any): SpotSet {
   geo.setAttribute('tint', new BufferAttribute(col, 3));
   geo.setAttribute('spot', new BufferAttribute(attr, 4));
   const material = new ShaderMaterial({
-    uniforms: { uClock: { value: 1 }, uTime: { value: 0 }, uOpacity: { value: 0 }, uPixelRatio: { value: Math.min(devicePixelRatio, 2) } },
+    uniforms: { uClock: { value: 1 }, uTime: { value: 0 }, uOpacity: { value: 0 }, uPixelRatio: { value: Math.min(devicePixelRatio, 2) }, uBand: { value: new Vector2(0, 1) }, uBandK: { value: 0 } },
     vertexShader: /* glsl */ `
       attribute vec3 tint;
       attribute vec4 spot; // size px, order 0..1, pulse (1) or flash-and-fade (2), random
-      uniform float uClock, uTime, uPixelRatio;
+      uniform float uClock, uTime, uPixelRatio, uBandK;
+      uniform vec2 uBand;
       varying vec3 vColor;
       varying float vAlpha, vPulse, vRing, vFresh;
       void main() {
@@ -224,6 +225,9 @@ function createSet(id: SpotId, spots: Spot[], data: any): SpotSet {
         vFresh = since >= 0.0 && uClock < 0.999 ? exp(-since * 40.0) : 0.0;
         // A flash: gone again in about half a second of the replay, a faint mark left behind.
         if (spot.z > 1.5) vAlpha *= 0.1 + 0.9 * exp(-max(since, 0.0) * 36.0);
+        // Outside the band a spot is a trace of itself; inside, a little larger.
+        float inBand = step(uBand.x, spot.y) * step(spot.y, uBand.y);
+        vAlpha *= mix(1.0, mix(0.06, 1.25, inBand), uBandK);
         vPulse = spot.z > 1.5 ? 0.0 : spot.z;
         vRing = fract(uTime * 0.4 + spot.w);
         vColor = tint;
@@ -231,7 +235,7 @@ function createSet(id: SpotId, spots: Spot[], data: any): SpotSet {
         gl_Position = projectionMatrix * mv;
         // Closer, a little larger, never enormous.
         float zoom = clamp(2.6 / max(-mv.z, 0.2), 0.7, 2.2);
-        gl_PointSize = vAlpha > 0.0 ? min(spot.x * zoom * (1.0 + vPulse * 1.6 + vFresh * 1.5), 72.0) * uPixelRatio : 0.0;
+        gl_PointSize = vAlpha > 0.0 ? min(spot.x * zoom * (1.0 + vPulse * 1.6 + vFresh * 1.5) * mix(1.0, mix(0.8, 1.3, inBand), uBandK), 72.0) * uPixelRatio : 0.0;
       }`,
     fragmentShader: /* glsl */ `
       uniform float uOpacity;

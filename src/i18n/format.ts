@@ -16,6 +16,8 @@ export const dayMonth = (iso: string | number | Date) => fmt(iso, { day: 'numeri
 export const dayShort = (iso: string | number | Date) => fmt(iso, { day: 'numeric', month: 'short', year: 'numeric' });
 /** 25 Oct */
 export const dayMonthShort = (iso: string | number | Date) => fmt(iso, { day: 'numeric', month: 'short' });
+/** 25 October 2026 */
+export const dayMonthYear = (iso: string | number | Date) => fmt(iso, { day: 'numeric', month: 'long', year: 'numeric' });
 /** October */
 export const month = (iso: string | number | Date) => fmt(iso, { month: 'long' });
 /** October 2026 */

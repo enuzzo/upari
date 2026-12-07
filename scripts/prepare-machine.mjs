@@ -1,4 +1,4 @@
-// The data of the story "The machine": the things people built to keep the world running.
+// The data of the story "The threads of the world": the things people built to keep the world running.
 //   plants   — every power station of the Global Power Plant Database v1.3 (WRI and partners,
 //              June 2021, CC BY 4.0): place, capacity and primary fuel
 //              → public/statistics/plants.json
@@ -6,16 +6,26 @@
 //              last full release; Open Database License) → public/statistics/airways.json
 //   plates   — the boundaries of the tectonic plates, step by step, with the kind of each step
 //              (Bird 2003, PB2002; GeoJSON by Hugo Ahlenius, ODC PDDL) → public/earth/plates.json
-//   scans    — where yesterday's most insistent scans of the internet came from: the top
-//              sources seen by the sensors of the SANS Internet Storm Center (DShield,
-//              CC BY-NC-SA), placed by city with the free DB-IP City Lite database (CC BY 4.0)
+//   scans    — where the scans of the internet come from: the ten thousand addresses that
+//              reached the most sensors of the SANS Internet Storm Center in the last thirty
+//              days (DShield, CC BY-NC-SA), placed by city with the free DB-IP City Lite
+//              database (CC BY 4.0), and the totals of the day before
 //              → public/layers/scans.json
-// Run by hand: node scripts/prepare-machine.mjs [plants] [airways] [plates] [scans]
-// The daily workflow runs `scans` only; the other three are releases that no longer change.
+//              with the ports tried most that day and the count of flaws known to be used in
+//              real attacks (CISA Known Exploited Vulnerabilities, public domain)
+//   passengers — people carried by the world's airlines each year since 1970 (ICAO, through
+//              the World Bank WDI, CC BY 4.0) → public/statistics/airpassengers.json
+//   cables   — the submarine cables of TeleGeography's Submarine Cable Map (CC BY-NC-SA 3.0):
+//              routes, landing points, length, year in service → public/statistics/cables.json
+//   cyberwar — the Dyadic Cyber Incident Dataset v2.0 (Valeriano, Maness et al., Harvard Dataverse,
+//              CC0): cyber incidents between rival states, 2000–2020, who started each and who was hit
+//              → public/statistics/cyberwar.json
+// Run by hand: node scripts/prepare-machine.mjs [plants] [airways] [plates] [passengers] [cables] [cyberwar] [scans]
+// The daily workflow runs `scans` only; the others are refreshed by hand now and then.
 // Needs `unzip` (plants). Downloads are kept in $UPARI_TMP (default: the system temp folder);
 // the monthly DB-IP file in $DBIP_DIR when set, so the workflow can keep it between runs.
 import { execFileSync } from 'node:child_process';
-import { createReadStream, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { createGunzip } from 'node:zlib';
 import { tmpdir } from 'node:os';
@@ -80,11 +90,19 @@ const JOBS = {
     }
     // Fuel by fuel, the largest first: the order in which the story lights them.
     rows.sort((a, b) => a.k - b.k || b.mw - a.mw);
+    // Names for the large ones, and for the largest of each fuel whatever its size.
     const named = [];
-    rows.forEach((r, i) => { if (r.mw >= 1000) named.push([i, r.name, r.country]); });
+    rows.forEach((r, i) => { if (r.mw >= 1000 || i === 0 || rows[i - 1].k !== r.k) named.push([i, r.name, r.country]); });
+    // The country with the most capacity of each fuel: [country, GW].
+    const lead = FUELS.map((_, k) => {
+      const by = {};
+      for (const r of rows) if (r.k === k) by[r.country] = (by[r.country] ?? 0) + r.mw / 1000;
+      const [cc, x] = Object.entries(by).sort((a, b) => b[1] - a[1])[0] ?? ['', 0];
+      return [cc, Math.round(x)];
+    });
     write('statistics/plants.json', {
       source: 'Global Power Plant Database v1.3, World Resources Institute and partners', licence: 'CC BY 4.0', released: '2021-06-02',
-      fuels: FUELS, gw: gw.map((x) => Math.round(x)), count, total: rows.length,
+      fuels: FUELS, gw: gw.map((x) => Math.round(x)), count, total: rows.length, lead,
       list: rows.map((r) => [r.lon, r.lat, r.mw, r.k]), named,
     });
   },
@@ -155,10 +173,132 @@ const JOBS = {
     });
   },
 
+  async passengers() {
+    // People carried by the world's airlines, year by year (ICAO, through the World Bank).
+    const res = await fetch('https://api.worldbank.org/v2/country/WLD/indicator/IS.AIR.PSGR?format=json&per_page=200', { headers: UA });
+    if (!res.ok) throw new Error(`World Bank: ${res.status}`);
+    const [meta, rows] = await res.json();
+    const years = rows.filter((r) => r.value != null).map((r) => [Number(r.date), Math.round(r.value / 1e6)]).sort((a, b) => a[0] - b[0]);
+    if (years.length < 40) throw new Error(`World Bank: only ${years.length} years of passengers`);
+    write('statistics/airpassengers.json', {
+      source: 'World Bank, World Development Indicators (IS.AIR.PSGR), from ICAO Civil Aviation Statistics of the World', licence: 'CC BY 4.0',
+      updated: meta.lastupdated, unit: 'million passengers a year', years,
+    });
+  },
+
+  async cables() {
+    // TeleGeography's map: the routes as drawn by their cartographers, and a record per cable
+    // (length, year in service, landings). About 700 small requests, half a second apart.
+    const api = 'https://www.submarinecablemap.com/api/v3';
+    const get = async (path) => {
+      const res = await fetch(`${api}/${path}`, { headers: UA });
+      if (!res.ok) throw new Error(`${res.status} ${path}`);
+      return res.json();
+    };
+    const geo = await get('cable/cable-geo.json');
+    const landing = await get('landing-point/landing-point-geo.json');
+    const list = await get('cable/all.json');
+    const info = new Map();
+    for (const c of list) {
+      try { info.set(c.id, await get(`cable/${c.id}.json`)); } catch (err) { console.warn(`cable ${c.id}: ${err.message}`); }
+      await new Promise((ok) => setTimeout(ok, 500));
+    }
+    if (info.size < list.length * 0.9) throw new Error(`only ${info.size} of ${list.length} cable records`);
+    const cables = [];
+    for (const f of geo.features) {
+      const id = f.properties.id, rec = info.get(id);
+      if (!rec) continue;
+      const km = Number(String(rec.length ?? '').replace(/[^0-9.]/g, '')) || null;
+      const lines = f.geometry.coordinates.map((line) => line.map(([x, y]) => [r2(x), r2(y)]));
+      const prev = cables.find((c) => c.id === id);
+      if (prev) { prev.lines.push(...lines); continue; }
+      cables.push({
+        id, name: rec.name, color: f.properties.color, km, year: rec.rfs_year ?? null, planned: !!rec.is_planned,
+        landings: (rec.landing_points ?? []).length, lines,
+      });
+    }
+    const points = landing.features.map((f) => [r2(f.geometry.coordinates[0]), r2(f.geometry.coordinates[1])]);
+    write('statistics/cables.json', {
+      source: 'TeleGeography, Submarine Cable Map (submarinecablemap.com)', licence: 'CC BY-NC-SA 3.0',
+      retrieved: new Date().toISOString().slice(0, 10), landings: points, cables,
+    });
+  },
+
+  async cyberwar() {
+    // DCID names each incident's pair of states and the initiator by its Correlates of War code.
+    // Each state is placed at the label point of its country (not its capital), from our own map.
+    const path = await download('https://dataverse.harvard.edu/api/access/datafile/6503190?format=original', 'dcid-2.0.csv', 60);
+    const text = readFileSync(path, 'latin1');
+    const rows = [];
+    { // The whole file at once: a few cells run over several lines.
+      let row = [], cur = '', quoted = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (quoted) {
+          if (ch === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else quoted = false; } else cur += ch;
+        } else if (ch === '"') quoted = true;
+        else if (ch === ',') { row.push(cur); cur = ''; }
+        else if (ch === '\n' || ch === '\r') {
+          if (ch === '\r' && text[i + 1] === '\n') i++;
+          row.push(cur); cur = ''; if (row.some((c) => c.trim())) rows.push(row); row = [];
+        } else cur += ch;
+      }
+      if (cur || row.length) { row.push(cur); rows.push(row); }
+    }
+    const head = rows.shift().map((h) => h.trim());
+    const col = (name) => { const i = head.indexOf(name); if (i < 0) throw new Error(`DCID: no column ${name}`); return i; };
+    const [cA, cB, cName, cStart, cInit, cObj, cSev, cPair] = ['StateA', 'StateB', 'Name', 'interactionstartdate', 'initiator', 'cyber_objective', 'severity', 'Dyadpair'].map(col);
+    // DCID state name → ISO code and Correlates of War code; a label point for the few our map lacks.
+    const STATES = {
+      'US': ['USA', 2], 'Canada': ['CAN', 20], 'UK': ['GBR', 200], 'France': ['FRA', 220], 'Germany': ['DEU', 255],
+      'Poland': ['POL', 290], 'Russia': ['RUS', 365], 'Estonia': ['EST', 366], 'Lithuania': ['LTU', 368], 'Ukraine': ['UKR', 369],
+      'Georgia': ['GEO', 372], 'Iran': ['IRN', 630], 'Turkey': ['TUR', 640], 'Iraq': ['IRQ', 645], 'Syria': ['SYR', 652],
+      'Lebanon': ['LBN', 660], 'Israel': ['ISR', 666], 'Saudi Arabia': ['SAU', 670], 'Bahrain': ['BHR', 692, 50.56, 26.07],
+      'Afghanistan': ['AFG', 700], 'China': ['CHN', 710], 'Taiwan': ['TWN', 713, 120.96, 23.7], 'N Korea': ['PRK', 731],
+      'S Korea': ['KOR', 732], 'Japan': ['JPN', 740], 'India': ['IND', 750], 'Pakistan': ['PAK', 770], 'Vietnam': ['VNM', 816],
+      'Singapore': ['SGP', 830, 103.82, 1.35], 'Philippines': ['PHL', 840], 'Australia': ['AUS', 900],
+    };
+    const map = JSON.parse(readFileSync(`${PUBLIC}statistics/countries.geojson`, 'utf8'));
+    const where = new Map(map.features.map((f) => [f.properties.id, [r2(f.properties.longitude), r2(f.properties.latitude)]]));
+    const states = [], index = new Map();
+    const state = (raw) => {
+      const name = raw.trim();
+      if (index.has(name)) return index.get(name);
+      const s = STATES[name];
+      if (!s) throw new Error(`DCID: unknown state "${name}"`);
+      const at = s[2] !== undefined ? [s[2], s[3]] : where.get(s[0]);
+      if (!at) throw new Error(`DCID: no label point for ${s[0]}`);
+      index.set(name, states.length);
+      states.push([s[0], s[1], at[0], at[1]]);
+      return states.length - 1;
+    };
+    const incidents = [];
+    for (const r of rows) {
+      const a = state(r[cA]), b = state(r[cB]);
+      const init = Number(r[cInit]);
+      // The initiator is one of the pair; the arc runs from it to the other.
+      const from = states[a][1] === init ? a : states[b][1] === init ? b : -1;
+      if (from < 0) { console.warn(`DCID: initiator ${init} not in pair ${r[cPair]} (${r[cName].trim()})`); continue; }
+      const year = Number(String(r[cStart]).trim().split('/').pop());
+      if (!(year >= 1990 && year <= 2030)) { console.warn(`DCID: bad date ${r[cStart]}`); continue; }
+      incidents.push([year, from, from === a ? b : a, Number(r[cObj]) || 0, Number(r[cSev]) || 0, r[cName].trim().replace(/\s+/g, ' ')]);
+    }
+    incidents.sort((x, y) => x[0] - y[0]);
+    if (incidents.length < 400) throw new Error(`DCID: only ${incidents.length} incidents`);
+    write('statistics/cyberwar.json', {
+      source: 'Dyadic Cyber Incident Dataset v2.0 (Valeriano, Maness et al.), Harvard Dataverse, doi:10.7910/DVN/CQOMYV',
+      licence: 'CC0 1.0', retrieved: new Date().toISOString().slice(0, 10),
+      // objective: 1 disruption, 2 short-term espionage, 3 long-term espionage, 4 degradation; severity 1–10.
+      states, incidents,
+    });
+  },
+
   async scans() {
-    // Yesterday (UTC): the last full day of reports.
+    // Yesterday (UTC): the last full day of reports, for the totals and the ports.
     const day = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
-    const res = await fetch(`https://isc.sans.edu/api/sources/attacks/10000/${day}?json`, { headers: UA });
+    // The sources are DShield's running summary of the last thirty days, sorted by the number
+    // of sensors each address reached; the API takes no day for this sorting.
+    const res = await fetch('https://isc.sans.edu/api/sources/attacks/10000?json', { headers: UA });
     if (!res.ok) throw new Error(`DShield: ${res.status}`);
     const src = (await res.json()).filter((s) => /^\d+\.\d+\.\d+\.\d+$/.test(s.ip));
     if (src.length < 500) throw new Error(`DShield: only ${src.length} sources`);
@@ -205,14 +345,37 @@ const JOBS = {
     // A database that places too few addresses is a broken download: keep the published day.
     if (placed < src.length * 0.8) throw new Error(`DB-IP placed only ${placed} of ${src.length} addresses`);
     if (!summary || !(Number(summary.records) > 0)) throw new Error(`DShield: no summary of ${day}`);
+    // The doors tried most: the ten ports with the most reports of the day.
+    const portRows = await fetch(`https://isc.sans.edu/api/topports/records/10/${day}?json`, { headers: UA }).then((r) => r.json()).catch(() => ({}));
+    const ports = Object.values(portRows).filter((x) => x && Number(x.targetport) > 0 && Number(x.records) > 0)
+      .map((x) => [Number(x.targetport), Number(x.records), Number(x.sources)]).sort((a, b) => b[1] - a[1]).slice(0, 10);
+    // The flaws known to be used in real attacks (CISA's catalogue, United States, public domain).
+    // When CISA does not answer, the figures already published stay.
+    let kev = null;
+    try {
+      const k = await fetch('https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json', { headers: UA }).then((r) => r.json());
+      const year = day.slice(0, 4), since = new Date(Date.parse(day) - 29 * 864e5).toISOString().slice(0, 10);
+      const v = k.vulnerabilities;
+      if (!Array.isArray(v) || v.length < 1000) throw new Error('short catalogue');
+      kev = {
+        released: String(k.dateReleased).slice(0, 10), total: v.length, year: Number(year),
+        thisYear: v.filter((x) => x.dateAdded.startsWith(year)).length,
+        month: v.filter((x) => x.dateAdded >= since && x.dateAdded <= day).length,
+        ransomware: v.filter((x) => x.knownRansomwareCampaignUse === 'Known').length,
+      };
+    } catch (err) {
+      console.warn(`CISA KEV: ${err.message}`);
+      try { kev = JSON.parse(readFileSync(`${PUBLIC}layers/scans.json`, 'utf8')).kev ?? null; } catch { /* none yet */ }
+    }
     const list = [...cities.values()].sort((a, b) => b.reports - a.reports);
     const byCountry = {};
     for (const c of list) byCountry[c.cc] = (byCountry[c.cc] ?? 0) + c.ips;
     write('layers/scans.json', {
-      source: 'SANS Internet Storm Center / DShield (top sources of the day); places from DB-IP City Lite', licence: 'CC BY-NC-SA (DShield), CC BY 4.0 (DB-IP)',
+      source: 'SANS Internet Storm Center / DShield (the sources that reached the most sensors in the last 30 days; totals and ports of the day); places from DB-IP City Lite; exploited flaws from CISA KEV', licence: 'CC BY-NC-SA (DShield), CC BY 4.0 (DB-IP), CC0 1.0 (CISA)',
       date: day, day: summary ? { records: Number(summary.records), sources: Number(summary.sources), sensors: Number(summary.targets) } : null,
       asked: src.length, sources: placed, reports: list.reduce((s, c) => s + c.reports, 0), countries: Object.keys(byCountry).length,
       top: Object.entries(byCountry).sort((a, b) => b[1] - a[1]).slice(0, 5),
+      ports, kev,
       list: list.map((c) => [c.lon, c.lat, c.ips, c.reports, c.cc, c.city]),
     });
   },

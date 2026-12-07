@@ -2,7 +2,7 @@ import type { Globe, Look } from '../engine/globe';
 import { ATLAS, atlasText, type AtlasId } from '../engine/atlas';
 import { PALETTES, cssGradient } from '../engine/palettes';
 import { CHAPTERS, legend, legendClasses, type Chapter, type Legend } from './chapters';
-import { MACHINE } from './machine';
+import { MACHINE, MONEY } from './machine';
 import { ALL_CHAPTERS } from './stories';
 import { PEOPLE } from './people';
 import { NATURE } from './nature';
@@ -103,12 +103,14 @@ const NATURE_LAYERS: Layer[] = [
   natureLayer('smog'),
   natureLayer('ozono'),
   natureLayer('petrolio', 'petrolio', { spotReplay: 0 }),
+  natureLayer('migrazioni', 'migrazioni', { journeyReplay: 0 }),
   { id: 'coralli', look: () => ({ ...NATURE.find((c) => c.id === 'coralli')!.look }), legend: NATURE.find((c) => c.id === 'coralli')!.legend },
 ];
 
-const machineLayer = (id: LayerId, extra: Partial<Look> = {}, people = false): Layer => ({
-  id, people, look: () => ({ ...MACHINE.find((c) => c.id === id)!.look, ...extra }), legend: MACHINE.find((c) => c.id === id)!.legend,
-});
+const machineLayer = (id: LayerId, extra: Partial<Look> = {}, people = false): Layer => {
+  const chapter = () => [...MACHINE, ...MONEY].find((c) => c.id === id)!;
+  return { id, people, look: () => ({ ...chapter().look, ...extra }), get legend() { return chapter().legend; } };
+};
 
 const MACHINE_LAYERS: Layer[] = [
   machineLayer('centrali', { spotReplay: 0 }),
@@ -116,6 +118,10 @@ const MACHINE_LAYERS: Layer[] = [
   machineLayer('rete', {}, true),
   atlasLayer('cellulari', 'mobile'),
   machineLayer('sonde', { spotReplay: 0 }),
+  machineLayer('guerra', { years: null }),
+];
+
+const MONEY_LAYERS: Layer[] = [
   machineLayer('ricchezza', {}, true),
   machineLayer('prezzi', {}, true),
   machineLayer('poverta', {}, true),
@@ -129,7 +135,7 @@ const SKY_LAYERS: Layer[] = [
   skyLayer('bolidi', { spotReplay: 0 }),
 ];
 
-const LAYERS = [...PLANET, ...NATURE_LAYERS, ...HUMAN, ...MACHINE_LAYERS, ...SKY_LAYERS];
+const LAYERS = [...PLANET, ...NATURE_LAYERS, ...HUMAN, ...MACHINE_LAYERS, ...MONEY_LAYERS, ...SKY_LAYERS];
 /** Chapter → layer, to open the panel on what the story was showing. */
 const FROM_CHAPTER: Record<string, string> = {
   forma: 'forma', centrali: 'centrali', rotteaeree: 'rotteaeree', rete: 'rete', sonde: 'sonde', ricchezza: 'ricchezza', prezzi: 'prezzi', poverta: 'poverta', detriti: 'detriti',
@@ -230,7 +236,7 @@ export class Explorer {
     const list = $('ex-layers');
     list.innerHTML = '';
     const g = t.explore.groups;
-    list.append(group(g.planet, PLANET), group(g.nature, NATURE_LAYERS), group(g.people, HUMAN), group(g.machine, MACHINE_LAYERS), group(g.sky, SKY_LAYERS));
+    list.append(group(g.planet, PLANET), group(g.nature, NATURE_LAYERS), group(g.people, HUMAN), group(g.machine, MACHINE_LAYERS), group(g.money, MONEY_LAYERS), group(g.sky, SKY_LAYERS));
   }
 
   /** The words follow the language. */

@@ -14,7 +14,7 @@ import { countryName } from '../i18n/regions';
 // a year without a value stays empty.
 
 export type AtlasId = 'population' | 'birth' | 'death' | 'balance' | 'life' | 'under5' | 'electricity' | 'unemployment'
-  | 'migrants' | 'co2' | 'refugees' | 'internet' | 'mobile' | 'gdp' | 'inflation' | 'poverty';
+  | 'migrants' | 'co2' | 'refugees' | 'internet' | 'mobile' | 'gdp' | 'inflation' | 'poverty' | 'prices';
 
 export interface AtlasDef {
   /** Fixed scale for every year and country, so a colour always means the same value. */
@@ -28,6 +28,18 @@ export interface AtlasDef {
   file: 'world' | 'health' | 'electricity' | 'migrants' | 'co2' | 'refugees' | 'internet' | 'mobile' | 'gdp' | 'inflation' | 'poverty';
   /** Measured only now and then (every five years): a year shows the latest measurement before it. */
   hold?: boolean;
+  /** A logarithmic scale between min and max (each step multiplies). */
+  log?: boolean;
+  /** Notches on the walls of the raised countries over the full height (default ten). */
+  notches?: number;
+  /** A line of light on the walls at the height of the world's value. */
+  mark?: boolean;
+}
+
+/** A value's place on a statistic's scale, 0..1, as the shaders compute it. */
+export function atlasN(def: AtlasDef, v: number): number {
+  const n = def.log ? Math.log(Math.max(v, 1e-9) / def.min) / Math.log(def.max / def.min) : (v - def.min) / (def.max - def.min);
+  return Math.pow(Math.min(1, Math.max(0, n)), def.curve);
 }
 
 /** The words of an indicator (legend, value under the cursor, source), in the language of the page. */
@@ -85,12 +97,20 @@ export const ATLAS: Record<AtlasId, AtlasDef> = {
     palette: [[0, '#10121c'], [0.3, '#3a2a66'], [0.55, '#8a4fc0'], [0.8, '#e88ad8'], [1, '#fff0fa']],
   },
   gdp: {
-    min: 0, max: 100000, curve: 0.5, fill: true, file: 'gdp',
+    // Eight doublings, from 625 to 160,000 dollars: a notch on the walls at each doubling, and
+    // a line of light at the height of the world's average.
+    min: 625, max: 160000, curve: 1, log: true, notches: 8, mark: true, fill: true, file: 'gdp',
     palette: [[0, '#0e1512'], [0.25, '#1f4a3a'], [0.5, '#3f9a6a'], [0.75, '#c8d870'], [1, '#fff6c8']],
   },
   inflation: {
     min: 0, max: 30, curve: 0.6, fill: true, file: 'inflation',
     palette: [[0, '#101826'], [0.2, '#2a4a5a'], [0.5, '#c8a050'], [0.8, '#f06a3a'], [1, '#ff3a5a']],
+  },
+  // What cost 100 in 2019, year after year: the yearly inflation compounded (see build()). Six
+  // doublings; a country whose series breaks keeps its last price, and the cursor says the year.
+  prices: {
+    min: 100, max: 6400, curve: 1, log: true, notches: 6, mark: true, fill: true, file: 'inflation', hold: true,
+    palette: [[0, '#2c2f40'], [0.12, '#4a4a66'], [0.35, '#c8a050'], [0.65, '#f06a3a'], [1, '#ff3a5a']],
   },
   poverty: {
     min: 0, max: 80, curve: 0.6, fill: true, file: 'poverty', hold: true,
@@ -111,6 +131,8 @@ export const ORIGINS: Record<string, { readonly name: string; color: [number, nu
 };
 
 type Series = Record<string, (number | null)[]>;
+/** The year prices start from, at 100. */
+export const PRICES_BASE = 2019;
 interface Relation { origin: string; destination: string; values: (number | null)[] }
 
 const W = 4096, H = 2048, SLOTS = 256;
@@ -169,6 +191,7 @@ export class Atlas {
     // The newer indicators are optional: the atlas still works without them.
     await Promise.all((['migrants', 'co2', 'refugees', 'internet', 'mobile', 'gdp', 'inflation', 'poverty'] as const).map((id) =>
       get(`${id}.json`).then((d) => { this.series.set(id, d.values); if (d.world) this.worldSeries.set(id, d.world); }).catch(() => {})));
+    this.compoundPrices();
     this.relations = asylum.relations;
     this.asylumByCountry = asylum.values;
     this.countries = countries;
@@ -185,6 +208,37 @@ export class Atlas {
       const made = this.makeFlows(all.relations, (r) => REGION_COLORS[all.region[r.origin]] ?? [0.9, 0.9, 0.9]);
       this.flowsAll = made.points; this.arcsAll = made.arcs;
     }
+  }
+
+  /**
+   * Prices since 2019: 100 in 2019, then each year's inflation compounded. The chain stops at the
+   * first year without a figure: nothing is guessed. The world's line is the median of the
+   * countries that have a price that year.
+   */
+  private compoundPrices() {
+    const infl = this.series.get('inflation');
+    if (!infl) return;
+    const base = PRICES_BASE - this.years[0];
+    const out: Series = {};
+    for (const [code, row] of Object.entries(infl)) {
+      const r: (number | null)[] = row.map(() => null);
+      let index = 100;
+      r[base] = index;
+      for (let y = base + 1; y < row.length; y++) {
+        if (row[y] == null) break;
+        index *= 1 + row[y]! / 100;
+        r[y] = index;
+      }
+      out[code] = r;
+    }
+    this.series.set('prices', out);
+    const world = this.years.map((_, y) => {
+      const vals = Object.values(out).map((r) => r[y]).filter((v): v is number => v != null).sort((a, b) => a - b);
+      if (y < base || vals.length < 20) return null;
+      const m = vals.length >> 1;
+      return vals.length % 2 ? vals[m] : (vals[m - 1] + vals[m]) / 2;
+    });
+    this.worldSeries.set('prices', world);
   }
 
   /** Each country painted with its slot in red; outlines in black mark the borders. */
@@ -280,6 +334,16 @@ export class Atlas {
     return best;
   }
 
+  /** The countries with the highest (or lowest) values in a year, with where to write their names. */
+  ranked(id: AtlasId, year: number, highest: boolean, n: number): { code: string; name: string; value: number; lon: number; lat: number }[] {
+    const all: { code: string; name: string; value: number; lon: number; lat: number }[] = [];
+    for (const code of this.slots.keys()) {
+      const v = this.value(id, code, year), at = this.places.get(code);
+      if (v != null && at) all.push({ code, name: at.name, value: v, lon: at.lon, lat: at.lat });
+    }
+    return all.sort((a, b) => (highest ? b.value - a.value : a.value - b.value)).slice(0, n);
+  }
+
   countryAt(lon: number, lat: number): Country | null { return countryAt(this.countries, lon, lat); }
 
   /** Latest year with values for a statistic. */
@@ -352,27 +416,42 @@ export class Atlas {
     g.setAttribute('rank', new BufferAttribute(rank, 1));
     const popTex = this.values('population');
     const material = new ShaderMaterial({
-      uniforms: { uPop: { value: popTex }, uYear: { value: 0 }, uYears: { value: this.years.length }, uOpacity: { value: 0 }, uScale: { value: PEOPLE_PER_DOT }, uPixelRatio: { value: Math.min(devicePixelRatio, 2) } },
+      uniforms: { uPop: { value: popTex }, uShare: { value: popTex as Texture }, uShareOn: { value: 0 }, uYear: { value: 0 }, uYears: { value: this.years.length }, uOpacity: { value: 0 }, uScale: { value: PEOPLE_PER_DOT }, uPixelRatio: { value: Math.min(devicePixelRatio, 2) } },
       vertexShader: /* glsl */ `
         attribute float slot, rank;
         uniform sampler2D uPop;
+        uniform sampler2D uShare;   // a share of each country's people, per cent (poverty)
+        uniform float uShareOn;     // 0: every person; 1: only that share lit, the others faint
         uniform float uYear, uYears, uScale, uPixelRatio;
         varying float vAlpha;
+        varying float vRest;
+        varying float vWarm;
         void main() {
           int y0 = int(floor(uYear)), y1 = min(y0 + 1, int(uYears) - 1);
           float p = mix(texelFetch(uPop, ivec2(int(slot), y0), 0).r, texelFetch(uPop, ivec2(int(slot), y1), 0).r, fract(uYear));
           vec3 toCam = normalize(cameraPosition - position);
-          vAlpha = clamp(p / uScale - rank, 0.0, 1.0) * smoothstep(0.0, 0.25, dot(normalize(position), toCam));
+          float facing = smoothstep(0.0, 0.25, dot(normalize(position), toCam));
+          vec2 sh = texelFetch(uShare, ivec2(int(slot), y0), 0).rg;
+          float share = sh.g > 0.5 ? sh.r / 100.0 : 0.0;
+          float all = clamp(p / uScale - rank, 0.0, 1.0);
+          float lit = clamp(p / uScale * share - rank, 0.0, 1.0);
+          vAlpha = mix(all, lit, uShareOn) * facing;
+          vRest = (all - lit) * uShareOn * facing;
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
           gl_Position = projectionMatrix * mv;
-          gl_PointSize = (vAlpha > 0.0 ? clamp(5.5 / -mv.z, 1.6, 4.0) : 0.0) * uPixelRatio;
+          gl_PointSize = (vAlpha > 0.0 ? mix(clamp(5.5 / -mv.z, 1.6, 4.0), clamp(8.0 / -mv.z, 2.4, 6.0), uShareOn) : vRest > 0.0 ? clamp(3.0 / -mv.z, 1.0, 2.0) : 0.0) * uPixelRatio;
+          vWarm = uShareOn;
         }`,
       fragmentShader: /* glsl */ `
         uniform float uOpacity;
         varying float vAlpha;
+        varying float vRest;
+        varying float vWarm;
         void main() {
           float r = length(gl_PointCoord - 0.5) * 2.0;
-          gl_FragColor = vec4(vec3(1.0, 0.84, 0.6) * exp(-r * r * 3.5) * 1.5 * vAlpha * uOpacity, 1.0);
+          float g = exp(-r * r * 3.5);
+          vec3 lit = mix(vec3(1.0, 0.84, 0.6) * 1.5, vec3(1.0, 0.58, 0.24) * 2.4, vWarm);
+          gl_FragColor = vec4((lit * vAlpha + vec3(0.45, 0.58, 0.85) * 0.16 * vRest) * g * uOpacity, 1.0);
         }`,
       blending: AdditiveBlending, depthWrite: false, depthTest: false, transparent: true,
     });

@@ -1,19 +1,48 @@
 import type { Globe } from '../engine/globe';
 import { DATA, type DataId } from '../engine/layers';
 import { PALETTES } from '../engine/palettes';
-import { legend, signed, titled, type Chapter } from './chapters';
+import { legend, signed, titled, type Beat, type Chapter, type Legend } from './chapters';
+import { JOURNEY_COLORS } from '../engine/lines';
 import { loadCountries, placeBelow } from './geo';
 import { climate } from './charts';
 import { loadSpots } from '../engine/spots';
 import { seaName } from './places';
 import { t } from '../i18n';
-import { dayMonth, month, monthYear, num } from '../i18n/format';
+import { dayMonth, dayMonthYear, month, monthYear, num } from '../i18n/format';
 
 // The third story: the living planet, from monthly satellite series and the forest record.
 
 const monthOf = (iso: string) => month(iso.slice(0, 10));
 const monthYearOf = (iso: string) => monthYear(iso.slice(0, 10));
 const LOOK = { sun: 'studio' as const, clouds: 0, night: 0, atmo: 0.8 };
+
+/** The animal journeys: the file, and how many animals and positions it holds. */
+async function journeys(g: Globe) {
+  await g.loadJourneys();
+  const j = g.journeys!;
+  return { j, animals: j.species.reduce((a, s) => a + s.animals, 0), fixes: j.species.reduce((a, s) => a + s.fixes, 0) };
+}
+
+/** Degrees of arc between two places, and the point halfway along it. */
+function gc(a: [number, number], b: [number, number]) {
+  const r = Math.PI / 180;
+  const h = Math.sin((b[1] - a[1]) * r / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin((b[0] - a[0]) * r / 2) ** 2;
+  return 2 * Math.asin(Math.min(1, Math.sqrt(h))) / r;
+}
+function midpoint(a: [number, number], b: [number, number]): [number, number] {
+  const r = Math.PI / 180;
+  const v = (p: [number, number]) => [Math.cos(p[1] * r) * Math.cos(p[0] * r), Math.cos(p[1] * r) * Math.sin(p[0] * r), Math.sin(p[1] * r)];
+  const [x1, y1, z1] = v(a), [x2, y2, z2] = v(b);
+  const x = x1 + x2, y = y1 + y2, z = z1 + z2;
+  return [Math.atan2(y, x) / r, Math.atan2(z, Math.hypot(x, y)) / r];
+}
+
+/** Each species in its colour. */
+const journeyLegend: Legend = {
+  stops: [], get left() { return ''; }, get right() { return ''; }, get title() { return t.migrazioni.legend; },
+  classes: () => JOURNEY_KEYS.map((k, i) => [JOURNEY_COLORS[i], t.migrazioni.species[k].name] as [string, string]),
+};
+const JOURNEY_KEYS = ['tern', 'hudsonian', 'bartailed', 'humpback', 'turtle', 'seal'] as const;
 
 /** Mangrove area of each year, km², summed at full resolution when the layer was made. */
 /** Global mean surface pH of the first and last frame, and how much the acidity grew. */
@@ -455,5 +484,57 @@ export const NATURE: Chapter[] = titled([
       };
     },
     beats: async () => [{ shot: { lon: -35, lat: 25, dist: 3.0 }, drift: 0.9 }],
+  },
+  {
+    id: 'migrazioni',
+    credit: ['ternTracks', 'hudsonianTracks', 'godwitTracks', 'humpbackTracks', 'turtleTracks', 'imos'],
+    kind: 'observed',
+    mood: 'open', sound: 'waves',
+    // A year in the lives of animals carrying a tag: all of them set off together, day by day.
+    look: { ...LOOK, dim: 0.9, desat: 0.85, atmo: 0.7, stars: 0.6, journeys: 1, journeyReplay: 26, bloom: 1.35 },
+    duration: 104,
+    legend: journeyLegend,
+    narrate: async (g) => {
+      const j = await journeys(g);
+      return t.migrazioni.narrate({ animals: num(j.animals), days: j.j.days });
+    },
+    detail: async (g) => {
+      const j = await journeys(g);
+      const by = (k: string) => j.j.species.find((s) => s.key === k)!;
+      return {
+        facts: [
+          { value: num(j.animals), label: t.migrazioni.animals },
+          { value: num(j.fixes), label: t.migrazioni.fixes },
+          { value: `${num(by('bartailed').fact.km)} ${t.units.km}`, label: t.migrazioni.nonstop },
+          { value: `${num(by('tern').fact.km)} ${t.units.km}`, label: t.migrazioni.farthest },
+        ],
+        text: t.migrazioni.text,
+        source: t.migrazioni.source,
+      };
+    },
+    beats: async (g) => {
+      const j = await journeys(g);
+      const beats: Beat[] = [{ shot: { lon: -20, lat: -10, dist: 3.5 }, drift: 1.2, hold: 27 }];
+      j.j.species.forEach((s, i) => {
+        const key = s.key as keyof typeof t.migrazioni.species;
+        const c = t.migrazioni.species[key];
+        if (!c) return;
+        const f = s.fact;
+        // The camera between where the animal set off and where it got to.
+        const mid = midpoint(f.from, f.to);
+        const span = gc(f.from, f.to);
+        beats.push({
+          shot: { lon: mid[0], lat: Math.max(-55, Math.min(55, mid[1])), dist: 2.7 + Math.min(1.1, span / 70) }, seconds: 4.5, drift: 0.6, hold: 4.5, clear: true,
+          look: { cableFocus: i }, keep: true,
+          say: c.say({ km: num(f.km), days: num(f.days ?? 0), hours: num(f.hours ?? 0), when: f.date ? dayMonthYear(f.date) : '' }),
+          badges: [
+            { lon: f.from[0], lat: f.from[1], altKm: 0, title: c.from, sub: c.name },
+            { lon: f.to[0], lat: f.to[1], altKm: 0, title: c.to, sub: `${num(f.km)} ${t.units.km}` },
+          ],
+        });
+      });
+      beats.push({ shot: { lon: 40, lat: -20, dist: 3.5 }, seconds: 5, drift: 1.1, clear: true, look: { cableFocus: -1 }, keep: true, say: t.migrazioni.end });
+      return beats;
+    },
   },
 ]);

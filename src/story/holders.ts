@@ -5,7 +5,7 @@ import { t } from '../i18n';
 // link that opens the holder's own page in a new tab. The full notices are in
 // THIRD_PARTY_NOTICES.md and in the credits panel.
 
-interface Holder { name: string; url: string; licence?: 'CC BY 4.0' | 'CC BY-SA 4.0' | 'CC BY-NC-SA 4.0' | 'ODbL 1.0' | 'ODC PDDL' }
+interface Holder { name: string; url: string; licence?: 'CC BY 4.0' | 'CC BY-SA 4.0' | 'CC BY-NC-SA 4.0' | 'CC BY-NC-SA 3.0' | 'ODbL 1.0' | 'ODC PDDL' | 'CC0 1.0' | 'CC BY-NC 4.0' }
 
 export const HOLDERS = {
   blueMarble: { name: 'NASA Blue Marble', url: 'https://visibleearth.nasa.gov/collection/1484/blue-marble' },
@@ -64,6 +64,15 @@ export const HOLDERS = {
   openflights: { name: 'OpenFlights', url: 'https://openflights.org/data', licence: 'ODbL 1.0' },
   dshield: { name: 'SANS Internet Storm Center, DShield', url: 'https://isc.sans.edu', licence: 'CC BY-NC-SA 4.0' },
   dbip: { name: 'DB-IP', url: 'https://db-ip.com', licence: 'CC BY 4.0' },
+  telegeography: { name: 'TeleGeography, Submarine Cable Map', url: 'https://www.submarinecablemap.com', licence: 'CC BY-NC-SA 3.0' },
+  ternTracks: { name: 'Egevang et al., Arctic terns (OBIS-SEAMAP)', url: 'https://doi.org/10.82144/f1e7b55e', licence: 'CC BY-NC 4.0' },
+  hudsonianTracks: { name: 'Linscott et al., Hudsonian godwits (Movebank)', url: 'https://doi.org/10.5441/001/1.t81488n5', licence: 'CC0 1.0' },
+  godwitTracks: { name: 'Battley, Lisovski, Conklin, bar-tailed godwits (Movebank)', url: 'https://doi.org/10.5441/001/1.327', licence: 'CC BY 4.0' },
+  humpbackTracks: { name: 'Andrews-Goff et al., humpback whales (Movebank)', url: 'https://doi.org/10.5441/001/1.294', licence: 'CC0 1.0' },
+  turtleTracks: { name: 'Hays, Esteban, Rattray, green turtles (Movebank)', url: 'https://doi.org/10.5441/001/1.313', licence: 'CC0 1.0' },
+  imos: { name: 'IMOS Animal Tracking Facility, elephant seals', url: 'https://imos.org.au/facility/animal-tracking', licence: 'CC BY 4.0' },
+  dcid: { name: 'Valeriano, Maness et al., Dyadic Cyber Incident Dataset 2.0', url: 'https://doi.org/10.7910/DVN/CQOMYV', licence: 'CC0 1.0' },
+  cisa: { name: 'CISA Known Exploited Vulnerabilities', url: 'https://www.cisa.gov/known-exploited-vulnerabilities-catalog', licence: 'CC0 1.0' },
   pb2002: { name: 'Bird (2003), PB2002', url: 'https://doi.org/10.1029/2001GC000252', licence: 'ODC PDDL' },
   stars: { name: 'Yale Bright Star Catalogue', url: 'https://github.com/brettonw/YaleBrightStarCatalog' },
 } satisfies Record<string, Holder>;
@@ -74,6 +83,9 @@ const LICENCES = {
   'CC BY 4.0': 'https://creativecommons.org/licenses/by/4.0/', 'CC BY-SA 4.0': 'https://creativecommons.org/licenses/by-sa/4.0/',
   'CC BY-NC-SA 4.0': 'https://creativecommons.org/licenses/by-nc-sa/4.0/', 'ODbL 1.0': 'https://opendatacommons.org/licenses/odbl/1-0/',
   'ODC PDDL': 'https://opendatacommons.org/licenses/pddl/1-0/',
+  'CC0 1.0': 'https://creativecommons.org/publicdomain/zero/1.0/',
+  'CC BY-NC-SA 3.0': 'https://creativecommons.org/licenses/by-nc-sa/3.0/',
+  'CC BY-NC 4.0': 'https://creativecommons.org/licenses/by-nc/4.0/',
 };
 
 const link = (href: string, text: string) => {

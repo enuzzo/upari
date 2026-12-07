@@ -25,13 +25,21 @@ export interface Beat {
   follow?: boolean;
   /** Change of look when this beat starts (on top of the chapter's). */
   look?: Partial<Look>;
+  /** With `look`: what is already playing (years, replays) goes on instead of starting again. */
+  keep?: boolean;
   /** Remove the labels on the globe when this beat starts. */
   clear?: boolean;
+  /** A line of its own, said when the camera sets off for this shot. */
+  say?: string;
+  /** Labels of its own (they replace those on the globe). */
+  badges?: Badge[];
   /** On a phone held upright, how far up the planet sits for this shot (default 0.14). */
   portraitShift?: number;
   /** On a wide screen, how far right the planet sits (default 0.14; past 0.6 it leaves the frame). */
   frameShift?: number;
 }
+/** A label on the globe: a place, its height in km, a name and a line under it. */
+export interface Badge { lon: number; lat: number; altKm: number; title: string; sub: string }
 export interface Fact { value: string; label: string }
 export type Kind = keyof typeof t.kinds;
 export interface Detail { facts: Fact[]; text: string; source: string }

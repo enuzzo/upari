@@ -18,16 +18,22 @@ a globe you can drag, bring as close as 10 m per pixel and question point by poi
   (Hansen/GFW) · The mangroves (Global Mangrove Watch) · How much nature is left
   (Biodiversity Intactness Index) · Snow (VIIRS) · Air (MERRA-2) · The air of cities
   (TROPOMI NO₂) · The shield (OMPS ozone) · The wounded sea (SkyTruth Cerulean) · Coral reefs
-  (Coral Reef Watch).
+  (Coral Reef Watch) · The acid sea (OceanSODA-ETHZ) · Migrations (tracks of tagged terns,
+  godwits, humpback whales, green turtles and elephant seals: OBIS-SEAMAP, Movebank, IMOS).
 - **People**: Eight billion · Cities grow (GHSL 1975–2030) · The dams (Global Dam Watch) ·
   The lanes (ships, World Bank/IMF) · births, life expectancy, children, natural balance and
   electricity (World Bank WDI) · The world lights up (night lights 1992–2024) · Where it
   burns (ODIAC fossil CO₂) · The footprint · Far from home · Fleeing and The routes of asylum
   (UNHCR) · The wars (UCDP).
-- **The machine**: Power plants (WRI Global Power Plant Database) · Air routes
-  (OpenFlights) · Online (ITU, World Bank WDI) · Who knocks (DShield scans of the internet,
-  on a globe drawn in lines) · Wealth (GDP per person, each country raised by its number) ·
-  Prices (inflation) · Poverty (World Bank WDI).
+- **The threads of the world**: Power plants (WRI Global Power Plant Database, one fuel at
+  a time) · Air routes (OpenFlights; passengers per year from ICAO through World Bank WDI) ·
+  The sea lanes (World Bank/IMF ship traffic, through the narrow passages) · Online (the
+  submarine cables of TeleGeography's map, year by year, and who is still offline) · Under
+  attack (DShield scans of the internet and CISA's list of exploited flaws, on a globe drawn
+  in lines) · The invisible war (attacks between rival states, Dyadic Cyber Incident Dataset).
+- **The haves and the have-nots**: Wealth (GDP per person, each country a lit volume on a
+  doubling scale) · Prices (what cost 100 in 2019, compounded from inflation) · Poverty (the
+  people under $3 a day as lights among everyone else) (World Bank WDI).
 - **The sky, right now**: The Sun (SDO) · The aurora (NOAA SWPC) · The satellites
   (CelesTrak) · The debris (the fragments of four breakups, CelesTrak) · Departures (Launch Library 2) · Shooting stars and Passing by (JPL CNEOS) ·
   One light day (Voyager, JPL Horizons).
@@ -97,8 +103,9 @@ node scripts/prepare-earth.mjs    # day, night, cloud and relief textures
 node scripts/prepare-fields.mjs   # GFS winds and OSCAR currents
 node scripts/prepare-layers.mjs   # sea, anomalies, ice, chlorophyll, rain, fires and more
 node scripts/prepare-sky.mjs      # Sun, aurora, satellites, debris, launches, fireballs, asteroids, Voyager
-node scripts/prepare-machine.mjs  # power plants, air routes, plate boundaries (by hand); scans (daily)
+node scripts/prepare-machine.mjs  # power plants, air routes, air passengers, cables, attacks between states, plate boundaries (by hand); scans (daily)
 node scripts/prepare-wdi.mjs      # World Bank indicators (by hand)
+node scripts/prepare-migrations.mjs # tracks of tagged animals (by hand)
 node scripts/prepare-climate.mjs  # temperature, CO₂, sea ice
 node scripts/prepare-stars.mjs    # Yale Bright Star Catalogue
 node tools/shots.mjs http://127.0.0.1:4181/ shots   # QA screenshots in headless Chrome

@@ -1,5 +1,5 @@
 import { num } from './format';
-import type { Dict } from './it';
+import type { Dict, GoodSay } from './it';
 
 // Français. Les noms de lieux arrivent nus (« Tchad », « Inde », « Philippines »): les petites
 // fonctions ci-dessous leur donnent la bonne préposition (au Tchad, en Inde, aux Philippines).
@@ -78,8 +78,8 @@ const fr: Dict = {
     impronta: 'Empreinte', rotte_asilo: 'Routes de l’asile', sole: 'Soleil', aurora: 'Aurore',
     satelliti: 'Satellites', bolidi: 'Étoiles filantes',
     nascite: 'Naissances',
-    forma: 'Forme', centrali: 'Centrales', rotteaeree: 'Routes aériennes', rottemare: 'Routes de la mer', rete: 'En ligne', sonde: 'Attaques', guerra: 'Guerre invisible',
-    ricchezza: 'Richesse', prezzi: 'Prix', poverta: 'Pauvreté', detriti: 'Débris',
+    forma: 'Forme', centrali: 'Centrales', rotteaeree: 'Routes aériennes', rottemare: 'Routes de la mer', merci: 'Marchandises', rete: 'En ligne', sonde: 'Attaques', guerra: 'Guerre invisible',
+    ricchezza: 'Richesse', prezzi: 'Prix', poverta: 'Pauvreté', divario: 'Écart', detriti: 'Débris',
   },
 
   page: {
@@ -191,9 +191,9 @@ const fr: Dict = {
       ondate: 'Vagues de chaleur marines, aujourd’hui', fumo: 'CO₂ fossile, où il est émis (2024)',
       livello: 'Niveau de la mer', onde: 'Vagues, dernières 24 heures',
       migranti: 'Nés à l’étranger', co2: 'CO₂ par personne', rifugiati: 'Réfugiés par pays d’origine',
-      forma: 'La forme de la Terre et les plaques', centrali: 'Centrales électriques', rotteaeree: 'Routes aériennes, 2014', rottemare: 'Trafic maritime, 2015–2021',
+      forma: 'La forme de la Terre et les plaques', centrali: 'Centrales électriques', rotteaeree: 'Routes aériennes, 2014', rottemare: 'Trafic maritime, 2015–2021', merci: 'Les routes de six marchandises, 2024',
       rete: 'Qui utilise Internet', cellulari: 'Abonnements de téléphonie mobile', sonde: 'Cyberattaques : qui essaie d’entrer', guerra: 'Attaques entre États, 2000–2020',
-      ricchezza: 'PIB par personne', prezzi: 'Inflation', poverta: 'Pauvreté extrême', detriti: 'Débris spatiaux',
+      ricchezza: 'PIB par personne', prezzi: 'Inflation', poverta: 'Pauvreté extrême', divario: 'L’écart entre riches et pauvres', detriti: 'Débris spatiaux',
     },
   },
 
@@ -584,6 +584,10 @@ const fr: Dict = {
     inflation: {
       title: 'hausse des prix en un an', left: '0 %', right: '30 %', source: 'FMI, via World Bank WDI · FP.CPI.TOTL.ZG',
       format: (v: number) => `${v > 0 ? '+' : ''}${num(v, 1)} % en un an`,
+    },
+    gap: {
+      title: 'combien de fois le dixième le plus riche reçoit ce que reçoit le dixième le plus pauvre', left: '2 fois', right: '64 fois', source: 'World Bank, Poverty and Inequality Platform, via WDI · SI.DST.10TH.10 / SI.DST.FRST.10',
+      format: (v: number) => `${num(v, v < 10 ? 1 : 0)} fois`,
     },
     poverty: {
       title: 'personnes vivant avec moins de 3 dollars par jour', left: '0 %', right: '80 %', source: 'World Bank, Poverty and Inequality Platform, via WDI · SI.POV.DDAY (3 $ par jour, prix de 2021)',
@@ -1227,6 +1231,47 @@ const fr: Dict = {
     end: 'Il suffit qu’un de ces passages se ferme, à cause d’une guerre, d’une sécheresse ou d’un navire échoué, pour que les prix montent à l’autre bout du monde.',
     text: 'Densité du trafic maritime reconstituée par la Banque mondiale et le Fonds monétaire international à partir des signaux AIS que les navires émettent pour la sécurité, de janvier 2015 à février 2021 : cargos, bateaux de pêche, pétroliers, transport de passagers et plaisance ensemble, en échelle logarithmique. Les mesures des détroits et des canaux sont celles des autorités qui les gèrent et des cartes marines ; le blocage de Suez est celui de l’Ever Given, du 23 au 29 mars 2021.',
   },
+  merci: {
+    title: 'Les marchandises', kicker: 'De qui vend à qui achète',
+    narrate: (p: { total: string; year: number }) => `En ${p.year}, les pays du monde ont échangé pour ${p.total} ${plural(p.total, 'billion')} de dollars de marchandises. Vous en suivez ici six, de celles de tous les jours : le café, le cacao, le blé, le pétrole, les puces et les smartphones. Chaque fil est une route entre deux pays, et les étincelles courent de qui vend à qui achète.`,
+    goods: {
+      coffee: {
+        name: 'café',
+        say: (p: GoodSay) => `Le café : ${p.tonnes} ${plural(p.tonnes, 'million')} de tonnes en un an, ${p.value} ${plural(p.value, 'milliard')} de dollars. Premier vendeur : ${p.lead}, avec ${p.share} pour cent. ${p.roasted ? `En troisième position : ${p.third}, où ne pousse pas un seul caféier. Le café y arrive vert, et en repart torréfié.` : `Puis ${p.second} et ${p.third}.`}`,
+      },
+      cocoa: {
+        name: 'cacao',
+        say: (p: GoodSay) => `Le cacao : ${p.tonnes} ${plural(p.tonnes, 'million')} de tonnes de fèves, ${p.value} ${plural(p.value, 'milliard')} de dollars. Premier vendeur : ${p.lead}, avec ${p.share} pour cent. La route la plus riche : ${p.from} → ${p.to}, ${p.route} ${plural(p.route, 'milliard')}.`,
+      },
+      wheat: {
+        name: 'blé',
+        say: (p: GoodSay) => `Le blé : ${p.tonnes} ${plural(p.tonnes, 'million')} de tonnes en un an. Premier vendeur : ${p.lead}, puis ${p.second} et ${p.third}. La route la plus riche : ${p.from} → ${p.to}, ${p.route} ${plural(p.route, 'milliard')} de dollars.`,
+      },
+      oil: {
+        name: 'pétrole',
+        say: (p: GoodSay) => `Le pétrole brut : ${p.tonnes} ${plural(p.tonnes, 'million')} de tonnes, ${p.value} ${plural(p.value, 'milliard')} de dollars, ${p.times} fois la valeur du café. Premier vendeur : ${p.lead}. La route la plus riche : ${p.from} → ${p.to}, ${p.route} ${plural(p.route, 'milliard')}.`,
+      },
+      chips: {
+        name: 'puces',
+        say: (p: GoodSay) => `Les puces : elles pèsent ${p.lighter} fois moins que tout le café vendu dans le monde, et valent ${p.times} fois plus. Premier vendeur : ${p.lead}, avec ${p.share} pour cent. La route la plus riche : ${p.from} → ${p.to}.`,
+      },
+      phones: {
+        name: 'smartphones',
+        say: (p: GoodSay) => `Les smartphones : ${p.value} ${plural(p.value, 'milliard')} de dollars. ${p.share} pour cent partent d’un seul pays : ${p.lead}. La route la plus riche : ${p.from} → ${p.to}, ${p.route} ${plural(p.route, 'milliard')}.`,
+      },
+    },
+    end: 'Chaque fil est un pacte : qui vend a besoin de qui achète. Quand une route se ferme, les deux s’en aperçoivent.',
+    legend: 'marchandise',
+    trillion: (n: string) => `${n} ${plural(n, 'billion')} de $`,
+    billion: (n: string) => `${n} Md$`,
+    sells: (share: string) => `${share} % des ventes mondiales`,
+    buys: (value: string) => `route la plus riche : ${value}`,
+    all: (year: number) => `de marchandises échangées entre pays en ${year}`,
+    oilFact: 'de pétrole brut vendu d’un pays à un autre',
+    perKg: (name: string) => `le prix moyen d’un kilo ${de(name)}`,
+    text: 'BACI, la base de données du CEPII, rassemble ce que chaque pays déclare avoir vendu et ce que chaque pays déclare avoir acheté (données ONU Comtrade), et en tire une seule valeur pour chaque paire de pays et chaque produit, en dollars à la frontière du vendeur. Pour chaque marchandise sont tracées les soixante-dix routes les plus riches ; l’éclat des fils suit la valeur. Les marchandises sont celles de la nomenclature douanière : café 0901, cacao en fèves 1801, blé 1001, pétrole brut 2709, circuits intégrés 8542, smartphones 851713. Hong Kong apparaît comme un pays à part entière, parce que beaucoup de marchandises y transitent avant de repartir ; dans les données, Taïwan s’appelle « Autres pays d’Asie ».',
+    source: (year: number) => `CEPII, BACI (version 202601, HS 2022) · ${year} · Licence Ouverte Etalab 2.0`,
+  },
   rete: {
     title: 'En ligne', kicker: 'Les fils sous la mer',
     narrate: (p: { count: string; km: string; before: string }) => `Presque tout ce qui voyage d’un continent à l’autre, un appel, un message, cette page, passe dans des câbles gros comme un tuyau d’arrosage, posés au fond de la mer. Regardez le monde se câbler, année après année : aujourd’hui, ${p.count} sont en service, ${p.km} kilomètres en tout. Seuls ${p.before} d’entre eux reposaient déjà au fond en 1990.`,
@@ -1319,6 +1364,21 @@ const fr: Dict = {
     world: (year: number) => `de l’humanité avec moins de 3 $ par jour (${year})`,
     highest: (v: string, year: number) => `la valeur la plus haute : ${v}, enquête de ${year}`,
     text: 'Le seuil international de l’extrême pauvreté est de 3 dollars par jour et par personne, aux prix de 2021 et à parité de pouvoir d’achat : ce qu’il faut, dans les pays les plus pauvres, pour le minimum de nourriture, de vêtements et d’abri. La Banque mondiale le mesure avec des enquêtes auprès des ménages, que beaucoup de pays ne mènent que tous les quelques années : chaque pays montre son enquête la plus récente, et le curseur en dit l’année. Là où il n’y a pas d’enquête, le pays reste sombre ; parmi eux, plusieurs pays en guerre. Le chiffre du monde est une estimation de la Banque mondiale qui comble ces vides.',
+  },
+  divario: {
+    title: 'L’écart', kicker: 'À l’intérieur de chaque pays',
+    narrate: (p: { count: number; hi: string; hv: string; lo: string; lv: string }) => `Dans chaque pays, certains ont plus et d’autres moins. Ici, la hauteur dit de combien : combien de fois le dixième le plus riche de la population reçoit ce que reçoit le dixième le plus pauvre. Le plus faible : ${p.lo}, ${p.lv} fois. Le plus fort : ${p.hi}, ${p.hv} fois. En tout, ${p.count} pays dotés d’une enquête de 2014 ou plus récente.`,
+    africa: (p: { a: string; av: string; b: string; bv: string }) => `Les tours les plus hautes sont ici, en Afrique australe. ${p.a} : le dixième le plus riche reçoit ${p.av} fois ce que reçoit le dixième le plus pauvre. ${p.b} : ${p.bv} fois.`,
+    americas: (p: { a: string; av: string; b: string; bv: string }) => `Et ici, en Amérique latine. ${p.a} : ${p.av} fois. ${p.b} : ${p.bv} fois.`,
+    europe: (p: { a: string; av: string; b: string; bv: string }) => `En Europe, les volumes restent bas. ${p.a} : ${p.av} fois. ${p.b} : ${p.bv} fois. Cela ne veut pas dire que personne n’y est pauvre : cela veut dire que la distance est plus courte.`,
+    end: 'La même richesse peut tenir dans quelques mains ou dans beaucoup. La hauteur ne dit pas combien un pays est riche : elle dit à quelle distance, en son sein, les derniers se trouvent des premiers.',
+    badge: (v: string, year: number) => `${v} fois · ${year}`,
+    times: (v: string) => `${v} fois`,
+    highest: (v: string, year: number) => `l’écart le plus grand : ${v} fois, enquête de ${year}`,
+    lowest: (v: string, year: number) => `l’écart le plus petit : ${v} fois, enquête de ${year}`,
+    median: 'l’écart du pays au milieu de la file',
+    over20: 'pays où le dixième le plus riche reçoit au moins 20 fois ce que reçoit le plus pauvre',
+    text: 'Pour chaque pays, la Banque mondiale mesure, par des enquêtes auprès des ménages, quelle part du revenu de tous va au dixième le plus riche de la population et quelle part au dixième le plus pauvre. On voit ici le rapport entre les deux : 30 fois veut dire que le dixième le plus riche reçoit trente fois ce que reçoit le dixième le plus pauvre. Chaque pays montre son enquête la plus récente, et seules celles de 2014 ou après entrent dans les chiffres. Une mise en garde : beaucoup de pays, surtout en Afrique et en Asie, mesurent ce que les ménages dépensent et non ce qu’ils gagnent ; la dépense varie moins que le revenu, et leur écart en ressort plus bas. L’Inde, par exemple, mesure la dépense. La richesse possédée, logements et épargne, est encore plus concentrée que le revenu, mais elle n’est pas représentée ici.',
   },
   detriti: {
     title: 'Les débris', kicker: 'Quatre satellites en morceaux',

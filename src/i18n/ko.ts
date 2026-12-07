@@ -1,5 +1,5 @@
 import { num } from './format';
-import type { Dict } from './it';
+import type { Dict, GoodSay } from './it';
 
 // 한국어. 내레이션은 다큐멘터리의 평서체(-다), 시스템 안내는 -습니다.
 
@@ -55,8 +55,8 @@ const ko: Dict = {
   lang: { name: '한국어', locale: 'ko-KR', dir: 'ltr' },
 
   rail: {
-    forma: '모양', centrali: '발전소', rotteaeree: '항공로', rottemare: '바닷길', rete: '온라인', sonde: '공격', guerra: '보이지 않는 전쟁',
-    ricchezza: '부', prezzi: '물가', poverta: '빈곤', detriti: '잔해', migrazioni: '대이동',
+    forma: '모양', centrali: '발전소', rotteaeree: '항공로', rottemare: '바닷길', merci: '상품', rete: '온라인', sonde: '공격', guerra: '보이지 않는 전쟁',
+    ricchezza: '부', prezzi: '물가', poverta: '빈곤', divario: '격차', detriti: '잔해', migrazioni: '대이동',
   },
 
   page: {
@@ -168,9 +168,9 @@ const ko: Dict = {
       ondate: '해양 열파, 오늘', fumo: '화석연료 CO₂, 배출되는 곳 (2024)',
       livello: '해수면 높이', onde: '파도, 최근 24시간',
       migranti: '외국 출생', co2: '1인당 CO₂', rifugiati: '출신국별 난민',
-      forma: '지구의 모양과 판', centrali: '발전소', rotteaeree: '항공로, 2014', rottemare: '선박 통행, 2015–2021',
+      forma: '지구의 모양과 판', centrali: '발전소', rotteaeree: '항공로, 2014', rottemare: '선박 통행, 2015–2021', merci: '여섯 가지 상품의 길, 2024',
       rete: '인터넷 이용자', cellulari: '휴대전화 가입', sonde: '사이버 공격: 들어오려는 자', guerra: '국가 간 공격, 2000–2020',
-      ricchezza: '1인당 GDP', prezzi: '물가 상승률', poverta: '극심한 빈곤', detriti: '우주 잔해',
+      ricchezza: '1인당 GDP', prezzi: '물가 상승률', poverta: '극심한 빈곤', divario: '부자와 가난한 사람 사이의 격차', detriti: '우주 잔해',
     },
   },
 
@@ -559,6 +559,10 @@ const ko: Dict = {
     inflation: {
       title: '1년간의 물가 상승', left: '0%', right: '30%', source: 'IMF, World Bank WDI 경유 · FP.CPI.TOTL.ZG',
       format: (v: number) => `1년간 ${v > 0 ? '+' : ''}${num(v, 1)}%`,
+    },
+    gap: {
+      title: '가장 부유한 10%가 가장 가난한 10%의 몇 배를 받는가', left: '2배', right: '64배', source: 'World Bank, Poverty and Inequality Platform, WDI 경유 · SI.DST.10TH.10 / SI.DST.FRST.10',
+      format: (v: number) => `${num(v, v < 10 ? 1 : 0)}배`,
     },
     poverty: {
       title: '하루 3달러 미만으로 사는 사람', left: '0%', right: '80%', source: 'World Bank, Poverty and Inequality Platform, WDI 경유 · SI.POV.DDAY (하루 3달러, 2021년 물가)',
@@ -1202,6 +1206,47 @@ const ko: Dict = {
     end: '전쟁이든, 가뭄이든, 좌초한 배 한 척이든, 이 통로 가운데 하나만 막혀도 세계 반대편에서 물가가 오른다.',
     text: '선박 통행 밀도는 World Bank와 국제통화기금이 배들이 안전을 위해 보내는 AIS 신호로 재구성한 것이며, 기간은 2015년 1월부터 2021년 2월까지다. 화물선, 어선, 유조선, 여객선, 레저 선박을 모두 합쳐 로그 눈금으로 나타냈다. 해협과 운하의 치수는 이를 관리하는 당국과 해도에서 가져왔다. 수에즈 봉쇄는 에버기븐호(Ever Given)가 일으킨 것으로, 2021년 3월 23일부터 29일까지 이어졌다.',
   },
+  merci: {
+    title: '상품', kicker: '파는 쪽에서 사는 쪽으로',
+    narrate: (p: { total: string; year: number }) => `${p.year}년, 세계의 나라들은 서로 ${p.total}조 달러어치의 상품을 주고받았다. 여기서는 그중 여섯 가지, 날마다 쓰는 것들을 따라간다: 커피, 카카오, 밀, 석유, 반도체 칩, 스마트폰. 실 한 가닥 한 가닥이 두 나라 사이의 경로이고, 불꽃은 파는 쪽에서 사는 쪽으로 달린다.`,
+    goods: {
+      coffee: {
+        name: '커피',
+        say: (p: GoodSay) => `커피: 한 해에 ${millions(p.tonnes)} 톤, ${billions(p.value)} 달러. 가장 많이 파는 나라: ${p.lead}, 전체의 ${p.share}%. ${p.roasted ? `3위: ${p.third}. 커피나무가 한 그루도 자라지 않는 나라지만, 생두를 사들여 볶아서 판다.` : `그 뒤로 ${p.second}, ${p.third}.`}`,
+      },
+      cocoa: {
+        name: '카카오',
+        say: (p: GoodSay) => `카카오: 카카오 콩 ${millions(p.tonnes)} 톤, ${billions(p.value)} 달러. 가장 많이 파는 나라: ${p.lead}, 전체의 ${p.share}%. 가장 값진 경로: ${p.from} → ${p.to}, ${billions(p.route)} 달러.`,
+      },
+      wheat: {
+        name: '밀',
+        say: (p: GoodSay) => `밀: 한 해에 ${millions(p.tonnes)} 톤. 가장 많이 파는 나라: ${p.lead}, 그 뒤로 ${p.second}, ${p.third}. 가장 값진 경로: ${p.from} → ${p.to}, ${billions(p.route)} 달러.`,
+      },
+      oil: {
+        name: '석유',
+        say: (p: GoodSay) => `원유: ${millions(p.tonnes)} 톤, ${billions(p.value)} 달러로 커피의 ${p.times}배. 가장 많이 파는 나라: ${p.lead}. 가장 값진 경로: ${p.from} → ${p.to}, ${billions(p.route)} 달러.`,
+      },
+      chips: {
+        name: '반도체 칩',
+        say: (p: GoodSay) => `반도체 칩: 무게는 세계에서 팔린 커피 전부의 ${p.lighter}분의 1이지만, 값은 ${p.times}배다. 가장 많이 파는 나라: ${p.lead}, 전체의 ${p.share}%. 가장 값진 경로: ${p.from} → ${p.to}.`,
+      },
+      phones: {
+        name: '스마트폰',
+        say: (p: GoodSay) => `스마트폰: ${billions(p.value)} 달러. 그 ${p.share}%가 단 한 나라에서 떠난다: ${p.lead}. 가장 값진 경로: ${p.from} → ${p.to}, ${billions(p.route)} 달러.`,
+      },
+    },
+    end: '실 한 가닥 한 가닥이 하나의 약속이다: 파는 쪽에는 사는 쪽이 필요하다. 경로 하나가 닫히면, 양쪽 모두 그것을 느낀다.',
+    legend: '상품',
+    trillion: (n: string) => `${n}조 달러`,
+    billion: (n: string) => `${billions(n)} 달러`,
+    sells: (share: string) => `세계 판매의 ${share}%`,
+    buys: (value: string) => `가장 값진 경로: ${value}`,
+    all: (year: number) => `${year}년 나라 사이에 오간 상품`,
+    oilFact: '한 나라에서 다른 나라로 팔린 원유',
+    perKg: (name: string) => `${name} 1킬로그램의 평균 가격`,
+    text: 'CEPII의 데이터베이스 BACI는 각 나라가 팔았다고 신고한 것과 각 나라가 샀다고 신고한 것(UN Comtrade 데이터)을 한데 모아, 나라 쌍마다, 상품마다 하나의 값을 정한다. 값은 파는 나라의 국경에서 매긴 달러 가격이다. 상품마다 가장 값진 경로 일흔 개를 그렸고, 실의 밝기는 값을 따른다. 상품은 관세 분류를 따른다: 커피 0901, 카카오 콩 1801, 밀 1001, 원유 2709, 집적회로 8542, 스마트폰 851713. 홍콩은 따로 한 나라로 나타나는데, 그곳에 들어왔다가 다시 떠나는 화물이 많기 때문이다. 데이터에서 타이완은 “기타 아시아”라는 이름으로 나온다.',
+    source: (year: number) => `CEPII, BACI (버전 202601, HS 2022) · ${year}년 · Licence Ouverte Etalab 2.0`,
+  },
   rete: {
     title: '온라인', kicker: '바다 밑의 실',
     narrate: (p: { count: string; km: string; before: string }) => `대륙 사이를 오가는 거의 모든 것, 전화 한 통, 메시지 하나, 이 페이지까지, 정원용 호스만 한 굵기의 케이블 속을 지나간다. 케이블은 바다 밑바닥에 깔려 있다. 해가 갈수록 세계가 이어지는 모습을 지켜보자. 오늘 운용 중인 케이블은 ${p.count}개, 모두 합쳐 ${p.km}킬로미터다. 1990년에 이미 바다 밑에 있던 것은 그중 ${p.before}개뿐이다.`,
@@ -1292,6 +1337,21 @@ const ko: Dict = {
     world: (year: number) => `인류가 하루 3달러 미만으로 삶 (${year}년)`,
     highest: (v: string, year: number) => `가장 높은 값: ${v}, ${year}년 조사`,
     text: '극심한 빈곤의 국제 기준선은 1인당 하루 3달러이며, 2021년 물가와 구매력평가를 따른다. 가장 가난한 나라에서 최소한의 음식, 옷, 잠자리에 드는 돈이다. World Bank는 가구 조사로 이를 재는데, 많은 나라는 여러 해에 한 번만 조사한다. 그래서 나라마다 가장 최근 조사를 보여 주고, 커서가 그 해를 알려 준다. 조사가 없는 나라는 어둡게 남는다. 전쟁 중인 여러 나라가 그 속에 있다. 세계의 수치는 이런 빈 곳을 채운 World Bank의 추정치다.',
+  },
+  divario: {
+    title: '격차', kicker: '나라 안에서',
+    narrate: (p: { count: number; hi: string; hv: string; lo: string; lv: string }) => `어느 나라에나 더 가진 사람과 덜 가진 사람이 있다. 여기서는 높이가 그 차이를 말해 준다: 가장 부유한 10%가 가장 가난한 10%의 몇 배를 받는지. 가장 낮은 곳은 ${p.lo}: ${p.lv}배. 가장 높은 곳은 ${p.hi}: ${p.hv}배. 2014년 이후 조사가 있는 ${p.count}개 나라다.`,
+    africa: (p: { a: string; av: string; b: string; bv: string }) => `가장 높은 탑들은 여기, 아프리카 남부에 있다. ${p.a}: 가장 부유한 10%가 가장 가난한 10%의 ${p.av}배를 받는다. ${p.b}: ${p.bv}배.`,
+    americas: (p: { a: string; av: string; b: string; bv: string }) => `그리고 여기, 라틴아메리카. ${p.a}: ${p.av}배. ${p.b}: ${p.bv}배.`,
+    europe: (p: { a: string; av: string; b: string; bv: string }) => `유럽에서는 기둥들이 낮게 머문다. ${p.a}: ${p.av}배. ${p.b}: ${p.bv}배. 그곳에 가난한 사람이 없다는 뜻이 아니다: 그 거리가 더 짧다는 뜻이다.`,
+    end: '같은 부가 몇몇의 손에 있을 수도, 많은 이의 손에 있을 수도 있다. 높이는 한 나라가 얼마나 부유한지를 말하지 않는다: 그 나라 안에서 맨 뒤에 선 사람들이 맨 앞의 사람들과 얼마나 멀리 떨어져 있는지를 말한다.',
+    badge: (v: string, year: number) => `${v}배 · ${year}년`,
+    times: (v: string) => `${v}배`,
+    highest: (v: string, year: number) => `가장 큰 격차: ${v}배, ${year}년 조사`,
+    lowest: (v: string, year: number) => `가장 작은 격차: ${v}배, ${year}년 조사`,
+    median: '줄의 한가운데 있는 나라의 격차',
+    over20: '가장 부유한 10%가 가장 가난한 10%의 20배 이상을 받는 나라',
+    text: '나라마다 World Bank는 가구 조사로, 모두의 소득 가운데 얼마가 가장 부유한 10%의 사람들에게 가고 얼마가 가장 가난한 10%에게 가는지 잰다. 여기 보이는 것은 그 둘의 비다: 30배란 가장 부유한 10%가 가장 가난한 10%의 서른 배를 받는다는 뜻이다. 나라마다 가장 최근 조사를 보여 주며, 2014년 이후의 조사만 숫자에 들어간다. 주의할 점이 있다: 많은 나라, 특히 아프리카와 아시아의 나라들은 가구가 버는 돈이 아니라 쓰는 돈을 잰다. 지출은 소득보다 덜 오르내리므로, 그런 나라의 격차는 더 낮게 나온다. 예를 들어 인도는 지출을 잰다. 집과 저축처럼 가지고 있는 재산은 소득보다도 더 한쪽에 몰려 있지만, 여기에는 나오지 않는다.',
   },
   detriti: {
     title: '잔해', kicker: '산산조각 난 위성 넷',

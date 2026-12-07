@@ -1,5 +1,5 @@
 import { num } from './format';
-import type { Dict } from './it';
+import type { Dict, GoodSay } from './it';
 
 // Deutsch.
 
@@ -22,8 +22,8 @@ const de: Dict = {
     bambini: 'Kinder', saldo: 'Bilanz', accendersi: 'Die Welt leuchtet', impronta: 'Fußabdruck',
     rotte_asilo: 'Asylrouten', sole: 'Sonne', aurora: 'Polarlicht', satelliti: 'Satelliten',
     luce: 'Strom',
-    forma: 'Form', centrali: 'Kraftwerke', rotteaeree: 'Flugrouten', rottemare: 'Seewege', rete: 'Online', sonde: 'Angriffe', guerra: 'Unsichtbarer Krieg',
-    ricchezza: 'Reichtum', prezzi: 'Preise', poverta: 'Armut', detriti: 'Trümmer',
+    forma: 'Form', centrali: 'Kraftwerke', rotteaeree: 'Flugrouten', rottemare: 'Seewege', merci: 'Waren', rete: 'Online', sonde: 'Angriffe', guerra: 'Unsichtbarer Krieg',
+    ricchezza: 'Reichtum', prezzi: 'Preise', poverta: 'Armut', divario: 'Kluft', detriti: 'Trümmer',
   },
 
   page: {
@@ -135,9 +135,9 @@ const de: Dict = {
       ondate: 'Marine Hitzewellen, heute', fumo: 'Fossiles CO₂, wo es ausgestoßen wird (2024)',
       livello: 'Meeresspiegel', onde: 'Wellen, letzte 24 Stunden',
       migranti: 'Im Ausland geboren', co2: 'CO₂ pro Person', rifugiati: 'Geflüchtete nach Herkunftsland',
-      forma: 'Die Form der Erde und ihre Platten', centrali: 'Kraftwerke', rotteaeree: 'Flugrouten, 2014', rottemare: 'Schiffsverkehr, 2015–2021',
+      forma: 'Die Form der Erde und ihre Platten', centrali: 'Kraftwerke', rotteaeree: 'Flugrouten, 2014', rottemare: 'Schiffsverkehr, 2015–2021', merci: 'Die Routen von sechs Waren, 2024',
       rete: 'Wer das Internet nutzt', cellulari: 'Mobilfunkverträge', sonde: 'Cyberangriffe: wer hineinzukommen versucht', guerra: 'Angriffe zwischen Staaten, 2000–2020',
-      ricchezza: 'BIP pro Kopf', prezzi: 'Inflation', poverta: 'Extreme Armut', detriti: 'Weltraumschrott',
+      ricchezza: 'BIP pro Kopf', prezzi: 'Inflation', poverta: 'Extreme Armut', divario: 'Die Kluft zwischen Arm und Reich', detriti: 'Weltraumschrott',
     },
   },
 
@@ -524,6 +524,10 @@ const de: Dict = {
     inflation: {
       title: 'Preisanstieg in einem Jahr', left: '0%', right: '30%', source: 'IWF, über World Bank WDI · FP.CPI.TOTL.ZG',
       format: (v: number) => `${v > 0 ? '+' : ''}${num(v, 1)}% in einem Jahr`,
+    },
+    gap: {
+      title: 'Einkommen des reichsten Zehntels als Vielfaches des ärmsten Zehntels', left: '2-fach', right: '64-fach', source: 'World Bank, Poverty and Inequality Platform, über WDI · SI.DST.10TH.10 / SI.DST.FRST.10',
+      format: (v: number) => `${num(v, v < 10 ? 1 : 0)}-fach`,
     },
     poverty: {
       title: 'Menschen, die von weniger als 3 Dollar am Tag leben', left: '0%', right: '80%', source: 'World Bank, Poverty and Inequality Platform, über WDI · SI.POV.DDAY (3 $ am Tag, Preise von 2021)',
@@ -1167,6 +1171,47 @@ const de: Dict = {
     end: 'Es genügt, eine dieser Passagen zu schließen, durch einen Krieg, eine Dürre oder ein gestrandetes Schiff, und am anderen Ende der Welt steigen die Preise.',
     text: 'Dichte des Schiffsverkehrs, rekonstruiert von der Weltbank und dem Internationalen Währungsfonds aus den AIS-Signalen, die Schiffe zur Sicherheit senden, von Januar 2015 bis Februar 2021: Frachter, Fischerboote, Tanker, Passagierverkehr und Freizeitboote zusammen, in logarithmischer Skala. Die Maße der Meerengen und Kanäle stammen von den Behörden, die sie verwalten, und aus Seekarten; die Blockade des Suezkanals ist die der Ever Given, vom 23. bis 29. März 2021.',
   },
+  merci: {
+    title: 'Die Waren', kicker: 'Vom Verkäufer zum Käufer',
+    narrate: (p: { total: string; year: number }) => `${p.year} haben die Länder der Welt untereinander Waren im Wert von ${p.total} Billionen Dollar gehandelt. Hier folgst du sechs davon, Dingen des Alltags: Kaffee, Kakao, Weizen, Erdöl, Chips und Smartphones. Jeder Faden ist eine Route zwischen zwei Ländern, und die Funken laufen vom Verkäufer zum Käufer.`,
+    goods: {
+      coffee: {
+        name: 'Kaffee',
+        say: (p: GoodSay) => `Kaffee: ${p.tonnes} Millionen Tonnen in einem Jahr, ${p.value} Milliarden Dollar. Größter Verkäufer: ${p.lead}, mit ${p.share} Prozent. ${p.roasted ? `Auf Platz drei: ${p.third}, wo keine einzige Kaffeepflanze wächst. Die Bohnen kommen roh ins Land und verlassen es geröstet.` : `Danach ${p.second} und ${p.third}.`}`,
+      },
+      cocoa: {
+        name: 'Kakao',
+        say: (p: GoodSay) => `Kakao: ${p.tonnes} Millionen Tonnen Bohnen, ${p.value} Milliarden Dollar. Größter Verkäufer: ${p.lead}, mit ${p.share} Prozent. Die wertvollste Route: ${p.from} → ${p.to}, ${p.route} Milliarden.`,
+      },
+      wheat: {
+        name: 'Weizen',
+        say: (p: GoodSay) => `Weizen: ${p.tonnes} Millionen Tonnen in einem Jahr. Größter Verkäufer: ${p.lead}, danach ${p.second} und ${p.third}. Die wertvollste Route: ${p.from} → ${p.to}, ${p.route} Milliarden Dollar.`,
+      },
+      oil: {
+        name: 'Erdöl',
+        say: (p: GoodSay) => `Rohöl: ${p.tonnes} Millionen Tonnen, ${p.value} Milliarden Dollar, ${p.times}-mal so viel wie Kaffee. Größter Verkäufer: ${p.lead}. Die wertvollste Route: ${p.from} → ${p.to}, ${p.route} Milliarden.`,
+      },
+      chips: {
+        name: 'Chips',
+        say: (p: GoodSay) => `Chips: Sie wiegen ${p.lighter}-mal weniger als aller Kaffee, der auf der Welt verkauft wird, und sind ${p.times}-mal so viel wert. Größter Verkäufer: ${p.lead}, mit ${p.share} Prozent. Die wertvollste Route: ${p.from} → ${p.to}.`,
+      },
+      phones: {
+        name: 'Smartphones',
+        say: (p: GoodSay) => `Smartphones: ${p.value} Milliarden Dollar. ${p.share} Prozent kommen aus einem einzigen Land: ${p.lead}. Die wertvollste Route: ${p.from} → ${p.to}, ${p.route} Milliarden.`,
+      },
+    },
+    end: 'Jeder Faden ist ein Pakt: Wer verkauft, braucht jemanden, der kauft. Wenn eine Route schließt, merken es beide.',
+    legend: 'Ware',
+    trillion: (n: string) => `${n} Bio. $`,
+    billion: (n: string) => `${n} Mrd. $`,
+    sells: (share: string) => `${share}% der weltweiten Verkäufe`,
+    buys: (value: string) => `wertvollste Route: ${value}`,
+    all: (year: number) => `im Warenhandel zwischen Ländern, ${year}`,
+    oilFact: 'an Rohöl, von einem Land an ein anderes verkauft',
+    perKg: (name: string) => `der Durchschnittspreis für ein Kilo ${name}`,
+    text: 'BACI, die Datenbank des CEPII, führt zusammen, was jedes Land als verkauft meldet und was jedes Land als gekauft meldet (Daten von UN Comtrade), und gewinnt daraus einen einzigen Wert für jedes Länderpaar und jedes Produkt, in Dollar an der Grenze des Verkäufers. Für jede Ware sind die siebzig wertvollsten Routen gezeichnet; die Helligkeit der Fäden folgt dem Wert. Die Waren sind die der Zollnomenklatur: Kaffee 0901, Kakaobohnen 1801, Weizen 1001, Rohöl 2709, integrierte Schaltungen 8542, Smartphones 851713. Hongkong erscheint als eigenes Land, weil viel Ware dort nur durchläuft und weiterreist; in den Daten heißt Taiwan „Andere Länder Asiens“.',
+    source: (year: number) => `CEPII, BACI (Version 202601, HS 2022) · ${year} · Etalab Open Licence 2.0`,
+  },
   rete: {
     title: 'Online', kicker: 'Die Fäden unter dem Meer',
     narrate: (p: { count: string; km: string; before: string }) => `Fast alles, was zwischen den Kontinenten reist, ein Anruf, eine Nachricht, diese Seite, läuft durch Kabel, so dick wie ein Gartenschlauch, verlegt auf dem Meeresgrund. Sieh zu, wie sich die Welt verkabelt, Jahr für Jahr: Heute sind ${p.count} in Betrieb, insgesamt ${p.km} Kilometer lang. Nur ${p.before} davon lagen schon 1990 auf dem Grund.`,
@@ -1259,6 +1304,21 @@ const de: Dict = {
     world: (year: number) => `der Menschheit von weniger als 3 $ am Tag (${year})`,
     highest: (v: string, year: number) => `der höchste Wert: ${v}, Erhebung von ${year}`,
     text: 'Die internationale Schwelle der extremen Armut liegt bei 3 Dollar pro Tag und Person, zu Preisen von 2021 und nach Kaufkraftparität: Das braucht es in den ärmsten Ländern für das Minimum an Nahrung, Kleidung und Obdach. Die Weltbank misst sie mit Haushaltserhebungen, die viele Länder nur alle paar Jahre durchführen: Jedes Land zeigt seine jüngste Erhebung, und der Cursor nennt ihr Jahr. Wo es keine Erhebungen gibt, bleibt das Land dunkel; darunter sind mehrere Länder im Krieg. Der Wert für die Welt ist eine Schätzung der Weltbank, die diese Lücken füllt.',
+  },
+  divario: {
+    title: 'Die Kluft', kicker: 'Innerhalb jedes Landes',
+    narrate: (p: { count: number; hi: string; hv: string; lo: string; lv: string }) => `In jedem Land gibt es Menschen, die mehr haben, und Menschen, die weniger haben. Hier zeigt die Höhe, wie groß der Abstand ist: wievielmal so viel das reichste Zehntel der Menschen erhält wie das ärmste Zehntel. Am kleinsten: ${p.lo}, das ${p.lv}-Fache. Am größten: ${p.hi}, das ${p.hv}-Fache. Insgesamt ${p.count} Länder mit einer Erhebung ab 2014.`,
+    africa: (p: { a: string; av: string; b: string; bv: string }) => `Die höchsten Türme stehen hier, im südlichen Afrika. ${p.a}: Das reichste Zehntel erhält das ${p.av}-Fache dessen, was das ärmste Zehntel erhält. ${p.b}: das ${p.bv}-Fache.`,
+    americas: (p: { a: string; av: string; b: string; bv: string }) => `Und hier, in Lateinamerika. ${p.a}: das ${p.av}-Fache. ${p.b}: das ${p.bv}-Fache.`,
+    europe: (p: { a: string; av: string; b: string; bv: string }) => `In Europa bleiben die Säulen niedrig. ${p.a}: das ${p.av}-Fache. ${p.b}: das ${p.bv}-Fache. Das heißt nicht, dass dort niemand arm ist: Es heißt, dass der Abstand kürzer ist.`,
+    end: 'Derselbe Reichtum kann in wenigen Händen liegen oder in vielen. Die Höhe sagt nicht, wie reich ein Land ist: Sie sagt, wie weit in seinem Inneren die Letzten von den Ersten entfernt sind.',
+    badge: (v: string, year: number) => `${v}-fach · ${year}`,
+    times: (v: string) => `${v}-fach`,
+    highest: (v: string, year: number) => `die größte Kluft: ${v}-fach, Erhebung von ${year}`,
+    lowest: (v: string, year: number) => `die kleinste Kluft: ${v}-fach, Erhebung von ${year}`,
+    median: 'die Kluft des Landes in der Mitte der Reihe',
+    over20: 'Länder, in denen das reichste Zehntel mindestens das 20-Fache des ärmsten erhält',
+    text: 'Für jedes Land misst die Weltbank mit Haushaltserhebungen, welcher Teil des gesamten Einkommens an das reichste Zehntel der Menschen geht und welcher an das ärmste Zehntel. Hier steht das Verhältnis der beiden: 30-fach heißt, dass das reichste Zehntel dreißigmal so viel erhält wie das ärmste Zehntel. Jedes Land zeigt seine jüngste Erhebung, und nur die ab 2014 gehen in die Zahlen ein. Ein Vorbehalt: Viele Länder, vor allem in Afrika und Asien, messen, wie viel die Haushalte ausgeben, und nicht, wie viel sie verdienen; die Ausgaben schwanken weniger als das Einkommen, und ihre Kluft fällt niedriger aus. Indien zum Beispiel misst die Ausgaben. Das Vermögen, Häuser und Ersparnisse, ist noch stärker konzentriert als das Einkommen, aber es ist hier nicht dargestellt.',
   },
   detriti: {
     title: 'Die Trümmer', kicker: 'Vier Satelliten in Stücken',

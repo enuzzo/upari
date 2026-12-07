@@ -1,5 +1,5 @@
 import { num } from './format';
-import type { Dict } from './it';
+import type { Dict, GoodSay } from './it';
 
 // English: the fallback when the browser speaks none of the languages of Upari.
 
@@ -16,8 +16,8 @@ const en: Dict = {
     citta: 'Cities', dighe: 'Dams', guerre: 'Wars', rotte: 'Lanes', bambini: 'Children',
     saldo: 'Balance', accendersi: 'Lighting up', impronta: 'Footprint',
     rotte_asilo: 'Asylum routes', sole: 'Sun', aurora: 'Aurora', satelliti: 'Satellites',
-    forma: 'Shape', centrali: 'Power plants', rotteaeree: 'Air routes', rottemare: 'Sea lanes', rete: 'Online', sonde: 'Attacks', guerra: 'Invisible war',
-    ricchezza: 'Wealth', prezzi: 'Prices', poverta: 'Poverty', detriti: 'Debris',
+    forma: 'Shape', centrali: 'Power plants', rotteaeree: 'Air routes', rottemare: 'Sea lanes', merci: 'Goods', rete: 'Online', sonde: 'Attacks', guerra: 'Invisible war',
+    ricchezza: 'Wealth', prezzi: 'Prices', poverta: 'Poverty', divario: 'The gap', detriti: 'Debris',
   },
 
   page: {
@@ -129,9 +129,9 @@ const en: Dict = {
       ondate: 'Marine heatwaves, today', fumo: 'Fossil CO₂, where it is emitted (2024)',
       livello: 'Sea level', onde: 'Waves, last 24 hours',
       migranti: 'Born abroad', co2: 'CO₂ per person', rifugiati: 'Refugees by country of origin',
-      forma: 'The shape of the Earth, and its plates', centrali: 'Power plants', rotteaeree: 'Air routes, 2014', rottemare: 'Ship traffic, 2015–2021',
+      forma: 'The shape of the Earth, and its plates', centrali: 'Power plants', rotteaeree: 'Air routes, 2014', rottemare: 'Ship traffic, 2015–2021', merci: 'The routes of six goods, 2024',
       rete: 'People using the Internet', cellulari: 'Mobile subscriptions', sonde: 'Cyber attacks: who tries to get in', guerra: 'Attacks between states, 2000–2020',
-      ricchezza: 'GDP per person', prezzi: 'Inflation', poverta: 'Extreme poverty', detriti: 'Space debris',
+      ricchezza: 'GDP per person', prezzi: 'Inflation', poverta: 'Extreme poverty', divario: 'The gap between rich and poor', detriti: 'Space debris',
     },
   },
 
@@ -518,6 +518,10 @@ const en: Dict = {
     inflation: {
       title: 'rise in prices over a year', left: '0%', right: '30%', source: 'IMF, through World Bank WDI · FP.CPI.TOTL.ZG',
       format: (v: number) => `${v > 0 ? '+' : ''}${num(v, 1)}% in a year`,
+    },
+    gap: {
+      title: 'how many times the richest tenth receives what the poorest tenth does', left: '2 times', right: '64 times', source: 'World Bank, Poverty and Inequality Platform, through WDI · SI.DST.10TH.10 / SI.DST.FRST.10',
+      format: (v: number) => `${num(v, v < 10 ? 1 : 0)} times`,
     },
     poverty: {
       title: 'people living on less than $3 a day', left: '0%', right: '80%', source: 'World Bank, Poverty and Inequality Platform, through WDI · SI.POV.DDAY ($3 a day, 2021 prices)',
@@ -1160,6 +1164,47 @@ const en: Dict = {
     end: 'Close one of these passages, through a war, a drought or a ship aground, and prices rise on the other side of the world.',
     text: 'Density of ship traffic rebuilt by the World Bank and the International Monetary Fund from the AIS signals ships send for safety, from January 2015 to February 2021: freighters, fishing boats, tankers, passenger traffic and pleasure craft together, on a logarithmic scale. The measures of the straits and canals are those of the authorities that run them and of nautical charts; the Suez blockage is the Ever Given’s, from 23 to 29 March 2021.',
   },
+  merci: {
+    title: 'The goods', kicker: 'From those who sell to those who buy',
+    narrate: (p: { total: string; year: number }) => `In ${p.year} the countries of the world traded ${p.total} trillion dollars of goods with one another. Here you follow six of them, the everyday kind: coffee, cocoa, wheat, oil, chips and smartphones. Each thread is a route between two countries, and the sparks run from the seller to the buyer.`,
+    goods: {
+      coffee: {
+        name: 'coffee',
+        say: (p: GoodSay) => `Coffee: ${p.tonnes} million tonnes in a year, ${p.value} billion dollars. First seller: ${p.lead}, with ${p.share} per cent. ${p.roasted ? `Third comes ${p.third}, where not a single coffee plant grows: it buys the beans green and sells them roasted.` : `Then ${p.second} and ${p.third}.`}`,
+      },
+      cocoa: {
+        name: 'cocoa',
+        say: (p: GoodSay) => `Cocoa: ${p.tonnes} million tonnes of beans, ${p.value} billion dollars. First seller: ${p.lead}, with ${p.share} per cent. The richest route: ${p.from} → ${p.to}, ${p.route} billion.`,
+      },
+      wheat: {
+        name: 'wheat',
+        say: (p: GoodSay) => `Wheat: ${p.tonnes} million tonnes in a year. First seller: ${p.lead}, then ${p.second} and ${p.third}. The richest route: ${p.from} → ${p.to}, ${p.route} billion dollars.`,
+      },
+      oil: {
+        name: 'oil',
+        say: (p: GoodSay) => `Crude oil: ${p.tonnes} million tonnes, ${p.value} billion dollars, ${p.times} times as much as coffee. First seller: ${p.lead}. The richest route: ${p.from} → ${p.to}, ${p.route} billion.`,
+      },
+      chips: {
+        name: 'chips',
+        say: (p: GoodSay) => `Chips: they weigh ${p.lighter} times less than all the coffee sold in the world, and are worth ${p.times} times more. First seller: ${p.lead}, with ${p.share} per cent. The richest route: ${p.from} → ${p.to}.`,
+      },
+      phones: {
+        name: 'smartphones',
+        say: (p: GoodSay) => `Smartphones: ${p.value} billion dollars. ${p.share} per cent leave from a single country: ${p.lead}. The richest route: ${p.from} → ${p.to}, ${p.route} billion.`,
+      },
+    },
+    end: 'Every thread is a bargain: the seller needs the buyer. When a route closes, both of them notice.',
+    legend: 'good',
+    trillion: (n: string) => `$${n} trillion`,
+    billion: (n: string) => `$${n} bn`,
+    sells: (share: string) => `${share}% of the world’s sales`,
+    buys: (value: string) => `richest route: ${value}`,
+    all: (year: number) => `of goods traded between countries in ${year}`,
+    oilFact: 'of crude oil sold from one country to another',
+    perKg: (name: string) => `the average price of a kilo of ${name}`,
+    text: 'BACI, the CEPII database, brings together what each country declares it sold and what each country declares it bought (UN Comtrade data), and settles on one value for each pair of countries and each product, in dollars at the seller’s border. For each good the seventy richest routes are drawn; the brightness of the threads follows the value. The goods are those of the customs classification: coffee 0901, cocoa beans 1801, wheat 1001, crude oil 2709, integrated circuits 8542, smartphones 851713. Hong Kong appears as a country of its own, because much of what arrives there leaves again; in the data, Taiwan is called “Other Asia”.',
+    source: (year: number) => `CEPII, BACI (version 202601, HS 2022) · ${year} · Etalab Open Licence 2.0`,
+  },
   rete: {
     title: 'Online', kicker: 'The threads under the sea',
     narrate: (p: { count: string; km: string; before: string }) => `Almost everything that travels between continents, a phone call, a message, this page, runs inside cables as thick as a garden hose, laid on the floor of the sea. Watch the world wire itself, year after year: today ${p.count} are in service, ${p.km} kilometres in all. Only ${p.before} of them were already on the sea floor in 1990.`,
@@ -1252,6 +1297,21 @@ const en: Dict = {
     world: (year: number) => `of humanity on less than $3 a day (${year})`,
     highest: (v: string, year: number) => `the highest value: ${v}, survey of ${year}`,
     text: 'The international line of extreme poverty is 3 dollars a day per person, at 2021 prices and at purchasing power parity: what it takes, in the poorest countries, for the minimum of food, clothing and shelter. The World Bank measures it with household surveys, which many countries run only every several years: each country shows its most recent survey, and the cursor tells its year. Where there are no surveys the country stays dark; several countries at war are among them. The figure for the world is a World Bank estimate that fills these gaps.',
+  },
+  divario: {
+    title: 'The gap', kicker: 'Inside each country',
+    narrate: (p: { count: number; hi: string; hv: string; lo: string; lv: string }) => `In every country some have more and some have less. Here the height says how much: how many times the richest tenth of the people receives what the poorest tenth does. From ${p.lv} times in ${p.lo} to ${p.hv} times in ${p.hi}, across ${p.count} countries with a survey from 2014 on.`,
+    africa: (p: { a: string; av: string; b: string; bv: string }) => `The tallest towers are here, in southern Africa. In ${p.a} the richest tenth receives ${p.av} times what the poorest tenth does; in ${p.b}, ${p.bv} times.`,
+    americas: (p: { a: string; av: string; b: string; bv: string }) => `And here, in Latin America. ${p.a}: ${p.av} times. ${p.b}: ${p.bv} times.`,
+    europe: (p: { a: string; av: string; b: string; bv: string }) => `In Europe the solids stay low. ${p.a}: ${p.av} times. ${p.b}: ${p.bv} times. It does not mean nobody there is poor: it means the distance is shorter.`,
+    end: 'The same wealth can sit in a few hands or in many. The height does not say how rich a country is: it says how far, inside it, the last are from the first.',
+    badge: (v: string, year: number) => `${v} times · ${year}`,
+    times: (v: string) => `${v} times`,
+    highest: (v: string, year: number) => `the widest gap: ${v} times, survey of ${year}`,
+    lowest: (v: string, year: number) => `the narrowest gap: ${v} times, survey of ${year}`,
+    median: 'the gap of the country halfway down the line',
+    over20: 'countries where the richest tenth receives at least 20 times the poorest',
+    text: 'For each country the World Bank measures, with household surveys, what part of everyone’s income goes to the richest tenth of the people and what part to the poorest tenth. Shown here is the ratio of the two: 30 times means the richest tenth receives thirty times what the poorest tenth does. Each country shows its latest survey, and only those from 2014 on count in the numbers. A caution: many countries, above all in Africa and Asia, measure what households spend rather than what they earn; spending varies less than income, so their gap comes out lower. India, for example, measures spending. Wealth owned, homes and savings, is more concentrated still than income, but it is not shown here.',
   },
   detriti: {
     title: 'The debris', kicker: 'Four satellites in pieces',

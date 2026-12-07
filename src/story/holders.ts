@@ -5,7 +5,7 @@ import { t } from '../i18n';
 // link that opens the holder's own page in a new tab. The full notices are in
 // THIRD_PARTY_NOTICES.md and in the credits panel.
 
-interface Holder { name: string; url: string; licence?: 'CC BY 4.0' | 'CC BY-SA 4.0' | 'CC BY-NC-SA 4.0' | 'CC BY-NC-SA 3.0' | 'ODbL 1.0' | 'ODC PDDL' | 'CC0 1.0' | 'CC BY-NC 4.0' }
+interface Holder { name: string; url: string; licence?: 'CC BY 4.0' | 'CC BY-SA 4.0' | 'CC BY-NC-SA 4.0' | 'CC BY-NC-SA 3.0' | 'ODbL 1.0' | 'ODC PDDL' | 'CC0 1.0' | 'CC BY-NC 4.0' | 'Etalab 2.0' }
 
 export const HOLDERS = {
   blueMarble: { name: 'NASA Blue Marble', url: 'https://visibleearth.nasa.gov/collection/1484/blue-marble' },
@@ -73,6 +73,7 @@ export const HOLDERS = {
   imos: { name: 'IMOS Animal Tracking Facility, elephant seals', url: 'https://imos.org.au/facility/animal-tracking', licence: 'CC BY 4.0' },
   dcid: { name: 'Valeriano, Maness et al., Dyadic Cyber Incident Dataset 2.0', url: 'https://doi.org/10.7910/DVN/CQOMYV', licence: 'CC0 1.0' },
   cisa: { name: 'CISA Known Exploited Vulnerabilities', url: 'https://www.cisa.gov/known-exploited-vulnerabilities-catalog', licence: 'CC0 1.0' },
+  baci: { name: 'CEPII, BACI', url: 'https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37', licence: 'Etalab 2.0' },
   pb2002: { name: 'Bird (2003), PB2002', url: 'https://doi.org/10.1029/2001GC000252', licence: 'ODC PDDL' },
   stars: { name: 'Yale Bright Star Catalogue', url: 'https://github.com/brettonw/YaleBrightStarCatalog' },
 } satisfies Record<string, Holder>;
@@ -86,6 +87,7 @@ const LICENCES = {
   'CC0 1.0': 'https://creativecommons.org/publicdomain/zero/1.0/',
   'CC BY-NC-SA 3.0': 'https://creativecommons.org/licenses/by-nc-sa/3.0/',
   'CC BY-NC 4.0': 'https://creativecommons.org/licenses/by-nc/4.0/',
+  'Etalab 2.0': 'https://www.etalab.gouv.fr/licence-ouverte-open-licence/',
 };
 
 const link = (href: string, text: string) => {

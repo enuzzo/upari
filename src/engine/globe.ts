@@ -17,7 +17,7 @@ import { gmst, lonLatToVec, moonBrightness, moonDirection, sunDirection, vecToLo
 import { Tiles } from './tiles';
 import { loadSpots, nearestSpot, type SpotId, type SpotSet } from './spots';
 import { DEBRIS_COLORS, loadSatellites, type DebrisMeta, type Orbiters, type SatMeta } from './satellites';
-import { loadAirways, loadCables, loadJourneys, loadPlates, loadStrikes, type Airport, type Airways, type Cables, type Journeys, type Plates, type Strikes } from './lines';
+import { loadAirways, loadCables, loadJourneys, loadPlates, loadStrikes, loadTrade, type Airport, type Airways, type Cables, type Journeys, type Plates, type Strikes, type Trade } from './lines';
 import { createSunBody } from './sunbody';
 import { createAuroraCurtains } from './aurora';
 import { createTrajectories, type Launch } from './trajectories';
@@ -114,6 +114,8 @@ export interface Look {
   journeys: number;
   /** Seconds to run the journeys from their first day to their last (0: all drawn at once). */
   journeyReplay: number;
+  /** The routes of six everyday goods, from who sells to who buys, 0..1 (one good singled out with `cableFocus`). */
+  trade: number;
   /** The pieces still in orbit of the great breakups, 0..1. */
   debris: number;
 }
@@ -123,7 +125,7 @@ export const DEFAULT_LOOK: Look = {
   fires: 0, iss: 0, stars: 1, atmo: 1, exposure: 1, relief: 1, bloom: 1, pin: null,
   atlas: null, dust: 0, dustShare: null, migration: 0, migrationAll: 0, year: null, years: null, yearSeconds: 18, quakes: 0, quakeReplay: 0,
   spots: null, spotReplay: 0, spotBand: null, lapse: 0, satellites: 0, solar: 0, reach: 26, rockets: 0, rocketYear: 0, meteorLoop: -1, flyby: 0,
-  style: 'real', exag: 0, lift: 0, plates: 0, airways: 0, airReplay: 0, cables: 0, cableFocus: -1, strikes: 0, journeys: 0, journeyReplay: 0, debris: 0,
+  style: 'real', exag: 0, lift: 0, plates: 0, airways: 0, airReplay: 0, cables: 0, cableFocus: -1, strikes: 0, journeys: 0, journeyReplay: 0, trade: 0, debris: 0,
 };
 
 export interface Probe {
@@ -165,7 +167,7 @@ export class Globe {
   private clock = new Clock();
   private time = 0;
   private look: Look = { ...DEFAULT_LOOK };
-  cur = { clouds: 1, cloudFlow: 1, night: 1, dim: 0, desat: 0, fires: 0, iss: 0, stars: 1, atmo: 1, exposure: 1, relief: 1, bloom: 1, dataMix: 0, trail: 0, studio: 0, pin: 0, atlas: 0, dust: 0, migration: 0, migrationAll: 0, quakes: 0, spots: 0, satellites: 0, solar: 0, rockets: 0, rocketYear: 0, flyby: 0, hypso: 0, blueprint: 0, exag: 0, lift: 0, plates: 0, airways: 0, cables: 0, strikes: 0, journeys: 0, debris: 0 };
+  cur = { clouds: 1, cloudFlow: 1, night: 1, dim: 0, desat: 0, fires: 0, iss: 0, stars: 1, atmo: 1, exposure: 1, relief: 1, bloom: 1, dataMix: 0, trail: 0, studio: 0, pin: 0, atlas: 0, dust: 0, migration: 0, migrationAll: 0, quakes: 0, spots: 0, satellites: 0, solar: 0, rockets: 0, rocketYear: 0, flyby: 0, hypso: 0, blueprint: 0, exag: 0, lift: 0, plates: 0, airways: 0, cables: 0, strikes: 0, journeys: 0, trade: 0, debris: 0 };
   private plateLines: Plates | null = null;
   private platesLoading: Promise<void> | null = null;
   private air: Airways | null = null;
@@ -178,6 +180,8 @@ export class Globe {
   private journeyLoading: Promise<void> | null = null;
   private journeySet: Journeys | null = null;
   private journeyT0 = 0;
+  private tradeLoading: Promise<void> | null = null;
+  private tradeSet: Trade | null = null;
   private airT0 = 0;
   private junk: Orbiters<DebrisMeta> | null = null;
   private junkLoading: Promise<void> | null = null;
@@ -289,6 +293,7 @@ export class Globe {
     this.cableSet?.material.uniforms.uRes.value.set(w, h);
     this.strikeSet?.material.uniforms.uRes.value.set(w, h);
     this.journeySet?.material.uniforms.uRes.value.set(w, h);
+    this.tradeSet?.material.uniforms.uRes.value.set(w, h);
   }
 
   async init(progress: (p: number) => void) {
@@ -377,6 +382,7 @@ export class Globe {
     if (look.cables) jobs.push(this.loadCables());
     if (look.strikes) jobs.push(this.loadStrikes());
     if (look.journeys) jobs.push(this.loadJourneys());
+    if (look.trade) jobs.push(this.loadTrade());
     if (look.debris) jobs.push(this.loadDebris());
     await Promise.all(jobs);
   }
@@ -452,6 +458,18 @@ export class Globe {
   }
 
   get journeys() { return this.journeySet; }
+
+  loadTrade(): Promise<void> {
+    this.tradeLoading ??= loadTrade().then((d) => {
+      this.tradeSet = d;
+      d.material.uniforms.uRes.value.set(innerWidth, innerHeight);
+      this.scene.add(d.mesh);
+    });
+    this.tradeLoading.catch(() => { this.tradeLoading = null; });
+    return this.tradeLoading;
+  }
+
+  get trade() { return this.tradeSet; }
 
   loadDebris(): Promise<void> {
     this.junkLoading ??= loadSatellites('debris', DEBRIS_COLORS).then((s) => { this.junk = s; this.scene.add(s.points); });
@@ -710,7 +728,7 @@ export class Globe {
     // (dots, fires, the station) and from far enough: close up the sharp imagery is flat.
     c.hypso = approach(c.hypso, L.style === 'relief' ? 1 : 0, dt, 1.5);
     c.blueprint = approach(c.blueprint, L.style === 'blueprint' ? 1 : 0, dt, 1.5);
-    const flatOnly = !!(L.spots || L.quakes || L.fires || L.dust || L.migration || L.migrationAll || L.iss || L.airways || L.cables || L.strikes || L.journeys || L.pin);
+    const flatOnly = !!(L.spots || L.quakes || L.fires || L.dust || L.migration || L.migrationAll || L.iss || L.airways || L.cables || L.strikes || L.journeys || L.trade || L.pin);
     c.exag = approach(c.exag, flatOnly ? 0 : L.exag, dt, 1.3);
     c.lift = approach(c.lift, L.atlas && !flatOnly ? L.lift : 0, dt, 1.3);
     const farK = Math.min(1, Math.max(0, (alt - 0.12) / 0.45));
@@ -780,6 +798,16 @@ export class Globe {
       m.uYear.value = L.journeyReplay > 0 ? Math.min(1, (this.time - this.journeyT0) / L.journeyReplay) * this.journeySet.days : 1e6;
       m.uFocus.value = L.cableFocus;
       this.journeySet.mesh.visible = c.journeys > 0.002;
+    }
+
+    // The routes of goods.
+    c.trade = approach(c.trade, L.trade, dt, 1.4);
+    if (this.tradeSet) {
+      const m = this.tradeSet.material.uniforms;
+      m.uOpacity.value = c.trade;
+      m.uTime.value = this.time;
+      m.uFocus.value = L.cableFocus;
+      this.tradeSet.mesh.visible = c.trade > 0.002;
     }
 
     // Pin.

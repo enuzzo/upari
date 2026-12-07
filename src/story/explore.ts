@@ -115,6 +115,7 @@ const machineLayer = (id: LayerId, extra: Partial<Look> = {}, people = false): L
 const MACHINE_LAYERS: Layer[] = [
   machineLayer('centrali', { spotReplay: 0 }),
   machineLayer('rotteaeree', { airReplay: 0 }),
+  machineLayer('merci'),
   machineLayer('rete', {}, true),
   atlasLayer('cellulari', 'mobile'),
   machineLayer('sonde', { spotReplay: 0 }),
@@ -125,6 +126,7 @@ const MONEY_LAYERS: Layer[] = [
   machineLayer('ricchezza', {}, true),
   machineLayer('prezzi', {}, true),
   machineLayer('poverta', {}, true),
+  machineLayer('divario', {}, true),
 ];
 
 const SKY_LAYERS: Layer[] = [
@@ -138,7 +140,7 @@ const SKY_LAYERS: Layer[] = [
 const LAYERS = [...PLANET, ...NATURE_LAYERS, ...HUMAN, ...MACHINE_LAYERS, ...MONEY_LAYERS, ...SKY_LAYERS];
 /** Chapter → layer, to open the panel on what the story was showing. */
 const FROM_CHAPTER: Record<string, string> = {
-  forma: 'forma', centrali: 'centrali', rotteaeree: 'rotteaeree', rete: 'rete', sonde: 'sonde', ricchezza: 'ricchezza', prezzi: 'prezzi', poverta: 'poverta', detriti: 'detriti',
+  forma: 'forma', centrali: 'centrali', rotteaeree: 'rotteaeree', rete: 'rete', sonde: 'sonde', ricchezza: 'ricchezza', prezzi: 'prezzi', poverta: 'poverta', divario: 'divario', merci: 'merci', detriti: 'detriti',
   pianeta: 'adesso', respiro: 'venti', correnti: 'correnti', calore: 'mare', febbre: 'anomalia', fioritura: 'plancton', pioggia: 'pioggia',
   fuoco: 'fuochi', terremoti: 'terremoti', ghiaccio: 'ghiaccio', luci: 'luci', lassu: 'stazione', popolazione: 'popolazione', nascite: 'nascite', vita: 'vita',
   bambini: 'bambini', saldo: 'saldo', luce: 'elettricita', fuga: 'asilo', verde: 'verde', foreste: 'foreste', mangrovie: 'mangrovie', acido: 'acido', integrita: 'integrita', aria: 'aria', coralli: 'coralli',

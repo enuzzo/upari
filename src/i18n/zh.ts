@@ -1,5 +1,5 @@
 import { num } from './format';
-import type { Dict } from './it';
+import type { Dict, GoodSay } from './it';
 
 // 中文（简体）.
 
@@ -19,8 +19,8 @@ const zh: Dict = {
   lang: { name: '中文', locale: 'zh-CN', dir: 'ltr' },
 
   rail: {
-    forma: '形状', centrali: '电厂', rotteaeree: '航线', rottemare: '海路', rete: '上网', sonde: '攻击', guerra: '隐形战争',
-    ricchezza: '财富', prezzi: '物价', poverta: '贫困', detriti: '碎片', migrazioni: '迁徙',
+    forma: '形状', centrali: '电厂', rotteaeree: '航线', rottemare: '海路', merci: '货物', rete: '上网', sonde: '攻击', guerra: '隐形战争',
+    ricchezza: '财富', prezzi: '物价', poverta: '贫困', divario: '差距', detriti: '碎片', migrazioni: '迁徙',
   },
 
   page: {
@@ -132,9 +132,9 @@ const zh: Dict = {
       ondate: '海洋热浪，今天', fumo: '化石 CO₂，排放在哪里（2024）',
       livello: '海平面', onde: '海浪，过去 24 小时',
       migranti: '出生在国外', co2: '人均 CO₂', rifugiati: '按原籍国统计的难民',
-      forma: '地球的形状与板块', centrali: '发电厂', rotteaeree: '航线，2014 年', rottemare: '船舶交通，2015–2021 年',
+      forma: '地球的形状与板块', centrali: '发电厂', rotteaeree: '航线，2014 年', rottemare: '船舶交通，2015–2021 年', merci: '六种货物的路线，2024 年',
       rete: '使用互联网的人', cellulari: '移动电话用户', sonde: '网络攻击：谁在试图闯入', guerra: '国家之间的攻击，2000–2020 年',
-      ricchezza: '人均 GDP', prezzi: '通货膨胀', poverta: '极端贫困', detriti: '太空碎片',
+      ricchezza: '人均 GDP', prezzi: '通货膨胀', poverta: '极端贫困', divario: '贫富差距', detriti: '太空碎片',
     },
   },
 
@@ -521,6 +521,10 @@ const zh: Dict = {
     inflation: {
       title: '一年内的物价涨幅', left: '0%', right: '30%', source: 'IMF，经由 World Bank WDI · FP.CPI.TOTL.ZG',
       format: (v: number) => `一年 ${v > 0 ? '+' : ''}${num(v, 1)}%`,
+    },
+    gap: {
+      title: '最富有的十分之一人口所得，是最贫穷的十分之一的多少倍', left: '2 倍', right: '64 倍', source: 'World Bank，Poverty and Inequality Platform，经由 WDI · SI.DST.10TH.10 / SI.DST.FRST.10',
+      format: (v: number) => `${num(v, v < 10 ? 1 : 0)} 倍`,
     },
     poverty: {
       title: '每天生活费不足 3 美元的人', left: '0%', right: '80%', source: 'World Bank，Poverty and Inequality Platform，经由 WDI · SI.POV.DDAY（每天 3 美元，2021 年价格）',
@@ -1164,6 +1168,47 @@ const zh: Dict = {
     end: '只要其中一个通道被关上，因为一场战争、一场干旱或一艘搁浅的船，世界另一端的物价就会上涨。',
     text: '船舶交通密度由 World Bank 和国际货币基金组织根据船舶为航行安全而发出的 AIS 信号重建，时间从 2015 年 1 月到 2021 年 2 月：货轮、渔船、油轮、客运和游艇合在一起，采用对数刻度。海峡和运河的尺寸来自管理它们的机构和航海图；苏伊士运河的堵塞是长赐号（Ever Given）造成的，从 2021 年 3 月 23 日持续到 29 日。',
   },
+  merci: {
+    title: '货物', kicker: '从卖方到买方',
+    narrate: (p: { total: string; year: number }) => `${p.year} 年，世界各国彼此买卖的货物，总值达 ${p.total} 万亿美元。这里跟随其中六种，都是每天离不开的东西：咖啡、可可、小麦、石油、芯片和智能手机。每一根丝线都是两个国家之间的一条路线，火花从卖方奔向买方。`,
+    goods: {
+      coffee: {
+        name: '咖啡',
+        say: (p: GoodSay) => `咖啡：一年 ${p.tonnes} 百万吨，${yi(p.value)}美元。最大的卖方：${p.lead}，占 ${p.share}%。${p.roasted ? `排在第三的是${p.third}，那里一棵咖啡树也不长：它买进生豆，卖出烘焙好的咖啡。` : `其后是${p.second}和${p.third}。`}`,
+      },
+      cocoa: {
+        name: '可可',
+        say: (p: GoodSay) => `可可：${p.tonnes} 百万吨可可豆，${yi(p.value)}美元。最大的卖方：${p.lead}，占 ${p.share}%。价值最高的路线：${p.from} → ${p.to}，${yi(p.route)}美元。`,
+      },
+      wheat: {
+        name: '小麦',
+        say: (p: GoodSay) => `小麦：一年 ${p.tonnes} 百万吨。最大的卖方：${p.lead}，其后是${p.second}和${p.third}。价值最高的路线：${p.from} → ${p.to}，${yi(p.route)}美元。`,
+      },
+      oil: {
+        name: '石油',
+        say: (p: GoodSay) => `原油：${p.tonnes} 百万吨，${yi(p.value)}美元，是咖啡的 ${p.times} 倍。最大的卖方：${p.lead}。价值最高的路线：${p.from} → ${p.to}，${yi(p.route)}美元。`,
+      },
+      chips: {
+        name: '芯片',
+        say: (p: GoodSay) => `芯片：它们的重量只有全世界售出的咖啡的 ${p.lighter} 分之一，价值却是咖啡的 ${p.times} 倍。最大的卖方：${p.lead}，占 ${p.share}%。价值最高的路线：${p.from} → ${p.to}。`,
+      },
+      phones: {
+        name: '智能手机',
+        say: (p: GoodSay) => `智能手机：${yi(p.value)}美元。其中 ${p.share}% 出自同一个国家：${p.lead}。价值最高的路线：${p.from} → ${p.to}，${yi(p.route)}美元。`,
+      },
+    },
+    end: '每一根丝线都是一份约定：卖方需要买方。一条路线一旦断了，双方都会察觉。',
+    legend: '货物',
+    trillion: (n: string) => `${n} 万亿美元`,
+    billion: (n: string) => `${yi(n)}美元`,
+    sells: (share: string) => `占全球销售额的 ${share}%`,
+    buys: (value: string) => `价值最高的路线：${value}`,
+    all: (year: number) => `${year} 年各国之间买卖的货物`,
+    oilFact: '国与国之间买卖的原油',
+    perKg: (name: string) => `一公斤${name}的平均价格`,
+    text: 'BACI 是 CEPII 的数据库：它把每个国家申报的卖出和每个国家申报的买入（UN Comtrade 数据）放在一起，为每一对国家、每一种产品得出唯一的一个数值，以卖方边境上的美元价格计。每种货物画出价值最高的七十条路线；丝线的亮度随价值而变。货物按海关分类划分：咖啡 0901，可可豆 1801，小麦 1001，原油 2709，集成电路 8542，智能手机 851713。香港单独列出，因为大量货物经那里再转运出去；台湾在数据中被称为“其他亚洲地区”。',
+    source: (year: number) => `CEPII，BACI（202601 版，HS 2022）· ${year} · Licence Ouverte Etalab 2.0`,
+  },
   rete: {
     title: '上网', kicker: '海底的线',
     narrate: (p: { count: string; km: string; before: string }) => `几乎所有在大陆之间往来的东西，一通电话、一条消息、这个页面，都在像浇花水管那么粗的电缆里穿行，电缆就铺在海底。看着世界一年一年地连接起来：今天有 ${p.count} 条电缆在运行，总长 ${p.km} 公里。其中只有 ${p.before} 条在 1990 年就已躺在海底。`,
@@ -1254,6 +1299,21 @@ const zh: Dict = {
     world: (year: number) => `的人类每天生活费不足 3 美元（${year} 年）`,
     highest: (v: string, year: number) => `最高值：${v}，${year} 年的调查`,
     text: '国际极端贫困线是每人每天 3 美元，按 2021 年价格和购买力平价计算：在最穷的国家，这是维持最低限度的食物、衣物和住所所需的钱。World Bank 用住户调查来测量，许多国家只是每隔几年才做一次：每个国家显示它最近一次的调查，光标会告诉你是哪一年。没有调查的地方，国家保持深色；其中有好几个处于战争中的国家。世界的数字是 World Bank 的估算，填补了这些空白。',
+  },
+  divario: {
+    title: '差距', kicker: '在每个国家内部',
+    narrate: (p: { count: number; hi: string; hv: string; lo: string; lv: string }) => `每个国家都有人拥有得多，有人拥有得少。这里的高度说明差多少：最富有的十分之一人口得到的，是最贫穷的十分之一的多少倍。从${p.lo}的 ${p.lv} 倍，到${p.hi}的 ${p.hv} 倍，共 ${p.count} 个国家，都有 2014 年以来的调查。`,
+    africa: (p: { a: string; av: string; b: string; bv: string }) => `最高的塔在这里，在非洲南部。在${p.a}，最富有的十分之一得到的，是最贫穷的十分之一的 ${p.av} 倍；在${p.b}，是 ${p.bv} 倍。`,
+    americas: (p: { a: string; av: string; b: string; bv: string }) => `还有这里，拉丁美洲。${p.a}：${p.av} 倍。${p.b}：${p.bv} 倍。`,
+    europe: (p: { a: string; av: string; b: string; bv: string }) => `在欧洲，柱体都很低。${p.a}：${p.av} 倍。${p.b}：${p.bv} 倍。这并不是说那里没有穷人，而是说两头之间的距离更短。`,
+    end: '同样多的财富，可以握在少数人手里，也可以分在许多人手里。高度说的不是一个国家有多富，而是在它内部，最后的人离最前面的人有多远。',
+    badge: (v: string, year: number) => `${v} 倍 · ${year} 年`,
+    times: (v: string) => `${v} 倍`,
+    highest: (v: string, year: number) => `差距最大：${v} 倍，${year} 年的调查`,
+    lowest: (v: string, year: number) => `差距最小：${v} 倍，${year} 年的调查`,
+    median: '排在正中间的国家的差距',
+    over20: '最富有的十分之一得到的至少是最贫穷的十分之一 20 倍的国家',
+    text: '对每个国家，World Bank 都用住户调查来测量：所有人的收入中，有多大一部分归于最富有的十分之一人口，又有多大一部分归于最贫穷的十分之一。这里显示的是两者之比：30 倍的意思是，最富有的十分之一得到的，是最贫穷的十分之一的三十倍。每个国家显示它最近一次的调查，只有 2014 年及以后的调查计入数字。需要提醒的是：许多国家，尤其是在非洲和亚洲，测量的是家庭花了多少钱，而不是挣了多少钱；支出的差别比收入小，所以它们的差距显得更低。例如，印度测量的就是支出。拥有的财富，房子和存款，比收入还要集中得多，但这里没有显示。',
   },
   detriti: {
     title: '碎片', kicker: '四颗碎裂的卫星',

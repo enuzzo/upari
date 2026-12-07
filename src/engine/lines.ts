@@ -358,6 +358,65 @@ export async function loadStrikes(): Promise<Strikes> {
   return { mesh, material, states, list, retrieved: d.retrieved };
 }
 
+/** One colour per good, in the order of trade.json: coffee, cocoa, wheat, oil, chips, phones. */
+export const GOOD_COLORS = ['#d9a066', '#ff7a5c', '#ffe07a', '#9a7dff', '#5fe0ff', '#f4f4ff'] as const;
+
+export interface Trade {
+  mesh: Mesh;
+  material: ShaderMaterial;
+  year: number;
+  /** All goods together, thousands of US dollars. */
+  total: number;
+  places: { iso: string; lon: number; lat: number }[];
+  goods: { key: string; value: number; tonnes: number; routes: number; lead: [string, number][]; flows: [number, number, number, number][] }[];
+  retrieved: string;
+}
+
+/**
+ * The largest routes of six goods, from the country that sells to the country that buys: the
+ * pulses run the way the goods go, brighter where more money moves. Each good is one value of
+ * `info.y`, so one can be singled out.
+ */
+export async function loadTrade(): Promise<Trade> {
+  const d = await (await fetch('statistics/trade.json')).json() as {
+    year: number; total: number; retrieved: string; places: [string, number, number][];
+    goods: { key: string; value: number; tonnes: number; routes: number; lead: [string, number][]; flows: [number, number, number, number][] }[];
+  };
+  const places = d.places.map(([iso, lon, lat]) => ({ iso, lon, lat }));
+  const vec = places.map((s) => lonLatToVec(s.lon, s.lat, 1, new Vector3()));
+  const t: Threads = { a: [], b: [], km: [], info: [], tint: [] };
+  const p = new Vector3(), q = new Vector3();
+  d.goods.forEach((g, gi) => {
+    const col = hexToLinear(GOOD_COLORS[gi]);
+    const top = g.flows[0]?.[2] ?? 1;
+    g.flows.forEach(([from, to, value], fi) => {
+      const va = vec[from], vb = vec[to];
+      const w = Math.acos(Math.min(1, Math.max(-1, va.dot(vb))));
+      if (w < 1e-3) return;
+      // Higher the farther; each good on its own layer, so two goods between the same countries part.
+      const h = (0.012 + 0.11 * (w / Math.PI)) * (1 + 0.1 * gi);
+      // Brightness by money, on a gentle logarithmic scale: the largest route of each good is the brightest.
+      const bright = 0.35 + 0.85 * Math.max(0, 1 + Math.log10(value / top) / 2.2);
+      const n = Math.max(8, Math.min(64, Math.round(w * 40)));
+      const sw = Math.sin(w);
+      const at = (f: number, out: Vector3) => out.copy(va).multiplyScalar(Math.sin((1 - f) * w) / sw)
+        .addScaledVector(vb, Math.sin(f * w) / sw).multiplyScalar(1 + h * Math.sin(Math.PI * f));
+      let run = 0;
+      for (let i = 0; i < n; i++) {
+        at(i / n, p); at((i + 1) / n, q);
+        const len = p.distanceTo(q) * 6371;
+        t.a.push(p.x, p.y, p.z); t.b.push(q.x, q.y, q.z);
+        t.km.push(run, run + len);
+        run += len;
+        t.info.push(0, gi, (fi * 0.61803) % 1);
+        t.tint.push(col[0] * bright, col[1] * bright, col[2] * bright);
+      }
+    });
+  });
+  const { mesh, material } = threadMesh(t, 1.5, 3000, 0.6, 0.12);
+  return { mesh, material, year: d.year, total: d.total, places, goods: d.goods, retrieved: d.retrieved };
+}
+
 /** One colour per species, in the order of migrations.json. */
 export const JOURNEY_COLORS = ['#e8f4ff', '#ffc46b', '#ff8a5c', '#5fd4ff', '#7dffb0', '#c9a7ff'] as const;
 

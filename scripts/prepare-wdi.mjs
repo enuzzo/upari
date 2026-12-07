@@ -12,6 +12,7 @@
 //   gdp       — GDP per person, PPP, constant 2021 international $ (NY.GDP.PCAP.PP.KD)
 //   inflation — consumer prices, annual % (FP.CPI.TOTL.ZG, from IMF)
 //   poverty   — people living on less than $3.00 a day, 2021 PPP, % (SI.POV.DDAY)
+//   gap       — the richest tenth's share of income over the poorest tenth's (SI.DST.10TH.10 / SI.DST.FRST.10)
 // Run by hand when the sources publish a new year: node scripts/prepare-wdi.mjs [ids...]
 import { readFileSync, writeFileSync, renameSync } from 'node:fs';
 
@@ -57,6 +58,22 @@ for (const [id, indicator, note] of [
   const { values, world, updated } = await wdi(indicator);
   const own = ['migrants', 'co2'].includes(id) ? {} : { world };
   write(id, { indicator, values, ...own, retrievedAt: new Date().toISOString(), provenance: { source: note, updated, licence: 'CC BY 4.0' } });
+}
+// The gap: how many times the income (or consumption) share of the richest tenth exceeds that
+// of the poorest tenth, from the same household survey (SI.DST.10TH.10 / SI.DST.FRST.10).
+if (wanted('gap')) {
+  const top = await wdi('SI.DST.10TH.10'), low = await wdi('SI.DST.FRST.10');
+  const values = empty();
+  let n = 0;
+  for (const c of codes) years.forEach((_, k) => {
+    const a = top.values[c][k], b = low.values[c][k];
+    if (a != null && b) { values[c][k] = r3(a / b); n++; }
+  });
+  console.log(`gap: ${n} values`);
+  write('gap', {
+    indicator: 'SI.DST.10TH.10 / SI.DST.FRST.10', values, retrievedAt: new Date().toISOString(),
+    provenance: { source: 'Income share held by highest 10% divided by income share held by lowest 10%, World Bank WDI (Poverty and Inequality Platform)', updated: top.updated, licence: 'CC BY 4.0' },
+  });
 }
 if (!wanted('refugees')) process.exit(0);
 

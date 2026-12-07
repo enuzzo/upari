@@ -3,9 +3,10 @@ import { ATLAS, PRICES_BASE, atlasN, atlasText, type AtlasId } from '../engine/a
 import { BLOCK_BASE, BLOCK_LIFT } from '../engine/blocks';
 import { titled, type Badge, type Beat, type Chapter, type Legend } from './chapters';
 import { FUEL_COLORS, loadSpots } from '../engine/spots';
-import { STRIKE_COLORS } from '../engine/lines';
+import { GOOD_COLORS, STRIKE_COLORS } from '../engine/lines';
 import { fresh } from '../engine/fresh';
 import { countryName } from '../i18n/regions';
+import { gc, midpoint } from './nature';
 import { t } from '../i18n';
 import { num, dayMonth, monthYear } from '../i18n/format';
 
@@ -143,6 +144,47 @@ async function war(g: Globe) {
   const spy = s.list.filter((x) => x.objective === 2 || x.objective === 3).length / s.list.length;
   const pairs = new Set(s.list.map((x) => (x.from < x.to ? `${x.from}-${x.to}` : `${x.to}-${x.from}`))).size;
   return { s, top, spy, pairs };
+}
+
+/** The six goods of trade.json, in order. */
+const GOOD_KEYS = ['coffee', 'cocoa', 'wheat', 'oil', 'chips', 'phones'] as const;
+
+/** The goods: names, totals, the largest seller and the richest route of each. */
+async function goods(g: Globe) {
+  await g.loadTrade();
+  const d = g.trade!;
+  const a = await atlas(g);
+  // Hubs our map has no shape for: their short names in the language of the page.
+  const SMALL: Record<string, string> = { TWN: 'TW', HKG: 'HK', SGP: 'SG', MAC: 'MO' };
+  const short = new Intl.DisplayNames([t.lang.locale], { type: 'region', style: 'short' });
+  const name = (iso: string) => (SMALL[iso] ? short.of(SMALL[iso]) ?? iso : countryName(iso, a.places.get(iso)?.name ?? iso));
+  const list = d.goods.map((x, i) => {
+    const [from, to, route] = x.flows[0];
+    const pf = d.places[from], pt = d.places[to];
+    const lead = x.lead.map(([iso, v]) => ({ iso, name: name(iso), share: (v / x.value) * 100, at: a.places.get(iso) ?? d.places.find((p) => p.iso === iso)! }));
+    return { ...x, key: GOOD_KEYS[i], lead, from: { ...pf, name: name(pf.iso) }, to: { ...pt, name: name(pt.iso) }, route };
+  });
+  return { d, list };
+}
+
+/** Billions of dollars from thousands, and millions of tonnes from tonnes, with one decimal under ten. */
+const bn = (k: number) => num(k / 1e6, k < 1e7 ? 1 : 0);
+const mt = (t: number) => num(t / 1e6, t < 1e7 ? 1 : 0);
+
+/** The goods as a legend of kinds. */
+const goodLegend: Legend = {
+  stops: [], get left() { return ''; }, get right() { return ''; }, get title() { return t.merci.legend; },
+  classes: () => GOOD_KEYS.map((k, i) => [GOOD_COLORS[i], t.merci.goods[k].name] as [string, string]),
+};
+
+/** The latest survey of each country, if it is recent enough to compare: from 2014 on. */
+function gaps(a: Awaited<ReturnType<typeof atlas>>) {
+  const list: { code: string; name: string; lon: number; lat: number; value: number; year: number }[] = [];
+  for (const code of a.slots.keys()) {
+    const m = a.measured('gap', code, 2025), at = a.places.get(code);
+    if (m && at && m.year >= 2014) list.push({ code, name: at.name, lon: at.lon, lat: at.lat, value: m.value, year: m.year });
+  }
+  return list.sort((x, y) => y.value - x.value);
 }
 
 /** Why each arc was drawn: spying, disrupting, damaging. */
@@ -310,6 +352,59 @@ export const MACHINE: Chapter[] = titled([
         });
       }
       beats.push({ shot: { lon: 20, lat: 20, dist: 3.4 }, seconds: 5, drift: 1, clear: true, say: t.rottemare.end });
+      return beats;
+    },
+  },
+  {
+    id: 'merci',
+    credit: ['baci', 'naturalEarth'],
+    kind: 'statistics',
+    mood: 'curious', sound: 'waves',
+    // Six everyday goods, each a colour, from the country that sells to the one that buys:
+    // the pulses run the way the goods go. Then one good at a time.
+    look: { sun: 'studio', clouds: 0, dim: 0.9, desat: 0.85, night: 0, atmo: 0.65, stars: 0.6, trade: 1, bloom: 1.3 },
+    duration: 84, legend: goodLegend,
+    narrate: async (g) => {
+      const { d } = await goods(g);
+      return t.merci.narrate({ total: num(d.total / 1e9, 1), year: d.year });
+    },
+    detail: async (g) => {
+      const { d, list } = await goods(g);
+      const coffee = list[0], chips = list[4], oil = list[3];
+      return {
+        facts: [
+          { value: t.merci.trillion(num(d.total / 1e9, 1)), label: t.merci.all(d.year) },
+          { value: t.merci.billion(bn(oil.value)), label: t.merci.oilFact },
+          { value: `${num(Math.round(chips.value * 1000 / (chips.tonnes * 1000)))} $`, label: t.merci.perKg(t.merci.goods.chips.name) },
+          { value: `${num(coffee.value * 1000 / (coffee.tonnes * 1000), 1)} $`, label: t.merci.perKg(t.merci.goods.coffee.name) },
+        ],
+        text: t.merci.text,
+        source: t.merci.source(d.year),
+      };
+    },
+    beats: async (g) => {
+      const { list } = await goods(g);
+      const beats: Beat[] = [{ shot: { lon: 40, lat: 22, dist: 3.6 }, drift: 1.1, hold: 13 }];
+      const coffee = list[0];
+      list.forEach((x, i) => {
+        const [lead] = x.lead;
+        // The camera frames the richest route when the first seller drives it; otherwise the first seller.
+        const own = x.from.iso === lead.iso;
+        const mid = own ? midpoint([x.from.lon, x.from.lat], [x.to.lon, x.to.lat]) : [lead.at.lon, lead.at.lat];
+        const span = own ? gc([x.from.lon, x.from.lat], [x.to.lon, x.to.lat]) : 40;
+        const p = {
+          value: bn(x.value), tonnes: mt(x.tonnes), lead: lead.name, share: num(lead.share), from: x.from.name, to: x.to.name, route: bn(x.route),
+          second: x.lead[1]?.name ?? '', third: x.lead[2]?.name ?? '', roasted: x.lead[2]?.iso === 'CHE',
+          times: num(Math.round(x.value / coffee.value)), lighter: num(Math.round(coffee.tonnes / Math.max(1, x.tonnes))),
+        };
+        const badges: Badge[] = [{ lon: lead.at.lon, lat: lead.at.lat, altKm: 0, title: lead.name, sub: t.merci.sells(num(lead.share)) }];
+        if (own && x.to.iso !== lead.iso) badges.push({ lon: x.to.lon, lat: x.to.lat, altKm: 0, title: x.to.name, sub: t.merci.buys(t.merci.billion(bn(x.route))) });
+        beats.push({
+          shot: { lon: mid[0], lat: Math.max(-50, Math.min(55, mid[1] - 4)), dist: 2.9 + Math.min(1, span / 80) }, seconds: 4.5, drift: 0.8, hold: 5.6,
+          look: { cableFocus: i }, keep: true, say: t.merci.goods[x.key].say(p), badges,
+        });
+      });
+      beats.push({ shot: { lon: 60, lat: 20, dist: 3.7 }, seconds: 5, drift: 1, clear: true, look: { cableFocus: -1 }, say: t.merci.end });
       return beats;
     },
   },
@@ -643,6 +738,71 @@ export const MONEY: Chapter[] = titled([
         });
       }
       beats.push({ shot: { lon: 20, lat: 12, dist: 3.4 }, seconds: 5, drift: 1, clear: true, say: t.poverta.dots });
+      return beats;
+    },
+  },
+  {
+    id: 'divario',
+    credit: ['wdi', 'naturalEarth'],
+    kind: 'statistics',
+    mood: 'grave', sound: 'city',
+    // Inside each country: how many times the richest tenth's share of income is the poorest
+    // tenth's. Each country keeps its latest survey; the towers are where the two are farthest apart.
+    look: { ...LOOK, dim: 0.72, atlas: 'gap', lift: 1, year: 2025 },
+    duration: 52, legend: legend('gap'),
+    narrate: async (g) => {
+      const list = gaps(await atlas(g));
+      const hi = list[0], lo = list.at(-1)!;
+      return t.divario.narrate({ count: list.length, hi: hi.name, hv: num(hi.value), lo: lo.name, lv: num(lo.value, 1) });
+    },
+    detail: async (g) => {
+      const list = gaps(await atlas(g));
+      const median = list[Math.floor(list.length / 2)];
+      return {
+        facts: [
+          { value: list[0].name, label: t.divario.highest(num(list[0].value), list[0].year) },
+          { value: list.at(-1)!.name, label: t.divario.lowest(num(list.at(-1)!.value, 1), list.at(-1)!.year) },
+          { value: t.divario.times(num(median.value, 1)), label: t.divario.median },
+          { value: num(list.filter((x) => x.value >= 20).length), label: t.divario.over20 },
+        ],
+        text: noted(t.divario.text),
+        source: atlasText('gap').source,
+      };
+    },
+    beats: async (g) => {
+      const list = gaps(await atlas(g));
+      const def = ATLAS.gap;
+      const alt = (v: number) => (BLOCK_BASE + atlasN(def, v)) * BLOCK_LIFT * 6371;
+      const badge = (c: (typeof list)[number]) => ({ lon: c.lon, lat: c.lat, altKm: alt(c.value), title: c.name, sub: t.divario.badge(num(c.value, c.value < 10 ? 1 : 0), c.year) });
+      // A region: its highest towers, apart enough for their names.
+      const pick = (inside: (c: (typeof list)[number]) => boolean, n: number, high = true) => {
+        const kept: typeof list = [];
+        for (const c of high ? list : [...list].reverse()) {
+          if (kept.length < n && inside(c) && kept.every((k) => Math.hypot(k.lon - c.lon, k.lat - c.lat) > 9)) kept.push(c);
+        }
+        return kept;
+      };
+      const beats: Beat[] = [{ shot: { lon: -22, lat: 2, dist: 3.5 }, drift: 0.9, hold: 13 }];
+      const regions: [(c: (typeof list)[number]) => boolean, [number, number, number], 'africa' | 'americas'][] = [
+        [(c) => c.lat < -5 && c.lon > 10 && c.lon < 45, [26, -26, 2.5], 'africa'],
+        [(c) => c.lon < -30 && c.lat < 20, [-66, -12, 2.6], 'americas'],
+      ];
+      for (const [inside, [lon, lat, dist], key] of regions) {
+        const top = pick(inside, 3);
+        if (top.length < 2) continue;
+        beats.push({
+          shot: { lon, lat, dist }, seconds: 4.5, drift: 0.8, hold: 6.5, clear: true,
+          say: t.divario[key]({ a: top[0].name, av: num(top[0].value), b: top[1].name, bv: num(top[1].value) }), badges: top.map(badge),
+        });
+      }
+      const europe = pick((c) => c.lon > -12 && c.lon < 40 && c.lat > 36 && c.lat < 70, 3, false);
+      if (europe.length >= 2) {
+        beats.push({
+          shot: { lon: 16, lat: 44, dist: 2.6 }, seconds: 4.5, drift: 0.8, hold: 6, clear: true,
+          say: t.divario.europe({ a: europe[0].name, av: num(europe[0].value, 1), b: europe[1].name, bv: num(europe[1].value, 1) }), badges: europe.map(badge),
+        });
+      }
+      beats.push({ shot: { lon: 10, lat: 10, dist: 3.6 }, seconds: 5, drift: 1, clear: true, say: t.divario.end });
       return beats;
     },
   },

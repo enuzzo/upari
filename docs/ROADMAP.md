@@ -304,6 +304,19 @@ live site ("every view must move people, or it has no reason to be"):
   Not found with a licence that could be verified: shark tracks, long caribou migrations;
   Dryad and USGS ScienceBase refused automated downloads.
 
+Fourth round, 7 December 2026 (published as 1.5.0):
+
+- The goods, in "The threads of the world": the seventy richest routes of six everyday goods
+  (coffee, cocoa, wheat, crude oil, chips, smartphones) in 2024, from the seller to the buyer,
+  one colour each (CEPII BACI, Etalab 2.0). Switzerland, third seller of coffee, sells 99% of
+  it roasted; chips weigh 25 times less than the world's coffee and are worth 18 times more.
+- The gap, in "The haves and the have-nots": how many times the richest tenth's share of income
+  is the poorest tenth's, as solids (World Bank WDI, CC BY 4.0), with the warning that many
+  countries survey spending rather than income.
+- Not built: remittances (the KNOMAD bilateral matrix has no licence that could be verified,
+  and KNOMAD has closed); public debt (no open series complete enough). abuse.ch left out: its
+  servers would mostly mark where data centres are, not who attacks.
+
 Left open by that round:
 
 - Done the same evening: "Who knocks" is daily. The workflow runs

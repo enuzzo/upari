@@ -1,5 +1,5 @@
 import { num } from './format';
-import type { Dict } from './it';
+import type { Dict, GoodSay } from './it';
 
 // 日本語.
 // ナレーションと解説は常体（だ・である）、画面の操作メッセージは敬体（です・ます）。
@@ -29,8 +29,8 @@ const ja: Dict = {
 
   rail: {
     integrita: '残る自然',
-    forma: '形', centrali: '発電所', rotteaeree: '航空路', rottemare: '航路', rete: 'ネット', sonde: '攻撃', guerra: '見えない戦争',
-    ricchezza: '富', prezzi: '物価', poverta: '貧困', detriti: '破片', migrazioni: '大移動',
+    forma: '形', centrali: '発電所', rotteaeree: '航空路', rottemare: '航路', merci: '品物', rete: 'ネット', sonde: '攻撃', guerra: '見えない戦争',
+    ricchezza: '富', prezzi: '物価', poverta: '貧困', divario: '格差', detriti: '破片', migrazioni: '大移動',
   },
 
   page: {
@@ -142,9 +142,9 @@ const ja: Dict = {
       ondate: '海洋熱波（今日）', fumo: '化石燃料のCO₂：排出される場所（2024年）',
       livello: '海面の高さ', onde: '波（過去24時間）',
       migranti: '外国生まれ', co2: '1人あたりのCO₂', rifugiati: '出身国別の難民',
-      forma: '地球の形とプレート', centrali: '発電所', rotteaeree: '航空路（2014年）', rottemare: '船舶の交通（2015–2021年）',
+      forma: '地球の形とプレート', centrali: '発電所', rotteaeree: '航空路（2014年）', rottemare: '船舶の交通（2015–2021年）', merci: '6つの品物のルート（2024年）',
       rete: 'インターネット利用者', cellulari: '携帯電話の契約数', sonde: 'サイバー攻撃：侵入を試みる者', guerra: '国家間の攻撃（2000–2020年）',
-      ricchezza: '1人あたりGDP', prezzi: 'インフレ', poverta: '極度の貧困', detriti: '宇宙ごみ',
+      ricchezza: '1人あたりGDP', prezzi: 'インフレ', poverta: '極度の貧困', divario: '貧富の格差', detriti: '宇宙ごみ',
     },
   },
 
@@ -531,6 +531,10 @@ const ja: Dict = {
     inflation: {
       title: '1年間の物価上昇率', left: '0%', right: '30%', source: 'IMF、World Bank WDI経由 · FP.CPI.TOTL.ZG',
       format: (v: number) => `1年で${v > 0 ? '+' : ''}${num(v, 1)}%`,
+    },
+    gap: {
+      title: '最も豊かな10%の人々が、最も貧しい10%の何倍を受け取っているか', left: '2倍', right: '64倍', source: 'World Bank, Poverty and Inequality Platform、WDI経由 · SI.DST.10TH.10 / SI.DST.FRST.10',
+      format: (v: number) => `${num(v, v < 10 ? 1 : 0)}倍`,
     },
     poverty: {
       title: '1日3ドル未満で暮らす人の割合', left: '0%', right: '80%', source: 'World Bank, Poverty and Inequality Platform、WDI経由 · SI.POV.DDAY（1日3ドル、2021年の価格）',
@@ -1174,6 +1178,47 @@ const ja: Dict = {
     end: '戦争、干ばつ、座礁した1隻の船。そのどれかでこうした通り道が1つ閉ざされれば、世界の反対側で物価が上がる。',
     text: '船舶の交通密度は、World Bankと国際通貨基金が、船が安全のために発信するAIS信号から再構成したもので、期間は2015年1月から2021年2月まで。貨物船、漁船、タンカー、旅客船、プレジャーボートをまとめ、対数目盛りで示している。海峡と運河の寸法は、それらを管理する当局と海図による。スエズの封鎖はエバーギブン（Ever Given）によるもので、2021年3月23日から29日まで続いた。',
   },
+  merci: {
+    title: '品物', kicker: '売り手から買い手へ',
+    narrate: (p: { total: string; year: number }) => `${p.year}年、世界の国々は、あわせて${p.total}兆ドルの品物を互いに売り買いした。ここでは、そのうち毎日の暮らしにある6つを追う。コーヒー、カカオ、小麦、石油、半導体チップ、スマートフォン。糸の1本1本が2つの国を結ぶルートで、火花は売り手から買い手へと走っていく。`,
+    goods: {
+      coffee: {
+        name: 'コーヒー',
+        say: (p: GoodSay) => `コーヒー：1年で${p.tonnes}百万トン、${oku(p.value)}ドル。最大の売り手：${p.lead}、${p.share}%。${p.roasted ? `3位は${p.third}。コーヒーの木が1本も育たない国だが、生豆を買い、焙煎して売っている。` : `続いて${p.second}、${p.third}。`}`,
+      },
+      cocoa: {
+        name: 'カカオ',
+        say: (p: GoodSay) => `カカオ：豆で${p.tonnes}百万トン、${oku(p.value)}ドル。最大の売り手：${p.lead}、${p.share}%。最も金額の大きいルート：${p.from} → ${p.to}、${oku(p.route)}ドル。`,
+      },
+      wheat: {
+        name: '小麦',
+        say: (p: GoodSay) => `小麦：1年で${p.tonnes}百万トン。最大の売り手：${p.lead}、続いて${p.second}、${p.third}。最も金額の大きいルート：${p.from} → ${p.to}、${oku(p.route)}ドル。`,
+      },
+      oil: {
+        name: '石油',
+        say: (p: GoodSay) => `原油：${p.tonnes}百万トン、${oku(p.value)}ドル。コーヒーの${p.times}倍だ。最大の売り手：${p.lead}。最も金額の大きいルート：${p.from} → ${p.to}、${oku(p.route)}ドル。`,
+      },
+      chips: {
+        name: '半導体チップ',
+        say: (p: GoodSay) => `半導体チップ：重さは、世界で売られたコーヒー全体の${p.lighter}分の1しかない。それなのに、価値は${p.times}倍だ。最大の売り手：${p.lead}、${p.share}%。最も金額の大きいルート：${p.from} → ${p.to}。`,
+      },
+      phones: {
+        name: 'スマートフォン',
+        say: (p: GoodSay) => `スマートフォン：${oku(p.value)}ドル。その${p.share}%が、ただ1つの国から出ていく。${p.lead}だ。最も金額の大きいルート：${p.from} → ${p.to}、${oku(p.route)}ドル。`,
+      },
+    },
+    end: '糸の1本1本が、ひとつの約束だ。売り手には買い手が要る。ルートが1本閉ざされれば、その両方が気づく。',
+    legend: '品物',
+    trillion: (n: string) => `${n}兆ドル`,
+    billion: (n: string) => `${oku(n)}ドル`,
+    sells: (share: string) => `世界の販売額の${share}%`,
+    buys: (value: string) => `最も金額の大きいルート：${value}`,
+    all: (year: number) => `${year}年に国と国のあいだで取引された品物`,
+    oilFact: '国から国へ売られた原油',
+    perKg: (name: string) => `${name}1キロの平均価格`,
+    text: 'BACIはCEPIIのデータベースで、各国が売ったと申告したものと、各国が買ったと申告したもの（UN Comtradeのデータ）を突き合わせ、国の組み合わせと品目ごとに、ただ1つの値を導き出す。金額は、売り手の国境でのドル建てだ。品物ごとに、金額の大きいルートを70本描いている。糸の明るさは金額にしたがう。品物は関税分類によるもので、コーヒー0901、カカオ豆1801、小麦1001、原油2709、集積回路8542、スマートフォン851713。香港は、そこを経由してふたたび出ていく品物が多いため、独立した国として扱っている。台湾は、データでは「その他のアジア」と呼ばれている。',
+    source: (year: number) => `CEPII、BACI（バージョン202601、HS 2022） · ${year} · Licence Ouverte Etalab 2.0`,
+  },
   rete: {
     title: 'ネット', kicker: '海の底の糸',
     narrate: (p: { count: string; km: string; before: string }) => `大陸のあいだを行き来するもののほとんど、電話も、メッセージも、このページも、庭の水まきホースほどの太さのケーブルの中を通っている。ケーブルは海の底に敷かれている。世界が年ごとにつながっていくのを見てほしい。いま使われているのは${p.count}本、全長${p.km}キロメートル。1990年にすでに海底にあったのは、そのうち${p.before}本だけだ。`,
@@ -1264,6 +1309,21 @@ const ja: Dict = {
     world: (year: number) => `の人が1日3ドル未満で暮らす（${year}年）`,
     highest: (v: string, year: number) => `最も高い値：${v}、${year}年の調査`,
     text: '極度の貧困の国際的な基準は、1人1日3ドル（2021年の価格、購買力平価）だ。最も貧しい国で、最低限の食べ物、衣服、住まいに必要な額にあたる。World Bankは世帯調査でこれを測るが、多くの国では数年に1度しか行われない。各国は直近の調査を示し、カーソルがその年を教える。調査のない国は暗いままで、戦争中の国がいくつも含まれる。世界の値は、こうした空白を埋めたWorld Bankの推計だ。',
+  },
+  divario: {
+    title: '格差', kicker: 'それぞれの国の内側で',
+    narrate: (p: { count: number; hi: string; hv: string; lo: string; lv: string }) => `どの国にも、多く持つ人と少なく持つ人がいる。ここでは高さが、その差を表す。最も豊かな10%の人々が、最も貧しい10%の何倍を受け取っているか。${p.lo}の${p.lv}倍から、${p.hi}の${p.hv}倍まで。2014年以降の調査がある${p.count}か国だ。`,
+    africa: (p: { a: string; av: string; b: string; bv: string }) => `最も高い塔は、ここアフリカ南部にある。${p.a}では、最も豊かな10%が、最も貧しい10%の${p.av}倍を受け取っている。${p.b}では${p.bv}倍だ。`,
+    americas: (p: { a: string; av: string; b: string; bv: string }) => `そして、ここラテンアメリカ。${p.a}：${p.av}倍。${p.b}：${p.bv}倍。`,
+    europe: (p: { a: string; av: string; b: string; bv: string }) => `ヨーロッパでは、立体は低いままだ。${p.a}：${p.av}倍。${p.b}：${p.bv}倍。そこに貧しい人がいないということではない。隔たりが短いということだ。`,
+    end: '同じ富が、少数の手に集まることもあれば、多くの手に分かれることもある。高さが示すのは、その国がどれだけ豊かかではない。その内側で、最後の人が最初の人からどれだけ離れているかだ。',
+    badge: (v: string, year: number) => `${v}倍 · ${year}年`,
+    times: (v: string) => `${v}倍`,
+    highest: (v: string, year: number) => `最も大きい格差：${v}倍、${year}年の調査`,
+    lowest: (v: string, year: number) => `最も小さい格差：${v}倍、${year}年の調査`,
+    median: '列のちょうど真ん中にある国の格差',
+    over20: '最も豊かな10%が、最も貧しい10%の20倍以上を受け取っている国',
+    text: 'World Bankは各国で、世帯調査をもとに、全員の所得のうちどれだけが最も豊かな10%の人々に、どれだけが最も貧しい10%に渡っているかを測っている。ここで示すのはその比で、30倍とは、最も豊かな10%が最も貧しい10%の30倍を受け取っているということだ。各国は直近の調査を示し、数値に含めるのは2014年以降の調査だけだ。注意がひとつある。多くの国、とくにアフリカとアジアの国々は、世帯がいくら稼ぐかではなく、いくら使うかを測っている。支出は所得ほどばらつかないので、こうした国の格差は低めに出る。たとえばインドは支出を測っている。家や貯蓄といった保有する資産は、所得よりもさらに集中しているが、ここには含まれていない。',
   },
   detriti: {
     title: '破片', kicker: '砕けた4つの衛星',

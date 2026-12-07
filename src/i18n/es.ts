@@ -1,5 +1,5 @@
 import { num } from './format';
-import type { Dict } from './it';
+import type { Dict, GoodSay } from './it';
 
 // Español.
 
@@ -50,8 +50,8 @@ const es: Dict = {
     rotte_asilo: 'Rutas del asilo', sole: 'Sol', aurora: 'Aurora', satelliti: 'Satélites',
     bolidi: 'Estrellas fugaces',
     accendersi: 'Se enciende',
-    forma: 'Forma', centrali: 'Centrales', rotteaeree: 'Rutas aéreas', rottemare: 'Rutas del mar', rete: 'En línea', sonde: 'Ataques', guerra: 'Guerra invisible',
-    ricchezza: 'Riqueza', prezzi: 'Precios', poverta: 'Pobreza', detriti: 'Restos',
+    forma: 'Forma', centrali: 'Centrales', rotteaeree: 'Rutas aéreas', rottemare: 'Rutas del mar', merci: 'Mercancías', rete: 'En línea', sonde: 'Ataques', guerra: 'Guerra invisible',
+    ricchezza: 'Riqueza', prezzi: 'Precios', poverta: 'Pobreza', divario: 'Brecha', detriti: 'Restos',
   },
 
   page: {
@@ -163,9 +163,9 @@ const es: Dict = {
       ondate: 'Olas de calor marinas, hoy', fumo: 'CO₂ fósil, dónde se emite (2024)',
       livello: 'Nivel del mar', onde: 'Olas, últimas 24 horas',
       migranti: 'Nacidos en el extranjero', co2: 'CO₂ por persona', rifugiati: 'Refugiados por país de origen',
-      forma: 'La forma de la Tierra y sus placas', centrali: 'Centrales eléctricas', rotteaeree: 'Rutas aéreas, 2014', rottemare: 'Tráfico marítimo, 2015–2021',
+      forma: 'La forma de la Tierra y sus placas', centrali: 'Centrales eléctricas', rotteaeree: 'Rutas aéreas, 2014', rottemare: 'Tráfico marítimo, 2015–2021', merci: 'Las rutas de seis mercancías, 2024',
       rete: 'Personas que usan Internet', cellulari: 'Suscripciones de telefonía móvil', sonde: 'Ciberataques: quién intenta entrar', guerra: 'Ataques entre Estados, 2000–2020',
-      ricchezza: 'PIB por persona', prezzi: 'Inflación', poverta: 'Pobreza extrema', detriti: 'Basura espacial',
+      ricchezza: 'PIB por persona', prezzi: 'Inflación', poverta: 'Pobreza extrema', divario: 'La brecha entre ricos y pobres', detriti: 'Basura espacial',
     },
   },
 
@@ -532,6 +532,10 @@ const es: Dict = {
     inflation: {
       title: 'aumento de los precios en un año', left: '0%', right: '30%', source: 'FMI, a través de World Bank WDI · FP.CPI.TOTL.ZG',
       format: (v: number) => `${v > 0 ? '+' : ''}${num(v, 1)}% en un año`,
+    },
+    gap: {
+      title: 'cuántas veces recibe el décimo más rico lo que recibe el décimo más pobre', left: '2 veces', right: '64 veces', source: 'World Bank, Poverty and Inequality Platform, a través de WDI · SI.DST.10TH.10 / SI.DST.FRST.10',
+      format: (v: number) => `${num(v, v < 10 ? 1 : 0)} veces`,
     },
     poverty: {
       title: 'personas que viven con menos de 3 dólares al día', left: '0%', right: '80%', source: 'World Bank, Poverty and Inequality Platform, a través de WDI · SI.POV.DDAY (3 dólares al día, precios de 2021)',
@@ -1175,6 +1179,47 @@ const es: Dict = {
     end: 'Basta con cerrar uno de estos pasos, por una guerra, una sequía o un barco encallado, para que los precios suban al otro lado del mundo.',
     text: 'Densidad del tráfico marítimo reconstruida por el Banco Mundial y el Fondo Monetario Internacional a partir de las señales AIS que los barcos transmiten por seguridad, de enero de 2015 a febrero de 2021: cargueros, pesqueros, petroleros, tráfico de pasajeros y embarcaciones de recreo juntos, en escala logarítmica. Las medidas de los estrechos y los canales son las de las autoridades que los gestionan y las de las cartas náuticas; el bloqueo de Suez es el del Ever Given, del 23 al 29 de marzo de 2021.',
   },
+  merci: {
+    title: 'Las mercancías', kicker: 'De quien vende a quien compra',
+    narrate: (p: { total: string; year: number }) => `En ${p.year}, los países del mundo intercambiaron mercancías por valor de ${p.total} billones de dólares. Aquí sigues seis de ellas, de las de todos los días: el café, el cacao, el trigo, el petróleo, los chips y los smartphones. Cada hilo es una ruta entre dos países, y las chispas corren de quien vende a quien compra.`,
+    goods: {
+      coffee: {
+        name: 'café',
+        say: (p: GoodSay) => `El café: ${p.tonnes} millones de toneladas en un año, ${p.value} mil millones de dólares. Mayor vendedor: ${p.lead}, con el ${p.share} por ciento. ${p.roasted ? `En tercer lugar está ${p.third}, donde no crece ni una sola planta de café: compra los granos verdes y los vende tostados.` : `Después, ${p.second} y ${p.third}.`}`,
+      },
+      cocoa: {
+        name: 'cacao',
+        say: (p: GoodSay) => `El cacao: ${p.tonnes} millones de toneladas de granos, ${p.value} mil millones de dólares. Mayor vendedor: ${p.lead}, con el ${p.share} por ciento. La ruta más valiosa: ${p.from} → ${p.to}, ${p.route} mil millones.`,
+      },
+      wheat: {
+        name: 'trigo',
+        say: (p: GoodSay) => `El trigo: ${p.tonnes} millones de toneladas en un año. Mayor vendedor: ${p.lead}, y después ${p.second} y ${p.third}. La ruta más valiosa: ${p.from} → ${p.to}, ${p.route} mil millones de dólares.`,
+      },
+      oil: {
+        name: 'petróleo',
+        say: (p: GoodSay) => `El petróleo crudo: ${p.tonnes} millones de toneladas, ${p.value} mil millones de dólares, ${p.times} veces lo que vale el café. Mayor vendedor: ${p.lead}. La ruta más valiosa: ${p.from} → ${p.to}, ${p.route} mil millones.`,
+      },
+      chips: {
+        name: 'chips',
+        say: (p: GoodSay) => `Los chips: pesan ${p.lighter} veces menos que todo el café que se vende en el mundo, y valen ${p.times} veces más. Mayor vendedor: ${p.lead}, con el ${p.share} por ciento. La ruta más valiosa: ${p.from} → ${p.to}.`,
+      },
+      phones: {
+        name: 'smartphones',
+        say: (p: GoodSay) => `Los smartphones: ${p.value} mil millones de dólares. El ${p.share} por ciento sale de un solo país: ${p.lead}. La ruta más valiosa: ${p.from} → ${p.to}, ${p.route} mil millones.`,
+      },
+    },
+    end: 'Cada hilo es un pacto: quien vende necesita a quien compra. Cuando una ruta se cierra, los dos lo notan.',
+    legend: 'mercancía',
+    trillion: (n: string) => `${n} billones de US$`,
+    billion: (n: string) => `${n} mil mill. US$`,
+    sells: (share: string) => `${share}% de las ventas mundiales`,
+    buys: (value: string) => `ruta más valiosa: ${value}`,
+    all: (year: number) => `en mercancías intercambiadas entre países en ${year}`,
+    oilFact: 'en petróleo crudo vendido de un país a otro',
+    perKg: (name: string) => `el precio medio de un kilo de ${name}`,
+    text: 'BACI, la base de datos del CEPII, reúne lo que cada país declara haber vendido y lo que cada país declara haber comprado (datos de ONU Comtrade), y obtiene un único valor para cada par de países y cada producto, en dólares en la frontera de quien vende. Para cada mercancía se dibujan las setenta rutas más valiosas; el brillo de los hilos sigue al valor. Las mercancías son las de la clasificación aduanera: café 0901, cacao en grano 1801, trigo 1001, petróleo crudo 2709, circuitos integrados 8542, smartphones 851713. Hong Kong aparece como un país aparte, porque por allí pasa mucha mercancía que luego vuelve a salir; en los datos, Taiwán se llama «Otros países de Asia».',
+    source: (year: number) => `CEPII, BACI (versión 202601, HS 2022) · ${year} · Licencia Abierta Etalab 2.0`,
+  },
   rete: {
     title: 'En línea', kicker: 'Los hilos bajo el mar',
     narrate: (p: { count: string; km: string; before: string }) => `Casi todo lo que viaja entre continentes, una llamada, un mensaje, esta página, pasa por cables del grosor de una manguera de jardín, tendidos en el fondo del mar. Mira cómo el mundo se va cableando, año tras año: hoy hay ${p.count} en servicio, ${p.km} kilómetros en total. Solo ${p.before} de ellos estaban ya en el fondo en 1990.`,
@@ -1267,6 +1312,21 @@ const es: Dict = {
     world: (year: number) => `de la humanidad con menos de 3 dólares al día (${year})`,
     highest: (v: string, year: number) => `el valor más alto: ${v}, encuesta de ${year}`,
     text: 'La línea internacional de pobreza extrema es de 3 dólares al día por persona, a precios de 2021 y a paridad de poder adquisitivo: lo que hace falta, en los países más pobres, para lo mínimo en alimentos, ropa y vivienda. El Banco Mundial la mide con encuestas de hogares, que muchos países hacen solo cada varios años: cada país muestra su encuesta más reciente, y el cursor indica su año. Donde no hay encuestas el país queda oscuro; entre ellos hay varios países en guerra. La cifra del mundo es una estimación del Banco Mundial que rellena esos vacíos.',
+  },
+  divario: {
+    title: 'La brecha', kicker: 'Dentro de cada país',
+    narrate: (p: { count: number; hi: string; hv: string; lo: string; lv: string }) => `En cada país hay quien tiene más y quien tiene menos. Aquí la altura dice cuánto: cuántas veces recibe el décimo más rico de la población lo que recibe el décimo más pobre. De ${p.lv} veces en ${p.lo} a ${p.hv} veces en ${p.hi}, en ${p.count} países con una encuesta de 2014 en adelante.`,
+    africa: (p: { a: string; av: string; b: string; bv: string }) => `Las torres más altas están aquí, en el África austral. En ${p.a}, el décimo más rico recibe ${p.av} veces lo que recibe el décimo más pobre; en ${p.b}, ${p.bv} veces.`,
+    americas: (p: { a: string; av: string; b: string; bv: string }) => `Y aquí, en América Latina. ${p.a}: ${p.av} veces. ${p.b}: ${p.bv} veces.`,
+    europe: (p: { a: string; av: string; b: string; bv: string }) => `En Europa, los sólidos se quedan bajos. ${p.a}: ${p.av} veces. ${p.b}: ${p.bv} veces. No quiere decir que allí nadie sea pobre: quiere decir que la distancia es más corta.`,
+    end: 'La misma riqueza puede estar en pocas manos o en muchas. La altura no dice lo rico que es un país: dice lo lejos que están, dentro de él, los últimos de los primeros.',
+    badge: (v: string, year: number) => `${v} veces · ${year}`,
+    times: (v: string) => `${v} veces`,
+    highest: (v: string, year: number) => `la brecha más grande: ${v} veces, encuesta de ${year}`,
+    lowest: (v: string, year: number) => `la brecha más pequeña: ${v} veces, encuesta de ${year}`,
+    median: 'la brecha del país que queda a mitad de la fila',
+    over20: 'países donde el décimo más rico recibe al menos 20 veces lo que el más pobre',
+    text: 'Para cada país, el Banco Mundial mide, con encuestas a los hogares, qué parte de los ingresos de todos va al décimo más rico de la población y qué parte al décimo más pobre. Aquí se muestra la relación entre ambas: 30 veces quiere decir que el décimo más rico recibe treinta veces lo que recibe el décimo más pobre. Cada país muestra su encuesta más reciente, y solo las de 2014 en adelante entran en las cifras. Una advertencia: muchos países, sobre todo en África y en Asia, miden lo que los hogares gastan y no lo que ganan; el gasto varía menos que los ingresos, y su brecha sale más baja. La India, por ejemplo, mide el gasto. La riqueza que se posee, casas y ahorros, está aún más concentrada que los ingresos, pero aquí no aparece.',
   },
   detriti: {
     title: 'Los restos', kicker: 'Cuatro satélites hechos pedazos',

@@ -20,7 +20,9 @@
 //   cyberwar — the Dyadic Cyber Incident Dataset v2.0 (Valeriano, Maness et al., Harvard Dataverse,
 //              CC0): cyber incidents between rival states, 2000–2020, who started each and who was hit
 //              → public/statistics/cyberwar.json
-// Run by hand: node scripts/prepare-machine.mjs [plants] [airways] [plates] [passengers] [cables] [cyberwar] [scans]
+//   trade    — BACI (CEPII, Etalab 2.0): the seventy richest routes of six goods (coffee, cocoa, wheat,
+//              crude oil, chips, smartphones) between countries in 2024 → public/statistics/trade.json
+// Run by hand: node scripts/prepare-machine.mjs [plants] [airways] [plates] [passengers] [cables] [cyberwar] [trade] [scans]
 // The daily workflow runs `scans` only; the others are refreshed by hand now and then.
 // Needs `unzip` (plants). Downloads are kept in $UPARI_TMP (default: the system temp folder);
 // the monthly DB-IP file in $DBIP_DIR when set, so the workflow can keep it between runs.
@@ -290,6 +292,84 @@ const JOBS = {
       licence: 'CC0 1.0', retrieved: new Date().toISOString().slice(0, 10),
       // objective: 1 disruption, 2 short-term espionage, 3 long-term espionage, 4 degradation; severity 1–10.
       states, incidents,
+    });
+  },
+
+  async trade() {
+    // BACI (CEPII, Etalab 2.0): every flow of goods between two countries in a year, by product.
+    // Six everyday goods, each with its largest routes, and the world's total of all goods.
+    const zip = await download('https://www.cepii.fr/DATA_DOWNLOAD/baci/data/BACI_HS22_V202601.zip', 'BACI_HS22_V202601.zip', 400);
+    const YEAR = 2024;
+    const file = `BACI_HS22_Y${YEAR}_V202601.csv`;
+    if (!existsSync(join(TMP, file))) execFileSync('unzip', ['-o', '-q', zip, file, 'country_codes_V202601.csv', '-d', TMP]);
+    // key, HS prefixes. Order is the order of the colours in lines.ts (GOOD_COLORS).
+    const GOODS = [
+      ['coffee', ['0901']], ['cocoa', ['1801']], ['wheat', ['1001']],
+      ['oil', ['2709']], ['chips', ['8542']], ['phones', ['851713']],
+    ];
+    const iso = new Map();
+    for (const line of readFileSync(join(TMP, 'country_codes_V202601.csv'), 'utf8').split('\n').slice(1)) {
+      const f = csv(line);
+      if (f.length >= 4) iso.set(f[0], f[3]);
+    }
+    // BACI files Taiwan as "Other Asia, n.e.s." (S19).
+    const ALIAS = { S19: 'TWN' };
+    // Label points for the places our map has no shape for.
+    const FIXED = { TWN: [120.96, 23.7], HKG: [114.17, 22.32], SGP: [103.82, 1.35], MAC: [113.55, 22.19], BHR: [50.56, 26.07], MLT: [14.44, 35.9] };
+    const map = JSON.parse(readFileSync(`${PUBLIC}statistics/countries.geojson`, 'utf8'));
+    const where = new Map(map.features.map((f) => [f.properties.id, [r2(f.properties.longitude), r2(f.properties.latitude)]]));
+    const pairs = GOODS.map(() => new Map());
+    let total = 0;
+    const rl = createInterface({ input: createReadStream(join(TMP, file)), crlfDelay: Infinity });
+    let first = true;
+    for await (const line of rl) {
+      if (first) { first = false; continue; }
+      const [, i, j, k, v, q] = line.split(',');
+      const value = Number(v);
+      if (!(value > 0)) continue;
+      total += value;
+      const g = GOODS.findIndex(([, hs]) => hs.some((p) => k.startsWith(p)));
+      if (g < 0) continue;
+      const key = `${i}-${j}`;
+      const cur = pairs[g].get(key) ?? [0, 0];
+      cur[0] += value; cur[1] += Number(q) || 0;
+      pairs[g].set(key, cur);
+    }
+    const places = [], index = new Map();
+    const place = (code) => {
+      const c = ALIAS[iso.get(code)] ?? iso.get(code);
+      if (!c) return -1;
+      if (index.has(c)) return index.get(c);
+      const at = FIXED[c] ?? where.get(c);
+      if (!at) return -1;
+      index.set(c, places.length);
+      places.push([c, at[0], at[1]]);
+      return places.length - 1;
+    };
+    const goods = GOODS.map(([key, hs], g) => {
+      const all = [...pairs[g]].sort((a, b) => b[1][0] - a[1][0]);
+      const value = all.reduce((s, x) => s + x[1][0], 0), tonnes = all.reduce((s, x) => s + x[1][1], 0);
+      // By exporter: the largest one's share of the whole.
+      const byFrom = new Map();
+      for (const [p, [v]] of all) { const f = p.split('-')[0]; byFrom.set(f, (byFrom.get(f) ?? 0) + v); }
+      const lead = [...byFrom].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([f, v]) => [ALIAS[iso.get(f)] ?? iso.get(f), Math.round(v)]);
+      const flows = [];
+      for (const [p, [v, q]] of all) {
+        if (flows.length >= 70) break;
+        const [i, j] = p.split('-');
+        const a = place(i), b = place(j);
+        if (a < 0 || b < 0 || a === b) continue;
+        flows.push([a, b, Math.round(v), Math.round(q)]);
+      }
+      console.log(`${key}: ${all.length} routes, ${(value / 1e6).toFixed(1)} bn USD, ${(tonnes / 1e6).toFixed(1)} Mt, ${flows.length} kept`);
+      return { key, hs, value: Math.round(value), tonnes: Math.round(tonnes), routes: all.length, lead, flows };
+    });
+    console.log(`all goods: ${(total / 1e9).toFixed(2)} trillion USD`);
+    write('statistics/trade.json', {
+      source: 'BACI, CEPII (Gaulier and Zignago 2010), version 202601, HS 2022', licence: 'Etalab Open Licence 2.0',
+      year: YEAR, retrieved: new Date().toISOString().slice(0, 10),
+      // Values in thousands of US dollars, quantities in tonnes.
+      total: Math.round(total), places, goods,
     });
   },
 

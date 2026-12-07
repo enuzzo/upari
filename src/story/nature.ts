@@ -24,12 +24,12 @@ async function journeys(g: Globe) {
 }
 
 /** Degrees of arc between two places, and the point halfway along it. */
-function gc(a: [number, number], b: [number, number]) {
+export function gc(a: [number, number], b: [number, number]) {
   const r = Math.PI / 180;
   const h = Math.sin((b[1] - a[1]) * r / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin((b[0] - a[0]) * r / 2) ** 2;
   return 2 * Math.asin(Math.min(1, Math.sqrt(h))) / r;
 }
-function midpoint(a: [number, number], b: [number, number]): [number, number] {
+export function midpoint(a: [number, number], b: [number, number]): [number, number] {
   const r = Math.PI / 180;
   const v = (p: [number, number]) => [Math.cos(p[1] * r) * Math.cos(p[0] * r), Math.cos(p[1] * r) * Math.sin(p[0] * r), Math.sin(p[1] * r)];
   const [x1, y1, z1] = v(a), [x2, y2, z2] = v(b);

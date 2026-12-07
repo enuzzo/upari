@@ -14,7 +14,7 @@ import { countryName } from '../i18n/regions';
 // a year without a value stays empty.
 
 export type AtlasId = 'population' | 'birth' | 'death' | 'balance' | 'life' | 'under5' | 'electricity' | 'unemployment'
-  | 'migrants' | 'co2' | 'refugees' | 'internet' | 'mobile' | 'gdp' | 'inflation' | 'poverty' | 'prices';
+  | 'migrants' | 'co2' | 'refugees' | 'internet' | 'mobile' | 'gdp' | 'inflation' | 'poverty' | 'prices' | 'gap';
 
 export interface AtlasDef {
   /** Fixed scale for every year and country, so a colour always means the same value. */
@@ -25,7 +25,7 @@ export interface AtlasDef {
   palette: Stop[];
   /** Drawn as coloured countries (population is drawn as dust instead). */
   fill: boolean;
-  file: 'world' | 'health' | 'electricity' | 'migrants' | 'co2' | 'refugees' | 'internet' | 'mobile' | 'gdp' | 'inflation' | 'poverty';
+  file: 'world' | 'health' | 'electricity' | 'migrants' | 'co2' | 'refugees' | 'internet' | 'mobile' | 'gdp' | 'inflation' | 'poverty' | 'gap';
   /** Measured only now and then (every five years): a year shows the latest measurement before it. */
   hold?: boolean;
   /** A logarithmic scale between min and max (each step multiplies). */
@@ -112,6 +112,12 @@ export const ATLAS: Record<AtlasId, AtlasDef> = {
     min: 100, max: 6400, curve: 1, log: true, notches: 6, mark: true, fill: true, file: 'inflation', hold: true,
     palette: [[0, '#2c2f40'], [0.12, '#4a4a66'], [0.35, '#c8a050'], [0.65, '#f06a3a'], [1, '#ff3a5a']],
   },
+  // How many times the richest tenth's share of income exceeds the poorest tenth's, from the
+  // same survey: five doublings, from 2 to 64 times; each country keeps its latest survey.
+  gap: {
+    min: 2, max: 64, curve: 1, log: true, notches: 5, fill: true, file: 'gap', hold: true,
+    palette: [[0, '#1a1c2a'], [0.3, '#3a3a6a'], [0.55, '#9a5ab0'], [0.8, '#f07a8a'], [1, '#ffe2c0']],
+  },
   poverty: {
     min: 0, max: 80, curve: 0.6, fill: true, file: 'poverty', hold: true,
     palette: [[0, '#10141c'], [0.2, '#3a2f4a'], [0.5, '#a04a5a'], [0.8, '#f08a4a'], [1, '#ffe0a0']],
@@ -189,7 +195,7 @@ export class Atlas {
     this.series.set('under5', health.values);
     this.series.set('electricity', electricity.values);
     // The newer indicators are optional: the atlas still works without them.
-    await Promise.all((['migrants', 'co2', 'refugees', 'internet', 'mobile', 'gdp', 'inflation', 'poverty'] as const).map((id) =>
+    await Promise.all((['migrants', 'co2', 'refugees', 'internet', 'mobile', 'gdp', 'inflation', 'poverty', 'gap'] as const).map((id) =>
       get(`${id}.json`).then((d) => { this.series.set(id, d.values); if (d.world) this.worldSeries.set(id, d.world); }).catch(() => {})));
     this.compoundPrices();
     this.relations = asylum.relations;

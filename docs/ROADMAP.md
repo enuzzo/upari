@@ -142,6 +142,18 @@ Done on 27 October 2026, evening: "The sky, right now" revised after the user's 
 - **One light day**: Voyager 1 marked among the stars in its real direction; the sunlight
   now sets behind the Earth as a disc (before, clipped by depth, it looked square).
 
+Done on 14 December 2026, published as 1.6.0 (fifth round, "People in scenes"):
+
+- **People**: the seven chapters that were only countries coloured by a number (fewer births,
+  longer lives, children, the balance, electric light, the footprint, far from home) are now
+  scenes: countries rise as solids with heights linear in the value, the camera visits the
+  places the data names, each stop has its sentence and its labels.
+- **The balance** is a live pulse: a warm flash for each birth and a cold light for each death,
+  drawn at random at the true 2024 pace where each country's people live, with a running count.
+- **Electric light** shows people as dots, lit with power and dim without, 2000 to 2024.
+- **Tests**: 17 unit tests (pulse, astronomy, atlas) run before every build in the workflow.
+- New texts in zh, ja, ko, ar, hi, ru await native review.
+
 ## Plan from the report, with its status
 
 Licences: by the user's decision (27 October) Upari is a free project; non-commercial and

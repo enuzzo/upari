@@ -86,7 +86,8 @@ export interface Chapter {
   credit: readonly HolderId[];
   mood?: Mood;
   sound?: Ambience;
-  clock?: 'data' | 'year' | 'replay' | 'lapse';
+  /** `pulse`: the births and deaths counted while the chapter plays. */
+  clock?: 'data' | 'year' | 'replay' | 'lapse' | 'pulse';
   /** The years a replay of spots runs through, for the clock. */
   replay?: [number, number];
   /** A chart beside the planet. */

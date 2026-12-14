@@ -566,9 +566,18 @@ export class Director {
     const run = c?.clock === 'year' ? this.globe.yearRunning : null;
     const replay = c?.clock === 'replay' && c.replay ? this.globe.spotProgress() : null;
     const lapse = c?.clock === 'lapse' ? this.globe.timeOffset : null;
+    const pulse = c?.clock === 'pulse' ? this.globe.pulseCount : null;
+    dc.classList.toggle('plain', !!pulse);
     // Over the planet, wherever the framing puts it.
     dc.style.setProperty('--globe-x', this.globe.rig.portrait ? '50%' : `${((0.5 + this.globe.rig.frameShift) * 100).toFixed(2)}%`);
-    if (run) {
+    if (pulse) {
+      // The people added to the world since the chapter began: born, died, and the difference.
+      const more = pulse.born - pulse.died;
+      $('data-time').textContent = `${more < 0 ? '−' : '+'}${num(Math.abs(more))}`;
+      $('data-from').textContent = t.saldo.born(num(pulse.born));
+      $('data-to').textContent = t.saldo.died(num(pulse.died));
+      dc.classList.add('on');
+    } else if (run) {
       $('data-time').textContent = String(Math.round(this.globe.year));
       $('data-from').textContent = String(run.from);
       $('data-to').textContent = String(run.to);

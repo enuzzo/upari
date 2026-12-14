@@ -24,8 +24,9 @@ import { createTrajectories, type Launch } from './trajectories';
 import { createMeteors, type Fireball } from './meteors';
 import { createFlyby } from './flyby';
 import { createEarthRing } from './ring';
-import { ATLAS, Atlas, atlasN, atlasText, type AtlasId } from './atlas';
+import { ATLAS, Atlas, atlasRise, atlasText, type AtlasId } from './atlas';
 import { BLOCK_LIFT, Blocks } from './blocks';
+import { Pulse } from './pulse';
 import { t } from '../i18n';
 import { num } from '../i18n/format';
 import { fresh } from './fresh';
@@ -58,6 +59,10 @@ export interface Look {
   dust: number;
   /** Light only this share of each country's people (the others stay faint). */
   dustShare: AtlasId | null;
+  /** With `dustShare`: how bright the others stay (0.16: a trace; 0.5: plainly there, unlit). */
+  dustRest: number;
+  /** Births and deaths as lights, at the pace they really happen, 0..1. */
+  pulse: number;
   /** Asylum applications as streams, 0..1. */
   migration: number;
   /** The largest routes of asylum from every origin, coloured by region, 0..1. */
@@ -123,7 +128,7 @@ export interface Look {
 export const DEFAULT_LOOK: Look = {
   sun: 'real', clouds: 1, cloudFlow: 1, night: 1, dim: 0, desat: 0, data: null, flow: null,
   fires: 0, iss: 0, stars: 1, atmo: 1, exposure: 1, relief: 1, bloom: 1, pin: null,
-  atlas: null, dust: 0, dustShare: null, migration: 0, migrationAll: 0, year: null, years: null, yearSeconds: 18, quakes: 0, quakeReplay: 0,
+  atlas: null, dust: 0, dustShare: null, dustRest: 0.16, pulse: 0, migration: 0, migrationAll: 0, year: null, years: null, yearSeconds: 18, quakes: 0, quakeReplay: 0,
   spots: null, spotReplay: 0, spotBand: null, lapse: 0, satellites: 0, solar: 0, reach: 26, rockets: 0, rocketYear: 0, meteorLoop: -1, flyby: 0,
   style: 'real', exag: 0, lift: 0, plates: 0, airways: 0, airReplay: 0, cables: 0, cableFocus: -1, strikes: 0, journeys: 0, journeyReplay: 0, trade: 0, debris: 0,
 };
@@ -167,7 +172,7 @@ export class Globe {
   private clock = new Clock();
   private time = 0;
   private look: Look = { ...DEFAULT_LOOK };
-  cur = { clouds: 1, cloudFlow: 1, night: 1, dim: 0, desat: 0, fires: 0, iss: 0, stars: 1, atmo: 1, exposure: 1, relief: 1, bloom: 1, dataMix: 0, trail: 0, studio: 0, pin: 0, atlas: 0, dust: 0, migration: 0, migrationAll: 0, quakes: 0, spots: 0, satellites: 0, solar: 0, rockets: 0, rocketYear: 0, flyby: 0, hypso: 0, blueprint: 0, exag: 0, lift: 0, plates: 0, airways: 0, cables: 0, strikes: 0, journeys: 0, trade: 0, debris: 0 };
+  cur = { clouds: 1, cloudFlow: 1, night: 1, dim: 0, desat: 0, fires: 0, iss: 0, stars: 1, atmo: 1, exposure: 1, relief: 1, bloom: 1, dataMix: 0, trail: 0, studio: 0, pin: 0, atlas: 0, dust: 0, pulse: 0, migration: 0, migrationAll: 0, quakes: 0, spots: 0, satellites: 0, solar: 0, rockets: 0, rocketYear: 0, flyby: 0, hypso: 0, blueprint: 0, exag: 0, lift: 0, plates: 0, airways: 0, cables: 0, strikes: 0, journeys: 0, trade: 0, debris: 0 };
   private plateLines: Plates | null = null;
   private platesLoading: Promise<void> | null = null;
   private air: Airways | null = null;
@@ -207,6 +212,7 @@ export class Globe {
   private quakesLoading: Promise<void> | null = null;
   private quakeT0 = 0;
   readonly atlas = new Atlas();
+  private pulse: Pulse | null = null;
   private atlasShown: AtlasId | null = null;
   private atlasAdded = false;
   /** The year on screen, fractional while it runs. */
@@ -371,7 +377,7 @@ export class Globe {
     if (look.data) jobs.push(this.layers.get(look.data));
     if (look.flow) jobs.push(this.loadFlow(look.flow));
     if (look.fires) jobs.push(this.loadFires());
-    if (look.atlas || look.dust || look.migration || look.migrationAll) jobs.push(this.loadAtlas());
+    if (look.atlas || look.dust || look.pulse || look.migration || look.migrationAll) jobs.push(this.loadAtlas());
     if (look.quakes) jobs.push(this.loadQuakes());
     if (look.spots) jobs.push(this.loadSpot(look.spots));
     if (look.satellites) jobs.push(this.loadSats());
@@ -586,12 +592,19 @@ export class Globe {
     if (!(within && was.quakes > 0 && L.quakes > 0)) this.quakeT0 = this.time;
     if (!(within && was.spots === L.spots)) this.spotT0 = this.time;
     if (!(within && was.airways > 0 && L.airways > 0)) this.airT0 = this.time;
+    if (L.pulse > 0 && !(within && was.pulse > 0)) this.pulse?.reset();
     if (!(within && was.journeys > 0 && L.journeys > 0)) this.journeyT0 = this.time;
     void this.prepare(this.look).catch(() => {});
     if (this.look.pin) lonLatToVec(this.look.pin.lon, this.look.pin.lat, 1, this.pinVec);
   }
 
   get currentLook() { return this.look; }
+
+  /** The births and deaths counted since the pulse began, and their pace (null before it starts). */
+  get pulseCount() {
+    const p = this.pulse;
+    return p && this.look.pulse > 0 ? { born: p.born, died: p.died, birthsPerSecond: p.birthsPerSecond, deathsPerSecond: p.deathsPerSecond } : null;
+  }
 
   /** Compile every shader and upload the first textures behind the black, before anything moves. */
   async warm() {
@@ -728,7 +741,7 @@ export class Globe {
     // (dots, fires, the station) and from far enough: close up the sharp imagery is flat.
     c.hypso = approach(c.hypso, L.style === 'relief' ? 1 : 0, dt, 1.5);
     c.blueprint = approach(c.blueprint, L.style === 'blueprint' ? 1 : 0, dt, 1.5);
-    const flatOnly = !!(L.spots || L.quakes || L.fires || L.dust || L.migration || L.migrationAll || L.iss || L.airways || L.cables || L.strikes || L.journeys || L.trade || L.pin);
+    const flatOnly = !!(L.spots || L.quakes || L.fires || L.dust || L.pulse || L.migration || L.migrationAll || L.iss || L.airways || L.cables || L.strikes || L.journeys || L.trade || L.pin);
     c.exag = approach(c.exag, flatOnly ? 0 : L.exag, dt, 1.3);
     c.lift = approach(c.lift, L.atlas && !flatOnly ? L.lift : 0, dt, 1.3);
     const farK = Math.min(1, Math.max(0, (alt - 0.12) / 0.45));
@@ -746,7 +759,7 @@ export class Globe {
       const world = def?.mark && shown ? this.atlas.worldValue(shown, this.year) : null;
       // A raking light from high on the left, so the solids throw their shadows towards the viewer's right.
       const rake = camDir.clone().multiplyScalar(0.62).addScaledVector(cam.up, 0.72).addScaledVector(right, -0.8).normalize();
-      this.blocks.update(raise * BLOCK_LIFT * farS, rake, [def?.log ? 1 : 0, def?.notches ?? 10, world && def ? atlasN(def, world.value) : -1]);
+      this.blocks.update(raise * BLOCK_LIFT * farS, rake, [def?.log ? 1 : 0, def?.notches ?? 10, world && def ? atlasRise(def, world.value) : -1], def?.rise ?? def?.curve ?? 1);
     }
 
     // The edges of the plates.
@@ -1067,6 +1080,13 @@ export class Globe {
     dm.uniforms.uOpacity.value = c.dust;
     if (L.dustShare) dm.uniforms.uShare.value = this.atlas.values(L.dustShare);
     dm.uniforms.uShareOn.value = approach(dm.uniforms.uShareOn.value, L.dustShare ? 1 : 0, dt, 1.2);
+    dm.uniforms.uRest.value = approach(dm.uniforms.uRest.value, L.dustRest, dt, 1.2);
+    c.pulse = approach(c.pulse, L.pulse, dt, 1.4);
+    if (L.pulse > 0 && !this.pulse) {
+      this.pulse = new Pulse(this.atlas.pulsePlaces(this.atlas.lastYear('birth')));
+      this.scene.add(this.pulse.points);
+    }
+    this.pulse?.tick(L.pulse > 0 ? dt : 0, this.time, c.pulse);
     fm.uniforms.uYear.value = yi;
     fm.uniforms.uOpacity.value = c.migration;
     fm.uniforms.uTime.value = this.time;

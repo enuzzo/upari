@@ -1,5 +1,5 @@
 import type { Globe } from '../engine/globe';
-import { ATLAS, PRICES_BASE, atlasN, atlasText, type AtlasId } from '../engine/atlas';
+import { ATLAS, PRICES_BASE, atlasRise, atlasText, type AtlasId } from '../engine/atlas';
 import { BLOCK_BASE, BLOCK_LIFT } from '../engine/blocks';
 import { titled, type Badge, type Beat, type Chapter, type Legend } from './chapters';
 import { FUEL_COLORS, loadSpots } from '../engine/spots';
@@ -56,7 +56,7 @@ function poorWorld(a: Awaited<ReturnType<typeof atlas>>, share: { value: number;
 async function crowns(g: Globe, id: AtlasId, year: number, high: number, low = 0) {
   const a = await atlas(g);
   const s = ATLAS[id];
-  const top = (v: number) => (BLOCK_BASE + atlasN(s, v)) * BLOCK_LIFT * 6371;
+  const top = (v: number) => (BLOCK_BASE + atlasRise(s, v)) * BLOCK_LIFT * 6371;
   // Neighbours would write over each other: of two within twenty-one degrees, the first one
   // stays. A phone held upright has room for fewer names.
   const few = g.rig.portrait;
@@ -648,7 +648,7 @@ export const MONEY: Chapter[] = titled([
       const a = await atlas(g);
       const year = a.worldValue('prices', 2025)!.year;
       const def = ATLAS.prices;
-      const alt = (v: number) => (BLOCK_BASE + atlasN(def, v)) * BLOCK_LIFT * 6371;
+      const alt = (v: number) => (BLOCK_BASE + atlasRise(def, v)) * BLOCK_LIFT * 6371;
       // The years run over the whole world first; then the towers, one by one, and the calm.
       const beats: Beat[] = [{ shot: { lon: 24, lat: 22, dist: 3.3 }, drift: 0.9, hold: 15 }];
       const towers: ReturnType<typeof a.ranked> = [];
@@ -772,7 +772,7 @@ export const MONEY: Chapter[] = titled([
     beats: async (g) => {
       const list = gaps(await atlas(g));
       const def = ATLAS.gap;
-      const alt = (v: number) => (BLOCK_BASE + atlasN(def, v)) * BLOCK_LIFT * 6371;
+      const alt = (v: number) => (BLOCK_BASE + atlasRise(def, v)) * BLOCK_LIFT * 6371;
       const badge = (c: (typeof list)[number]) => ({ lon: c.lon, lat: c.lat, altKm: alt(c.value), title: c.name, sub: t.divario.badge(num(c.value, c.value < 10 ? 1 : 0), c.year) });
       // A region: its highest towers, apart enough for their names.
       const pick = (inside: (c: (typeof list)[number]) => boolean, n: number, high = true) => {

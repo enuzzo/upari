@@ -856,3 +856,6 @@ body[data-probe="v1"] .chart .ch-v2, body[data-probe="v2"] .chart .ch-v1 { opaci
 
 /* A story of more than sixteen chapters: the short names a little smaller, so none breaks in two. */
 .chapters.dense .label { font-size: 10px; letter-spacing: 0; }
+/* A count instead of a span of time (births and deaths): no cursor, a short dash between the two. */
+.data-clock.plain .data-track { width: 26px; }
+.data-clock.plain .data-track i { display: none; }

@@ -247,6 +247,10 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Test
+        # The scales, the positions of Sun and places, the statistics on disk: a failure stops the publication.
+        run: npm test
+
       - name: Build
         run: npm run build
 

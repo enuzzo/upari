@@ -7,6 +7,7 @@ import { paletteTexture, type Stop } from './palettes';
 import { countryAt, loadCountries, type Country } from '../story/geo';
 import { t } from '../i18n';
 import { countryName } from '../i18n/regions';
+import type { PulsePlace } from './pulse';
 
 // The people of the planet, from verified snapshots: World Bank WDI (CC BY 4.0, which
 // distributes UN WPP, UN IGME and ILO series), UNHCR asylum applications (CC BY 4.0) and
@@ -34,12 +35,21 @@ export interface AtlasDef {
   notches?: number;
   /** A line of light on the walls at the height of the world's value. */
   mark?: boolean;
+  /** Exponent of the heights when the countries are raised (default: `curve`, like the colours).
+   *  1 makes a country twice as tall for twice the number. */
+  rise?: number;
 }
 
 /** A value's place on a statistic's scale, 0..1, as the shaders compute it. */
 export function atlasN(def: AtlasDef, v: number): number {
   const n = def.log ? Math.log(Math.max(v, 1e-9) / def.min) / Math.log(def.max / def.min) : (v - def.min) / (def.max - def.min);
   return Math.pow(Math.min(1, Math.max(0, n)), def.curve);
+}
+
+/** A value's height on the raised countries, 0..1 of the full height, as the blocks compute it. */
+export function atlasRise(def: AtlasDef, v: number): number {
+  const n = def.log ? Math.log(Math.max(v, 1e-9) / def.min) / Math.log(def.max / def.min) : (v - def.min) / (def.max - def.min);
+  return Math.pow(Math.min(1, Math.max(0, n)), def.rise ?? def.curve);
 }
 
 /** The words of an indicator (legend, value under the cursor, source), in the language of the page. */
@@ -64,7 +74,7 @@ export const ATLAS: Record<AtlasId, AtlasDef> = {
     palette: [[0, '#5a1a2a'], [0.25, '#b0452f'], [0.5, '#e0a13f'], [0.72, '#8fd17a'], [0.9, '#5fe0d0'], [1, '#e8fff8']],
   },
   under5: {
-    min: 0, max: 300, curve: 0.5, fill: true, file: 'health',
+    min: 0, max: 300, curve: 0.5, rise: 1, fill: true, file: 'health',
     palette: [[0, '#16283a'], [0.25, '#2f5f6f'], [0.5, '#c79a5a'], [0.75, '#f0704f'], [1, '#ff3d6e']],
   },
   electricity: {
@@ -80,11 +90,11 @@ export const ATLAS: Record<AtlasId, AtlasDef> = {
     palette: [[0, '#151b2e'], [0.3, '#2b4f8a'], [0.6, '#5fb0c8'], [0.85, '#c8f0d8'], [1, '#ffffff']],
   },
   co2: {
-    min: 0, max: 25, curve: 0.6, fill: true, file: 'co2',
+    min: 0, max: 25, curve: 0.6, rise: 1, fill: true, file: 'co2',
     palette: [[0, '#10161f'], [0.25, '#3a3324'], [0.5, '#8a6a3a'], [0.75, '#e0a050'], [1, '#ffe2a8']],
   },
   refugees: {
-    min: 0, max: 300, curve: 0.4, fill: true, file: 'refugees',
+    min: 0, max: 300, curve: 0.4, rise: 1, fill: true, file: 'refugees',
     palette: [[0, '#141a26'], [0.2, '#2f3f63'], [0.5, '#8a5aa8'], [0.8, '#e07ab0'], [1, '#ffd0e4']],
   },
   // The machine: who is connected, and what money measures.
@@ -159,6 +169,7 @@ export class Atlas {
   relations: Relation[] = [];
   asylumByCountry: Series = {};
   dust: Points | null = null;
+  private dustPoints: { pos: Float32Array; slot: Float32Array; rank: Float32Array } | null = null;
   flows: Points | null = null;
   /** The faint arcs the streams follow. */
   arcs: LineSegments | null = null;
@@ -401,6 +412,34 @@ export class Atlas {
   }
 
   /**
+   * For the pulse of births and deaths: every country's births and deaths in a year (its rates
+   * times its people) and the points of the dust that are lit for it that year.
+   */
+  pulsePlaces(year: number): PulsePlace[] {
+    const y = Math.round(year) - this.years[0];
+    const pop = this.series.get('population')!, birth = this.series.get('birth')!, death = this.series.get('death')!;
+    const bySlot = new Map<number, number[]>();
+    if (this.dustPoints) {
+      const { pos, slot, rank } = this.dustPoints;
+      for (let i = 0; i < slot.length; i++) {
+        let list = bySlot.get(slot[i]);
+        if (!list) bySlot.set(slot[i], list = []);
+        list.push(rank[i], pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
+      }
+    }
+    const places: PulsePlace[] = [];
+    for (const [code, row] of Object.entries(pop)) {
+      const p = row[y], b = birth[code]?.[y], d = death[code]?.[y];
+      if (!p || b == null || d == null) continue;
+      const lit = Math.max(1, p / PEOPLE_PER_DOT), dots: number[] = [];
+      const list = bySlot.get(this.slots.get(code) ?? -1) ?? [];
+      for (let k = 0; k < list.length; k += 4) if (list[k] < lit) dots.push(list[k + 1], list[k + 2], list[k + 3]);
+      places.push({ births: p * b / 1000, deaths: p * d / 1000, dots: new Float32Array(dots) });
+    }
+    return places;
+  }
+
+  /**
    * One dot for every 250,000 people, placed inside each country where its night lights are
    * (scripts/prepare-atlas.mjs), so the dust gathers where people live. Each dot has a rank:
    * as the population of a year grows past its rank, the dot lights up.
@@ -416,19 +455,21 @@ export class Atlas {
       slot[i] = d[i * 4 + 2] + 1;
       rank[i] = d[i * 4 + 3];
     }
+    this.dustPoints = { pos, slot, rank };
     const g = new BufferGeometry();
     g.setAttribute('position', new BufferAttribute(pos, 3));
     g.setAttribute('slot', new BufferAttribute(slot, 1));
     g.setAttribute('rank', new BufferAttribute(rank, 1));
     const popTex = this.values('population');
     const material = new ShaderMaterial({
-      uniforms: { uPop: { value: popTex }, uShare: { value: popTex as Texture }, uShareOn: { value: 0 }, uYear: { value: 0 }, uYears: { value: this.years.length }, uOpacity: { value: 0 }, uScale: { value: PEOPLE_PER_DOT }, uPixelRatio: { value: Math.min(devicePixelRatio, 2) } },
+      uniforms: { uPop: { value: popTex }, uShare: { value: popTex as Texture }, uShareOn: { value: 0 }, uRest: { value: 0.16 }, uYear: { value: 0 }, uYears: { value: this.years.length }, uOpacity: { value: 0 }, uScale: { value: PEOPLE_PER_DOT }, uPixelRatio: { value: Math.min(devicePixelRatio, 2) } },
       vertexShader: /* glsl */ `
         attribute float slot, rank;
         uniform sampler2D uPop;
         uniform sampler2D uShare;   // a share of each country's people, per cent (poverty)
         uniform float uShareOn;     // 0: every person; 1: only that share lit, the others faint
         uniform float uYear, uYears, uScale, uPixelRatio;
+        uniform float uRest;
         varying float vAlpha;
         varying float vRest;
         varying float vWarm;
@@ -445,19 +486,21 @@ export class Atlas {
           vRest = (all - lit) * uShareOn * facing;
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
           gl_Position = projectionMatrix * mv;
-          gl_PointSize = (vAlpha > 0.0 ? mix(clamp(5.5 / -mv.z, 1.6, 4.0), clamp(8.0 / -mv.z, 2.4, 6.0), uShareOn) : vRest > 0.0 ? clamp(3.0 / -mv.z, 1.0, 2.0) : 0.0) * uPixelRatio;
+          gl_PointSize = (vAlpha > 0.0 ? mix(clamp(5.5 / -mv.z, 1.6, 4.0), clamp(8.0 / -mv.z, 2.4, 6.0), uShareOn) : vRest > 0.0 ? mix(clamp(3.0 / -mv.z, 1.0, 2.0), clamp(6.5 / -mv.z, 2.0, 4.8), smoothstep(0.16, 0.5, uRest)) : 0.0) * uPixelRatio;
           vWarm = uShareOn;
         }`,
       fragmentShader: /* glsl */ `
         uniform float uOpacity;
+        uniform float uRest;   // how bright the people outside the share stay
         varying float vAlpha;
         varying float vRest;
         varying float vWarm;
         void main() {
           float r = length(gl_PointCoord - 0.5) * 2.0;
-          float g = exp(-r * r * 3.5);
+          // Round to the edge: a square corner would show where many points pile up and bloom.
+          float g = exp(-r * r * 3.5) * (1.0 - smoothstep(0.8, 1.0, r));
           vec3 lit = mix(vec3(1.0, 0.84, 0.6) * 1.5, vec3(1.0, 0.58, 0.24) * 2.4, vWarm);
-          gl_FragColor = vec4((lit * vAlpha + vec3(0.45, 0.58, 0.85) * 0.16 * vRest) * g * uOpacity, 1.0);
+          gl_FragColor = vec4((lit * vAlpha + mix(vec3(0.45, 0.58, 0.85), vec3(0.26, 0.4, 0.95), smoothstep(0.16, 0.5, uRest)) * uRest * vRest) * g * uOpacity, 1.0);
         }`,
       blending: AdditiveBlending, depthWrite: false, depthTest: false, transparent: true,
     });

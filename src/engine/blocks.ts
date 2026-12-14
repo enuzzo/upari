@@ -33,7 +33,8 @@ uniform float uAtlasYears;
 uniform vec3 uAtlasRange;     // min, max, curve
 uniform vec3 uAtlasShape;     // x: 1 for a logarithmic scale; y: notches over the full height; z: the world's mark (-1: none)
 uniform float uBlockLift;
-varying float vN;             // the country's place on the scale, 0..1
+uniform float uBlockRise;     // the exponent of the heights (the colours keep the scale's own curve)
+varying float vN;             // the country's place on the scale, 0..1 (its colour)
 varying float vHas;           // 1 where the country has a value
 varying float vY;             // height along the wall, as a share of the full height
 varying float vSlot;
@@ -42,7 +43,7 @@ float blockN(float v) {
   float n = uAtlasShape.x > 0.5
     ? log(max(v, 1e-9) / uAtlasRange.x) / log(uAtlasRange.y / uAtlasRange.x)
     : (v - uAtlasRange.x) / max(uAtlasRange.y - uAtlasRange.x, 1e-6);
-  return pow(clamp(n, 0.0, 1.0), uAtlasRange.z);
+  return clamp(n, 0.0, 1.0);
 }
 float blockHeight() {
   int slot = int(aSlot + 0.5);
@@ -54,7 +55,8 @@ float blockHeight() {
   // A year without a value keeps the one beside it: a country never drops to the floor and back.
   float n = h0 > 0.5 && h1 > 0.5 ? mix(a, b, f) : h0 > 0.5 ? a : b;
   vHas = max(h0, h1);
-  vN = n;
+  vN = pow(n, uAtlasRange.z);
+  n = pow(n, uBlockRise);
   vSlot = aSlot;
   vDir = normalize(position);
   float h = vHas > 0.5 ? ${BLOCK_BASE.toFixed(3)} + n : 0.004;
@@ -70,6 +72,7 @@ uniform vec3 uAtlasShape;
 uniform vec3 uAtlasRange;
 uniform float uAtlasHover;
 uniform float uBlockLift;
+uniform float uBlockRise;
 varying float vN;
 varying float vHas;
 varying float vY;
@@ -117,6 +120,7 @@ export class Blocks {
     this.uniforms = {
       ...shared,
       uBlockLift: { value: 0 },
+      uBlockRise: { value: 1 },
       uAtlasShape: { value: new Vector3(0, 10, -1) },
     };
     const geometry = this.build(countries, slots);
@@ -156,7 +160,7 @@ export class Blocks {
         vec3 base = vHas > 0.5 ? pal.rgb * pal.rgb : vec3(0.16, 0.17, 0.19);
         // Notches on the walls: every tenth of the scale (every doubling on a logarithmic one).
         float tv = max(vY - ${BLOCK_BASE.toFixed(3)}, 0.0);
-        tv = (uAtlasShape.x > 0.5 ? tv : pow(tv, 1.0 / max(uAtlasRange.z, 0.05))) * uAtlasShape.y;
+        tv = (uAtlasShape.x > 0.5 ? tv : pow(tv, 1.0 / max(uBlockRise, 0.05))) * uAtlasShape.y;
         float notch = (1.0 - smoothstep(0.0, 1.3, abs(fract(tv + 0.5) - 0.5) / max(fwidth(tv), 1e-5))) * step(0.5, tv) * vWall;
         // The world's mark: a line of light at the height of the world's value.
         float mark = 0.0;
@@ -260,14 +264,16 @@ export class Blocks {
 
   /**
    * Called every frame. `lift`: planet radii of the full scale (0 hides them); `sun`: where the
-   * key light comes from; `shape`: logarithmic scale, notches over the full height, world mark.
+   * key light comes from; `shape`: logarithmic scale, notches over the full height, world mark;
+   * `rise`: the exponent of the heights.
    */
-  update(lift: number, sun: Vector3, shape: [number, number, number]) {
+  update(lift: number, sun: Vector3, shape: [number, number, number], rise = 1) {
     const on = lift > 0.0004;
     this.group.visible = on;
     this.light.castShadow = on;
     if (!on) return;
     this.uniforms.uBlockLift.value = lift;
+    this.uniforms.uBlockRise.value = rise;
     (this.uniforms.uAtlasShape.value as Vector3).set(...shape);
     this.light.position.copy(sun).multiplyScalar(3);
     this.light.target.position.set(0, 0, 0);

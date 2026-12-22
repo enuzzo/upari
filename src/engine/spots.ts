@@ -1,4 +1,7 @@
-import { BufferAttribute, BufferGeometry, CustomBlending, MaxEquation, OneFactor, Points, ShaderMaterial, Vector2, Vector3 } from 'three';
+import {
+  BufferAttribute, BufferGeometry, CatmullRomCurve3, CustomBlending, InstancedBufferAttribute, InstancedBufferGeometry, MaxEquation, Mesh,
+  OneFactor, Points, ShaderMaterial, Vector2, Vector3,
+} from 'three';
 import { lonLatToVec } from './astro';
 import { hexToLinear } from './palettes';
 import { t } from '../i18n';
@@ -24,6 +27,8 @@ export interface Spot {
   pulse?: boolean;
   /** Flash and fade (lightning): bright when it appears, then only a faint mark. */
   fade?: boolean;
+  /** A step of a track (its number): drawn as a small bead on a continuous line. */
+  track?: number;
   /** What the cursor reads. */
   text: () => string;
   sub: () => string;
@@ -61,12 +66,12 @@ const BUILD: Record<SpotId, (d: any) => Spot[]> = {
       return k < 0.5 ? (k < 0.2 ? '#7fe0ff' : '#b7a6ff') : k < 0.8 ? '#ff7ad9' : '#ff3fa4';
     };
     const name = (s: any) => () => s.name ? t.spots.cyclone(s.name) : t.spots.cycloneUnnamed;
-    for (const s of d.list) {
+    for (const [track, s] of d.list.entries()) {
       s.track.forEach((p: [string, number, number, number | null], i: number) => {
         const wind = p[3] ?? 25, last = i === s.track.length - 1;
         out.push({
           lon: p[2], lat: p[1], size: (last ? 16 : 5) + wind / (last ? 6 : 14), order: (Date.parse(p[0]) - t0) / Math.max(1, t1 - t0),
-          color: color(wind), pulse: last, text: name(s),
+          color: color(wind), pulse: last, track, text: name(s),
           sub: () => t.spots.cycloneSub(num(kmh(wind)), dayShort(p[0])),
         });
       });
@@ -203,7 +208,8 @@ function createSet(id: SpotId, spots: Spot[], data: any): SpotSet {
     lonLatToVec(s.lon, s.lat, 1.001, v);
     pos.set([v.x, v.y, v.z], i * 3);
     col.set(hexToLinear(s.color), i * 3);
-    attr.set([s.size, s.order, s.fade ? 2 : s.pulse ? 1 : 0, Math.random()], i * 4);
+    // On a line the beads are small: the line says how strong the wind was.
+    attr.set([s.track !== undefined && !s.pulse ? s.size * 0.34 : s.size, s.order, s.fade ? 2 : s.pulse ? 1 : 0, Math.random()], i * 4);
   });
   const geo = new BufferGeometry();
   geo.setAttribute('position', new BufferAttribute(pos, 3));
@@ -257,7 +263,77 @@ function createSet(id: SpotId, spots: Spot[], data: any): SpotSet {
   points.frustumCulled = false;
   points.renderOrder = 3;
   points.visible = false;
+  if (spots.some((s) => s.track !== undefined)) points.add(createTracks(spots, material));
   return { id, points, material, spots, data };
+}
+
+/** The way each storm has come, as one smooth line: its colour and width follow the wind. */
+function createTracks(spots: Spot[], dots: ShaderMaterial): Mesh {
+  const a: number[] = [], b: number[] = [], tintA: number[] = [], tintB: number[] = [], step: number[] = [];
+  const tracks = new Map<number, Spot[]>();
+  for (const s of spots) if (s.track !== undefined) tracks.set(s.track, [...(tracks.get(s.track) ?? []), s]);
+  for (const list of tracks.values()) {
+    if (list.length < 2) continue;
+    const curve = new CatmullRomCurve3(list.map((s) => lonLatToVec(s.lon, s.lat, 1, new Vector3())), false, 'centripetal');
+    const colors = list.map((s) => hexToLinear(s.color)), n = list.length - 1, FINE = 6;
+    // Width and colour are eased over the neighbouring steps, so they change without a jump.
+    const soft = (k: number, of: (i: number) => number) => {
+      let sum = 0, w = 0;
+      for (let i = Math.max(0, Math.floor(k) - 2); i <= Math.min(n, Math.ceil(k) + 2); i++) { const g = Math.exp(-((i - k) ** 2) / 2); sum += of(i) * g; w += g; }
+      return sum / w;
+    };
+    const width = (i: number) => (i === n && n > 0 ? list[n - 1].size : list[i].size) * 0.3;
+    for (let i = 0; i < n * FINE; i++) {
+      const k0 = i / FINE, k1 = (i + 1) / FINE;
+      const p = curve.getPoint(k0 / n).normalize(), q = curve.getPoint(k1 / n).normalize();
+      a.push(p.x, p.y, p.z); b.push(q.x, q.y, q.z);
+      for (const c of [0, 1, 2]) { tintA.push(soft(k0, (j) => colors[j][c])); tintB.push(soft(k1, (j) => colors[j][c])); }
+      const i0 = Math.floor(k0), order = list[i0].order + (list[i0 + 1].order - list[i0].order) * (k0 - i0);
+      step.push(order, soft(k0, width), soft(k1, width));
+    }
+  }
+  const geo = new InstancedBufferGeometry();
+  geo.setAttribute('position', new BufferAttribute(new Float32Array([0, -1, 0, 1, -1, 0, 0, 1, 0, 1, 1, 0]), 3));
+  geo.setIndex([0, 1, 2, 2, 1, 3]);
+  for (const [name, values] of Object.entries({ a, b, tintA, tintB, step })) geo.setAttribute(name, new InstancedBufferAttribute(new Float32Array(values), 3));
+  geo.instanceCount = step.length / 3;
+  const material = new ShaderMaterial({
+    uniforms: { uClock: dots.uniforms.uClock, uOpacity: dots.uniforms.uOpacity, uRes: { value: new Vector2(1, 1) } },
+    vertexShader: /* glsl */ `
+      attribute vec3 a, b, tintA, tintB, step;
+      uniform vec2 uRes;
+      uniform float uClock;
+      varying vec3 vColor;
+      varying float vSide;
+      void main() {
+        vec4 ca = projectionMatrix * modelViewMatrix * vec4(a * 1.001, 1.0), cb = projectionMatrix * modelViewMatrix * vec4(b * 1.001, 1.0);
+        vec2 dir = (cb.xy / cb.w - ca.xy / ca.w) * uRes;
+        dir = length(dir) > 1e-4 ? normalize(dir) : vec2(1.0, 0.0);
+        vec4 c = mix(ca, cb, position.x);
+        float zoom = clamp(2.6 / max(c.w, 0.2), 0.7, 2.2);
+        c.xy += vec2(-dir.y, dir.x) * position.y * mix(step.y, step.z, position.x) * 2.0 * zoom / uRes * c.w;
+        gl_Position = c;
+        vec3 p = mix(a, b, position.x);
+        vSide = position.y;
+        vColor = mix(tintA, tintB, position.x) * smoothstep(0.0, 0.2, dot(normalize(p), normalize(cameraPosition - p))) * smoothstep(-0.004, 0.004, uClock - step.x);
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uOpacity;
+      varying vec3 vColor;
+      varying float vSide;
+      void main() {
+        float x = abs(vSide);
+        // A thin bright core in a soft glow.
+        gl_FragColor = vec4(vColor * (exp(-x * x * 14.0) * 1.15 + exp(-x * x * 4.0) * 0.3) * (1.0 - smoothstep(0.85, 1.0, x)) * uOpacity, 1.0);
+      }`,
+    blending: CustomBlending, blendEquation: MaxEquation, blendSrc: OneFactor, blendDst: OneFactor,
+    depthWrite: false, depthTest: false, transparent: true,
+  });
+  const mesh = new Mesh(geo, material);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 3;
+  mesh.onBeforeRender = () => { material.uniforms.uRes.value.set(innerWidth, innerHeight); };
+  return mesh;
 }
 
 const cache = new Map<SpotId, Promise<SpotSet>>();

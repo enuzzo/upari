@@ -1,8 +1,8 @@
 {
  "id": "lightning",
- "width": 2048,
- "height": 1024,
- "coverage": 0.63339,
+ "width": 720,
+ "height": 360,
+ "coverage": 0.62316,
  "unit": "flashes/km²/yr",
  "scale": "log",
  "min": 0,

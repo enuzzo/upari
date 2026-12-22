@@ -337,6 +337,9 @@ it halfway ("start with a bang, and every scene must land"):
   times: the maintainer rejected it the same day as rushed. Version 1.7.1 flies from scene to scene
   in one movement, fades one light into the next, gives the words time and plays every chapter half
   as long again (`PACE`). The sound between chapters is soft and bright (`src/engine/chime.ts`).
+  Version 1.7.2 draws winds and currents as ribbons measured in screen pixels (`src/engine/flow.ts`):
+  painted on a map of the planet they showed their texels from close by. A data map keeps the true
+  grid of its source, never an enlarged copy, or its cells show as squares.
 - The narrations are told in scenes: a bar in the dictionaries divides them, each shot says its
   own part, and a shot never leaves before its words can be read, in any language.
 - "The planet, right now" opens on the Sun rising over the

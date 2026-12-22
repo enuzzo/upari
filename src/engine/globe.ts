@@ -9,7 +9,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { CameraRig } from './camera';
 import { createAtmosphere, createEarth, earthUniforms, type EarthUniforms } from './earth';
 import { createSky, createSun } from './sky';
-import { FlowField, coherenceTexture } from './flow';
+import { FlowField, coherenceTexture, type FlowStyle } from './flow';
 import { FLOW_COLORS } from './palettes';
 import { createFires, createQuakes, placeIt, Station, type Quake } from './markers';
 import { DATA, LayerStore, Sampler, SplitSampler, loadBitmapTexture, loadTexture, type DataId, type LayerMeta } from './layers';
@@ -364,14 +364,15 @@ export class Globe {
     const meta = await (await fetch(fresh(`fields/${id}.json`))).json();
     // The wind changes every morning: its picture carries the build's mark; the currents do not.
     const tex = await loadTexture(id === 'wind' ? fresh(`fields/${id}.png`) : `fields/${id}.png`, { mipmaps: false });
-    const style = id === 'wind'
-      ? { scale: meta.scale, speed: 22000, vmax: 26, colors: FLOW_COLORS.wind as unknown as [number, number, number][], life: 7, fade: 0.988, intensity: 0.28 }
+    const style: FlowStyle = id === 'wind'
+      ? { scale: meta.scale, speed: 22000, vmax: 26, colors: FLOW_COLORS.wind as unknown as [number, number, number][], life: 7, trail: 2.4, intensity: 1.5, width: 2.8, curve: [0.4, 1.1] }
       : {
-        scale: meta.scale, speed: 240000, vmax: 1.2, colors: FLOW_COLORS.currents as unknown as [number, number, number][], life: 9, fade: 0.99, intensity: 0.3, curve: [0.0, 2.0] as [number, number],
+        scale: meta.scale, speed: 240000, vmax: 1.2, colors: FLOW_COLORS.currents as unknown as [number, number, number][], life: 9, trail: 3.2, intensity: 2.6, width: 2.8, curve: [0.16, 1.1],
         // Eddies (about 1-2° across) cancel out over ±5 texels (±1.7°); steady currents do not.
         weight: coherenceTexture(tex.image as HTMLImageElement, 5),
       };
-    const flow = new FlowField(this.renderer, tex, style, id === 'wind' ? 192 : 256, [2048, 1024]);
+    const flow = new FlowField(this.renderer, tex, style);
+    this.scene.add(flow.mesh);
     this.flows[id] = flow;
     this.flowSamplers[id] = { s: Sampler.fromImage(tex.image as HTMLImageElement, id === 'wind' ? 720 : 1080), scale: meta.scale };
     if (id === 'wind') this.u.uWind.value = tex;
@@ -973,11 +974,7 @@ export class Globe {
       c.trail = Math.min(1, c.trail + dt * 0.6);
     }
     const flow = this.flowShown ? this.flows[this.flowShown] : null;
-    if (flow && c.trail > 0) {
-      flow.step(dt);
-      u.uTrail.value = flow.texture;
-    }
-    u.uTrailGain.value = c.trail * c.trail;
+    if (flow && c.trail > 0) flow.step(dt, cam, c.trail * c.trail);
 
     // The atlas: countries, the dust of people, streams of asylum seekers.
     this.updateAtlas(dt);

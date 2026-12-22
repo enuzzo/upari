@@ -164,7 +164,7 @@ const layers = {
     }
     const raw = join(TMP, 'aurora.rgb');
     writeFileSync(raw, px);
-    execFileSync(MAGICK, ['-size', `${W}x${H}`, '-depth', '8', `rgb:${raw}`, '-define', 'png:compression-level=9', join(LAYERS, 'aurora.png.part')]);
+    execFileSync(MAGICK, ['-size', `${W}x${H}`, '-depth', '8', `rgb:${raw}`, '-define', 'png:compression-level=9', `png:${join(LAYERS, 'aurora.png.part')}`]);
     renameSync(join(LAYERS, 'aurora.png.part'), join(LAYERS, 'aurora.png'));
     const kp = await get('https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json').catch(() => null);
     // Rows are [time, Kp, a_running, station_count] after a header row (or objects, in newer files).

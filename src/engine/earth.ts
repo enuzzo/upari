@@ -135,8 +135,6 @@ uniform vec3 uAtlasRange;        // min, max, curve
 uniform float uAtlasHover;
 uniform float uAtlasFill;
 
-uniform sampler2D uTrail;
-uniform float uTrailGain;
 
 uniform vec4 uMoon;      // xyz: direction, w: moonlight at the ground
 uniform vec4 uPin;       // xyz: direction, w: intensity
@@ -530,9 +528,6 @@ void main() {
   float city = pow(lights, 2.1) * uNightGain * 2.4;
   col += sodium * city / (1.0 + 0.55 * city) * dark * (1.0 - cloud * 0.75);
 
-  // ---- Flow trails (winds, currents).
-  col += texture(uTrail, uv).rgb * uTrailGain;
-
   // ---- Pin: a soft pulse that draws the eye to a place.
   if (uPin.w > 0.001) {
     float ang = length(N - normalize(uPin.xyz)); // chord: acos is too coarse at these tiny angles
@@ -614,8 +609,6 @@ export function earthUniforms(t: EarthTextures) {
     uAtlasRange: { value: new Vector3(0, 1, 1) },
     uAtlasHover: { value: -1 },
     uAtlasFill: { value: 1 },
-    uTrail: { value: blank as Texture },
-    uTrailGain: { value: 0 },
     uMoon: { value: new Vector4(1, 0, 0, 0) },
     uAirglow: { value: 0 },
     uPin: { value: new Vector4(1, 0, 0, 0) },

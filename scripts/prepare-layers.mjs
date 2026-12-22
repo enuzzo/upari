@@ -761,8 +761,8 @@ const layers = {
       const tt = 2 * Math.PI * (doy + 0.5) / 365, c = (k) => clim[(v * K + k) * P + cell];
       return c(0) + c(1) * Math.cos(tt) + c(2) * Math.sin(tt) + c(3) * Math.cos(2 * tt) + c(4) * Math.sin(2 * tt) + c(5) * Math.cos(3 * tt) + c(6) * Math.sin(3 * tt);
     };
-    // Output at 0.5°, north up, each cell taking its 1° parent (centres at x.625 → shifted by 0.125°, negligible here).
-    const W = 720, H = 360, val = new Float32Array(W * H), conf = new Float32Array(W * H);
+    // Output at 1°, north up, one value per cell: the page blends between them (centres at x.625 → shifted by 0.125°, negligible here).
+    const W = 360, H = 180, val = new Float32Array(W * H), conf = new Float32Array(W * H);
     let ocean = 0, inHeat = 0;
     const share = [0, 0, 0, 0, 0];
     for (let y = 0; y < NY; y++) for (let x = 0; x < NX; x++) {
@@ -779,10 +779,8 @@ const layers = {
       const area = Math.cos((-89.375 + y) * Math.PI / 180);
       ocean += area; if (cat) { inHeat += area; share[cat] += area; }
       // Source rows run south to north; the layer runs north to south, with longitudes from -180.
-      for (const [dy, dx] of [[0, 0], [0, 1], [1, 0], [1, 1]]) {
-        const oy = (NY - 1 - y) * 2 + dy, ox = (((x + 180) % 360) * 2) + dx;
-        val[oy * W + ox] = cat / 4; conf[oy * W + ox] = 1;
-      }
+      const o = (NY - 1 - y) * W + (x + 180) % 360;
+      val[o] = cat / 4; conf[o] = 1;
     }
     const day = dates.at(-1).toISOString().slice(0, 10);
     writeLayer('mhw', val, conf, W, H, {
@@ -798,8 +796,15 @@ const layers = {
     const cmap = await colormap(layer);
     const file = await wmsChecked(layer, '1995-05-04', WORLD, W, H, 'lightning.png');
     // Logarithmic: 0.1 to about 150 flashes per km² per year.
-    const { val, w } = composite([rgba(file)], cmap, (v) => Math.log10(1 + v) / Math.log10(151), W, H);
-    writeLayer('lightning', val, w, W, H, { unit: 'flashes/km²/yr', scale: 'log', min: 0, max: 150, dates: ['1995-2014'], source: 'NASA GHRC · LIS/OTD lightning climatology · NASA GIBS', layer });
+    const drawn = composite([rgba(file)], cmap, (v) => Math.log10(1 + v) / Math.log10(151), W, H);
+    // GIBS draws each half-degree cell of the climatology as a flat square of pixels. Keep one
+    // value per cell: the page then blends between them, where the copies would show as squares.
+    const w2 = 720, h2 = 360, val = new Float32Array(w2 * h2), w = new Float32Array(w2 * h2);
+    for (let y = 0; y < h2; y++) for (let x = 0; x < w2; x++) {
+      const i = Math.floor((y + 0.5) / h2 * H) * W + Math.floor((x + 0.5) / w2 * W);
+      val[y * w2 + x] = drawn.val[i]; w[y * w2 + x] = drawn.w[i];
+    }
+    writeLayer('lightning', val, w, w2, h2, { unit: 'flashes/km²/yr', scale: 'log', min: 0, max: 150, dates: ['1995-2014'], source: 'NASA GHRC · LIS/OTD lightning climatology · NASA GIBS', layer });
   },
   async ims() {
     // Snow and sea ice of the northern hemisphere, yesterday, without clouds: NOAA's IMS map,

@@ -108,31 +108,49 @@ export async function createSky(): Promise<{ group: Group; setOpacity: (v: numbe
   };
 }
 
+/** Half the side of the Sun's quad, at a distance of 150. */
+const SUN_QUAD = 52;
+
 /**
- * A sun disc with a soft corona, far away in its true direction. The planet hides it by an
- * exact ray test per pixel (not by the depth buffer), so it sets behind the limb as a disc,
- * reddened and dimmed through the atmosphere, never as a clipped square.
+ * The Sun as an eye above the air would meet it: a small disc in a round glare, far away in its
+ * true direction. The planet hides it by an exact ray test per pixel (not by the depth buffer), so
+ * it sets behind the limb as a disc, reddened and dimmed through the atmosphere, and its glare
+ * swells as it comes clear. The glare is drawn here: a disc bright enough to make it in the bloom
+ * pass came out square, the shape of that blur's window.
  */
 export function createSun(): { mesh: Mesh; place: (dir: Vector3, camera?: Vector3) => void } {
   const mat = new ShaderMaterial({
     uniforms: {},
     vertexShader: /* glsl */ `
-      varying vec2 vUv; varying vec3 vWorld;
-      void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vWorld = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      varying vec2 vUv; varying vec3 vWorld; varying float vUp;
+      float missOf(vec3 to) {
+        vec3 d = normalize(to - cameraPosition);
+        float t = -dot(cameraPosition, d);
+        return t > 0.0 ? length(cameraPosition + d * t) : length(cameraPosition);
+      }
+      void main(){
+        vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vWorld = w.xyz;
+        // How far the Sun itself has come clear of the Earth and its air.
+        vUp = smoothstep(0.985, 1.06, missOf(modelMatrix[3].xyz));
+        gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */ `
-      varying vec2 vUv; varying vec3 vWorld;
+      varying vec2 vUv; varying vec3 vWorld; varying float vUp;
       void main() {
-        float r = length(vUv - 0.5) * 2.0;
+        vec2 q = (vUv - 0.5) * 2.0;
+        float r = length(q), deg = r * ${(Math.atan(SUN_QUAD / 150) * 180 / Math.PI).toFixed(3)};
         // Closest approach of the line of sight to the centre of the Earth, in planet radii.
         vec3 d = normalize(vWorld - cameraPosition);
         float t = -dot(cameraPosition, d);
         float miss = t > 0.0 ? length(cameraPosition + d * t) : length(cameraPosition);
-        float clear = smoothstep(1.0, 1.035, miss);
+        float clear = smoothstep(1.0, 1.03, miss);
         // Grazing the atmosphere the light reddens before it goes.
-        vec3 tint = mix(vec3(1.0, 0.45, 0.18), vec3(1.0, 0.94, 0.84), smoothstep(1.0, 1.05, miss));
-        float disc = smoothstep(0.12, 0.10, r) * 14.0;
-        float corona = exp(-r * 7.0) * 1.6 + exp(-r * 2.6) * 0.18;
-        gl_FragColor = vec4(tint * (disc + corona) * smoothstep(1.0, 0.6, r) * clear, 1.0);
+        vec3 tint = mix(vec3(1.0, 0.42, 0.14), vec3(1.0, 0.93, 0.82), smoothstep(1.0, 1.06, miss) * vUp);
+        float disc = smoothstep(0.44, 0.34, deg) * 2.6;
+        // Glare: a tight core, a wide veil, and the fine rays an eye or a lens adds around a point.
+        float a = atan(q.y, q.x);
+        float rays = 0.5 + 0.5 * pow(0.5 + 0.5 * cos(a * 11.0 + 1.3 * sin(a * 4.0)), 3.0);
+        float glare = 1.05 * exp(-deg / 0.62) + 0.42 * exp(-deg / 1.9) * mix(1.0, rays, 0.55) + 0.13 * exp(-deg / 5.5);
+        gl_FragColor = vec4(tint * (disc + glare * mix(0.22, 1.0, vUp)) * smoothstep(1.0, 0.6, r) * clear, 1.0);
       }`,
     blending: AdditiveBlending, depthWrite: false, depthTest: false, transparent: true,
   });
@@ -149,7 +167,7 @@ export function createSun(): { mesh: Mesh; place: (dir: Vector3, camera?: Vector
     place(dir: Vector3, camera?: Vector3) {
       mesh.position.copy(dir).multiplyScalar(150);
       if (camera) mesh.position.add(camera);
-      mesh.scale.setScalar(9);
+      mesh.scale.setScalar(SUN_QUAD);
     },
   };
 }

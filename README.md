@@ -1,19 +1,19 @@
 # Upari
 
 The planet Earth told through today's data. An interactive documentary for the desktop (it
-also works on a phone held upright): five stories of short chapters, a written narration, and
+also works on a phone held upright): six stories of short chapters, a written narration, and
 a globe you can drag, bring as close as 10 m per pixel and question point by point.
 
 ## Stories
 
-- **The planet, right now**: The planet · The thermometer (Climate Pulse, every day since
-  1940) · Breath (GFS winds) · The storms (IBTrACS cyclones, with GDACS forecast tracks) ·
-  Lightning (GOES GLM, the last half hour, over the LIS/OTD climatology) · Currents (OSCAR) ·
-  The warmth of the sea (GHRSST MUR) · Marine heatwaves (Hobday method on NOAA OISST) ·
-  Fever (sea temperature anomaly) · The sea in bloom (PACE) · Rain (GPM IMERG, 24 hours) ·
-  Fire (FIRMS) · The shape (the relief with the water taken away, and the plate boundaries
-  of PB2002) · The Earth shakes (USGS, with GVP volcanoes) · Ice (GAMSSA, with icebergs) ·
-  Lights (Black Marble) · Up there (the ISS in real time) · A day on Earth.
+- **The planet, right now**: The planet · The storms (IBTrACS cyclones, with GDACS forecast
+  tracks) · Lightning (GOES GLM, the last half hour, over the LIS/OTD climatology) · Breath (GFS
+  winds) · Currents (OSCAR) · Rain (GPM IMERG, 24 hours) · The warmth of the sea (GHRSST MUR) ·
+  Marine heatwaves (Hobday method on NOAA OISST) · The sea in bloom (PACE) · Fever (sea
+  temperature anomaly) · The thermometer (Climate Pulse: every year since 1940 as a ring around
+  the planet) · Fire (FIRMS) · The shape (the relief with the water taken away, and the plate
+  boundaries of PB2002) · The Earth shakes (USGS, with GVP volcanoes) · Ice (GAMSSA, with
+  icebergs) · Lights (Black Marble) · Up there (the ISS in real time) · A day on Earth.
 - **Nature**: Green breath (NDVI) · The breath of carbon (Mauna Loa, NOAA CarbonTracker) · Lost forests
   (Hansen/GFW) · The mangroves (Global Mangrove Watch) · How much nature is left
   (Biodiversity Intactness Index) · Snow (VIIRS) · Air (MERRA-2) · The air of cities

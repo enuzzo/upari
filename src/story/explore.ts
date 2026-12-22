@@ -275,6 +275,8 @@ export class Explorer {
     this.raised = !!this.layer.look().lift;
     if (this.layer.people) this.year = Math.min(this.year, this.layer.id === 'asilo' ? 2025 : 2024);
     this.apply();
+    // The new layer is uncovered from the point one is looking at.
+    this.globe.strike(this.globe.rig.lon, this.globe.rig.lat, 0.6);
   }
 
   /** Compose the look from the layer and the switches. */

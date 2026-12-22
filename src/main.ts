@@ -2,7 +2,7 @@ import './styles.css';
 import { Vector3 } from 'three';
 import { Globe } from './engine/globe';
 import { Director } from './story/director';
-import { sunDirection, vecToLonLat } from './engine/astro';
+import { sunriseShot } from './story/chapters';
 import { framing, initSearch, type Place } from './story/search';
 import { Sound, type Ambience, type Mood } from './engine/audio';
 import { Explorer } from './story/explore';
@@ -46,13 +46,6 @@ function soundOf(): { ambience: Ambience | null; mood: Mood } {
   return { ambience: null, mood: 'calm' };
 }
 
-/** Opening shot: from the night side, the Sun about to rise over the limb. */
-function openingShot() {
-  const s = vecToLonLat(sunDirection(globe.now));
-  const anti = { lon: ((s.lon + 360) % 360) - 180, lat: -s.lat };
-  return { lon: anti.lon + 22, lat: anti.lat * 0.4 + 12, dist: 3.4 };
-}
-
 async function boot() {
   const bar = $('loader-bar');
   $('start-btn').setAttribute('disabled', '');
@@ -64,10 +57,11 @@ async function boot() {
   await globe.init((p) => (bar.style.width = `${Math.round(p * 100)}%`));
   // The planet is already where it will stay: it does not slide in, it comes out of the dark,
   // while the sharper textures arrive. Shaders are compiled first, behind the black.
-  const shot = openingShot();
-  Object.assign(globe.rig, { lon: shot.lon, lat: shot.lat, dist: shot.dist });
-  globe.rig.drift = 1.1;
-  globe.rig.setFrameShift(0.16, true);
+  // Low over the sleeping cities, looking to where the dawn is about to break.
+  globe.rig.setFrameShift(0.1, true);
+  globe.rig.cutTo(sunriseShot(globe, -5));
+  // The orbit goes east: whoever stays on the title sees the Sun come up.
+  globe.rig.drift = 0.2;
   globe.setLook({ sun: 'real', clouds: 1, night: 1, exposure: 0.95 });
   await globe.warm();
   globe.rise(6);
@@ -172,8 +166,11 @@ const closeClasse = () => { $('classe').classList.remove('on'); $('classe').setA
 $('classe-open').addEventListener('click', () => { closeAbout(); $('classe').classList.add('on'); $('classe').setAttribute('aria-hidden', 'false'); });
 $('classe-close').addEventListener('click', closeClasse);
 $('classe').addEventListener('click', (e) => { if (e.target === $('classe')) closeClasse(); });
+director.onCut = (moment, force) => sound.accent(moment, force);
 // A field in a chart (the year you were born) holds the story while it is filled in.
 document.addEventListener('upari-hold', () => director.setPlaying(false));
+// The year you were born, on Il termometro: its ring stands out.
+document.addEventListener('upari-year', (e) => globe.markYear((e as CustomEvent<number | null>).detail));
 $('about').addEventListener('click', (e) => { if (e.target === $('about')) closeAbout(); });
 
 // The language menu, top right: native names, the choice is remembered.
@@ -191,7 +188,7 @@ for (const code of LANGS) {
   langList.appendChild(li);
 }
 // Level with the icons of the top bar, whatever the height of its row.
-const levelLang = () => { langMenu.style.top = `${$('fs-btn').getBoundingClientRect().top}px`; };
+const levelLang = () => { langMenu.style.top = `${$('search-btn').getBoundingClientRect().top}px`; };
 new ResizeObserver(levelLang).observe(document.querySelector('.top')!);
 langBtn.addEventListener('click', (e) => { e.stopPropagation(); showMenu(!langMenu.classList.contains('open')); });
 addEventListener('click', (e) => { if (!langMenu.contains(e.target as Node)) showMenu(false); });

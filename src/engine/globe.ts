@@ -27,6 +27,7 @@ import { createEarthRing } from './ring';
 import { ATLAS, Atlas, atlasRise, atlasText, type AtlasId } from './atlas';
 import { BLOCK_LIFT, Blocks } from './blocks';
 import { Pulse } from './pulse';
+import { createRings, type Rings } from './rings';
 import { t } from '../i18n';
 import { num } from '../i18n/format';
 import { fresh } from './fresh';
@@ -37,7 +38,8 @@ export const LIFT = BLOCK_LIFT;
 export type FlowId = 'wind' | 'currents';
 
 export interface Look {
-  sun: 'real' | 'studio';
+  /** Where the light comes from: the real Sun; beside the camera, no night; behind the planet, all night, the cities lit and a rim of dawn. */
+  sun: 'real' | 'studio' | 'night';
   clouds: number;
   cloudFlow: number;
   night: number;
@@ -123,6 +125,10 @@ export interface Look {
   trade: number;
   /** The pieces still in orbit of the great breakups, 0..1. */
   debris: number;
+  /** Every year of air temperature since 1940 as a ring around the planet, 0..1. */
+  rings: number;
+  /** Seconds to draw the years in, from the first to the last (0: all at once). */
+  ringReplay: number;
 }
 
 export const DEFAULT_LOOK: Look = {
@@ -130,7 +136,7 @@ export const DEFAULT_LOOK: Look = {
   fires: 0, iss: 0, stars: 1, atmo: 1, exposure: 1, relief: 1, bloom: 1, pin: null,
   atlas: null, dust: 0, dustShare: null, dustRest: 0.16, pulse: 0, migration: 0, migrationAll: 0, year: null, years: null, yearSeconds: 18, quakes: 0, quakeReplay: 0,
   spots: null, spotReplay: 0, spotBand: null, lapse: 0, satellites: 0, solar: 0, reach: 26, rockets: 0, rocketYear: 0, meteorLoop: -1, flyby: 0,
-  style: 'real', exag: 0, lift: 0, plates: 0, airways: 0, airReplay: 0, cables: 0, cableFocus: -1, strikes: 0, journeys: 0, journeyReplay: 0, trade: 0, debris: 0,
+  style: 'real', exag: 0, lift: 0, plates: 0, airways: 0, airReplay: 0, cables: 0, cableFocus: -1, strikes: 0, journeys: 0, journeyReplay: 0, trade: 0, debris: 0, rings: 0, ringReplay: 0,
 };
 
 export interface Probe {
@@ -140,22 +146,45 @@ export interface Probe {
   sub: string | null;
 }
 
+/** The last pass: grain and vignette always; at a cut, a burst (the picture rushes outwards from
+ *  the planet, its colours parting) and a dip to black. */
 const GrainShader = {
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uRes: { value: new Vector2(1, 1) }, uVignette: { value: 0.55 } },
+  uniforms: {
+    tDiffuse: { value: null }, uTime: { value: 0 }, uRes: { value: new Vector2(1, 1) }, uVignette: { value: 0.55 },
+    uBurst: { value: 0 }, uDip: { value: 0 }, uFocus: { value: new Vector2(0.5, 0.5) },
+  },
   vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: /* glsl */ `
     uniform sampler2D tDiffuse; uniform float uTime; uniform vec2 uRes; uniform float uVignette;
+    uniform float uBurst, uDip; uniform vec2 uFocus;
     varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     void main() {
-      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      vec3 c;
+      if (uBurst > 0.002) {
+        vec2 out_ = vUv - uFocus;
+        float jitter = h(vUv * uRes + fract(uTime) * 37.0);
+        vec3 sum = vec3(0.0);
+        for (int i = 0; i < 12; i++) {
+          float k = (float(i) + jitter) / 12.0 * uBurst * 0.32;
+          sum.r += texture2D(tDiffuse, vUv - out_ * (k + uBurst * 0.016)).r;
+          sum.g += texture2D(tDiffuse, vUv - out_ * k).g;
+          sum.b += texture2D(tDiffuse, vUv - out_ * (k - uBurst * 0.016)).b;
+        }
+        c = sum / 12.0 * (1.0 + uBurst * 0.55);
+      } else c = texture2D(tDiffuse, vUv).rgb;
       vec2 d = vUv - 0.5; d.x *= uRes.x / uRes.y;
       float vig = smoothstep(1.15, 0.2, length(d));
-      c *= mix(1.0, vig, uVignette);
+      c *= mix(1.0, vig, uVignette) * (1.0 - uDip);
       c += (h(vUv * uRes + fract(uTime) * 91.0) - 0.5) * 0.022;
       gl_FragColor = vec4(c, 1.0);
     }`,
 };
+
+/** Seconds of a cut: into the dark, out of it, and until its burst has died away. */
+const CUT_IN = 0.2, CUT_OUT = 0.24, CUT_TAIL = 1.1;
+/** Seconds for the wave that uncovers a scene to go round the planet. */
+const WAVE = 2.1;
 
 const approach = (cur: number, target: number, dt: number, rate = 1.6) => cur + (target - cur) * (1 - Math.exp(-dt * rate));
 
@@ -172,7 +201,7 @@ export class Globe {
   private clock = new Clock();
   private time = 0;
   private look: Look = { ...DEFAULT_LOOK };
-  cur = { clouds: 1, cloudFlow: 1, night: 1, dim: 0, desat: 0, fires: 0, iss: 0, stars: 1, atmo: 1, exposure: 1, relief: 1, bloom: 1, dataMix: 0, trail: 0, studio: 0, pin: 0, atlas: 0, dust: 0, pulse: 0, migration: 0, migrationAll: 0, quakes: 0, spots: 0, satellites: 0, solar: 0, rockets: 0, rocketYear: 0, flyby: 0, hypso: 0, blueprint: 0, exag: 0, lift: 0, plates: 0, airways: 0, cables: 0, strikes: 0, journeys: 0, trade: 0, debris: 0 };
+  cur = { clouds: 1, cloudFlow: 1, night: 1, dim: 0, desat: 0, fires: 0, iss: 0, stars: 1, atmo: 1, exposure: 1, relief: 1, bloom: 1, dataMix: 0, trail: 0, studio: 0, dark: 0, pin: 0, atlas: 0, dust: 0, pulse: 0, migration: 0, migrationAll: 0, quakes: 0, spots: 0, satellites: 0, solar: 0, rockets: 0, rocketYear: 0, flyby: 0, hypso: 0, blueprint: 0, exag: 0, lift: 0, plates: 0, airways: 0, cables: 0, strikes: 0, journeys: 0, trade: 0, debris: 0, rings: 0 };
   private plateLines: Plates | null = null;
   private platesLoading: Promise<void> | null = null;
   private air: Airways | null = null;
@@ -239,6 +268,7 @@ export class Globe {
   private sunVec = new Vector3(1, 0, 0);
   private moonVec = new Vector3(1, 0, 0);
   private studioVec = new Vector3();
+  private darkVec = new Vector3();
   private pinVec = new Vector3();
   private raycaster = new Raycaster();
   private sphere = new Sphere(new Vector3(), 1);
@@ -249,6 +279,15 @@ export class Globe {
   /** Master gains, tuned by eye. */
   tune = { atmo: 5, haze: 0.85, limb: 2, sun: 2.2, night: 3.2, relief: 9, bloom: 0.6, moon: 0.06, airglow: 0.05 };
   rainSpeed = 1.8;
+  /** The cut under way: `t` runs through zero at the darkest moment, where the scene changes. */
+  private cutting: { t: number; force: number; keep: boolean; turn: (() => void) | null; done: () => void } | null = null;
+  /** The wave that uncovers the data of a scene from one place outwards: seconds since it left. */
+  private wave: { t: number; force: number } | null = null;
+  private waveFrom = new Vector3(1, 0, 0);
+  private ringSet: Rings | null = null;
+  private ringLoading: Promise<void> | null = null;
+  private ringT0 = 0;
+  private marked: number | null = null;
   /** Opening light, 0 (black) to 1: the planet comes out of the dark instead of popping in. */
   private dawn = 1;
   private dawnSeconds = 1;
@@ -300,6 +339,7 @@ export class Globe {
     this.strikeSet?.material.uniforms.uRes.value.set(w, h);
     this.journeySet?.material.uniforms.uRes.value.set(w, h);
     this.tradeSet?.material.uniforms.uRes.value.set(w, h);
+    this.ringSet?.material.uniforms.uRes.value.set(w, h);
   }
 
   async init(progress: (p: number) => void) {
@@ -390,6 +430,7 @@ export class Globe {
     if (look.journeys) jobs.push(this.loadJourneys());
     if (look.trade) jobs.push(this.loadTrade());
     if (look.debris) jobs.push(this.loadDebris());
+    if (look.rings) jobs.push(this.loadRings());
     await Promise.all(jobs);
   }
 
@@ -485,6 +526,98 @@ export class Globe {
 
   get debris() { return this.junk?.meta ?? null; }
 
+  loadRings(): Promise<void> {
+    this.ringLoading ??= fetch(fresh('climate/temperature.json')).then((r) => r.json()).then((d) => {
+      this.ringSet = createRings(d);
+      this.ringSet.material.uniforms.uRes.value.set(innerWidth, innerHeight);
+      this.scene.add(this.ringSet.mesh);
+      this.markYear(this.marked);
+    });
+    this.ringLoading.catch(() => { this.ringLoading = null; });
+    return this.ringLoading;
+  }
+
+  /** The ring of one year stands out from the others (null: none does). */
+  markYear(year: number | null) {
+    this.marked = year;
+    if (this.ringSet) this.ringSet.material.uniforms.uMine.value = year === null ? -1 : year - this.ringSet.first;
+  }
+
+  /** The years of the rings, and the one being drawn now (null when they are not on show). */
+  get ringYear(): { from: number; to: number; year: number; base: number } | null {
+    const r = this.ringSet;
+    if (!r || this.look.rings <= 0) return null;
+    const head = r.material.uniforms.uHead.value as number;
+    return { from: r.first, to: r.last, year: Math.min(r.last, Math.floor(r.first + head * (r.last + 1 - r.first))), base: r.base };
+  }
+
+  /**
+   * A cut, as in a film: the picture rushes into the dark, `turn` changes the scene while nothing
+   * shows, and the new one bursts out. Resolves at that moment. For viewers who asked for less
+   * motion it is a plain dip to black. `keep`: only the camera jumps, what is playing goes on.
+   */
+  cut(turn: () => void, force = 1, keep = false): Promise<void> {
+    // A cut that comes on top of another takes its place: the scene of the first is skipped.
+    this.cutting?.done();
+    const at = this.cutting && this.cutting.t < 0 ? this.cutting.t : -CUT_IN;
+    return new Promise((done) => { this.cutting = { t: at, force: REDUCE.matches ? 0 : force, keep, turn, done }; });
+  }
+
+  /** Uncover the data of the scene from this place outwards, behind a front of light. */
+  strike(lon: number, lat: number, force = 1) {
+    lonLatToVec(lon, lat, 1, this.waveFrom);
+    this.wave = { t: 0, force: REDUCE.matches ? force * 0.25 : force };
+  }
+
+  /** Put the look of the moment in place at once: for a cut, while the screen is dark. */
+  private snap() {
+    const L = this.look, c = this.cur;
+    for (const k of ['clouds', 'cloudFlow', 'night', 'dim', 'desat', 'stars', 'atmo', 'exposure', 'relief', 'bloom', 'fires', 'iss', 'solar', 'satellites', 'debris',
+      'plates', 'cables', 'strikes', 'journeys', 'trade', 'rings', 'flyby', 'rockets'] as const) c[k] = L[k];
+    c.studio = L.sun === 'studio' ? 1 : 0;
+    c.dark = L.sun === 'night' ? 1 : 0;
+    c.hypso = L.style === 'relief' ? 1 : 0;
+    c.blueprint = L.style === 'blueprint' ? 1 : 0;
+    // These come up on their own once the lights are on: a set that has to be swapped starts dark.
+    c.pin = c.exag = c.lift = c.quakes = c.spots = c.atlas = c.airways = c.rocketYear = 0;
+    if (L.data !== this.dataShown || L.data) { c.dataMix = 0; this.frame = 0; }
+    // The wind and the currents have already been blowing when the lights come on.
+    const flow = L.flow ? this.flows[L.flow] : null;
+    if (this.flowShown && this.flowShown !== L.flow) this.flows[this.flowShown]?.clear();
+    this.flowShown = flow ? L.flow : null;
+    c.trail = flow ? 1 : 0;
+    for (let i = 0; flow && i < 45; i++) flow.step(1 / 30);
+  }
+
+  private updateCut(dt: number) {
+    const g = this.grain.uniforms;
+    const k = this.cutting;
+    if (!k) { g.uBurst.value = 0; g.uDip.value = 0; return; }
+    const was = k.t;
+    k.t += dt;
+    if (was < 0 && k.t >= 0) {
+      k.t = 0;
+      const turn = k.turn;
+      k.turn = null;
+      turn?.();
+      if (!k.keep) this.snap();
+      k.done();
+    }
+    if (k.t < 0) {
+      const p = 1 + k.t / CUT_IN;
+      g.uDip.value = p * p;
+      g.uBurst.value = p * p * 0.7 * k.force;
+    } else {
+      const p = Math.min(1, k.t / CUT_OUT);
+      g.uDip.value = (1 - p) * (1 - p);
+      g.uBurst.value = Math.exp(-k.t * 4.2) * k.force * (1 - Math.min(1, k.t / CUT_TAIL));
+      if (k.t >= CUT_TAIL && this.cutting === k) this.cutting = null;
+    }
+    // The rush comes from where the planet is.
+    const c = this.screenOf(new Vector3(0, 0, 0));
+    g.uFocus.value.set(Math.min(1.1, Math.max(-0.1, c.x / innerWidth)), Math.min(1.1, Math.max(-0.1, 1 - c.y / innerHeight)));
+  }
+
   loadFlyby(): Promise<void> {
     this.flybyLoading ??= fetch(fresh('sky/neo.json')).then((r) => r.json()).then((d) => {
       if (!d.path || !d.moon) throw new Error('no path');
@@ -569,6 +702,7 @@ export class Globe {
     this.spotT0 -= seconds;
     this.airT0 -= seconds;
     this.journeyT0 -= seconds;
+    this.ringT0 -= seconds;
     this.yearT0 -= seconds;
     if (this.yearRun) this.yearRun.t0 -= seconds;
     if (this.look.lapse > 0) this.timeOffset = Math.max(0, this.timeOffset + seconds * this.look.lapse * 3600e3);
@@ -594,6 +728,7 @@ export class Globe {
     if (!(within && was.airways > 0 && L.airways > 0)) this.airT0 = this.time;
     if (L.pulse > 0 && !(within && was.pulse > 0)) this.pulse?.reset();
     if (!(within && was.journeys > 0 && L.journeys > 0)) this.journeyT0 = this.time;
+    if (!(within && was.rings > 0 && L.rings > 0)) this.ringT0 = this.time;
     void this.prepare(this.look).catch(() => {});
     if (this.look.pin) lonLatToVec(this.look.pin.lon, this.look.pin.lat, 1, this.pinVec);
   }
@@ -663,11 +798,13 @@ export class Globe {
 
   private update(dt: number) {
     this.time += dt;
+    this.updateCut(dt);
     const L = this.look, c = this.cur;
     for (const k of ['clouds', 'cloudFlow', 'night', 'dim', 'desat', 'stars', 'atmo', 'exposure', 'relief', 'bloom'] as const) c[k] = approach(c[k], L[k], dt);
     c.fires = approach(c.fires, L.fires, dt, 1.2);
     c.iss = approach(c.iss, L.iss, dt, 2);
     c.studio = approach(c.studio, L.sun === 'studio' ? 1 : 0, dt, 1.4);
+    c.dark = approach(c.dark, L.sun === 'night' ? 1 : 0, dt, 1.4);
     c.pin = approach(c.pin, L.pin ? 1 : 0, dt, 2);
 
     // A day in a minute: the clock runs ahead while the look asks for it.
@@ -685,7 +822,8 @@ export class Globe {
     const camDir = cam.position.clone().normalize();
     const right = new Vector3().crossVectors(cam.up, camDir).normalize();
     this.studioVec.copy(camDir).addScaledVector(cam.up, 0.55).addScaledVector(right, -0.75).normalize();
-    const sun = this.sunVec.clone().lerp(this.studioVec, c.studio).normalize();
+    this.darkVec.copy(camDir).multiplyScalar(-1).addScaledVector(cam.up, 0.42).addScaledVector(right, -0.3).normalize();
+    const sun = this.sunVec.clone().lerp(this.studioVec, c.studio).lerp(this.darkVec, c.dark).normalize();
     const u = this.u;
     u.uSun.value.copy(sun);
     u.uTime.value = this.time;
@@ -727,7 +865,7 @@ export class Globe {
     // The comparison Sun takes the place of the distant one.
     c.solar = approach(c.solar, L.solar, dt, 1.2);
     this.sunBody.update(this.sunVec, cam, c.solar, this.time);
-    this.sun.mesh.visible = c.studio < 0.5 && c.solar < 0.3;
+    this.sun.mesh.visible = c.studio < 0.5 && c.dark < 0.5 && c.solar < 0.3;
     this.rig.reach = L.reach;
     this.grain.uniforms.uTime.value = this.time;
     if (this.sky) {
@@ -823,6 +961,17 @@ export class Globe {
       this.tradeSet.mesh.visible = c.trade > 0.002;
     }
 
+    // The rings of the years, a turn from January to December.
+    c.rings = approach(c.rings, L.rings, dt, 1.6);
+    if (this.ringSet) {
+      const m = this.ringSet.material.uniforms;
+      const k = L.ringReplay > 0 ? Math.min(1, Math.max(0, (this.time - this.ringT0) / L.ringReplay)) : 1;
+      // Quick through the first decades, slower towards ours.
+      m.uHead.value = 1 - (1 - k) ** 1.35;
+      m.uOpacity.value = c.rings;
+      this.ringSet.mesh.visible = c.rings > 0.002;
+    }
+
     // Pin.
     u.uPin.value.set(this.pinVec.x, this.pinVec.y, this.pinVec.z, c.pin);
     u.uPinScale.value = Math.min(1.2, Math.max(0.004, alt / 2.4));
@@ -862,9 +1011,18 @@ export class Globe {
         }
       }
     } else if (want) {
-      c.dataMix = Math.min(1, c.dataMix + dt * 0.9);
+      c.dataMix = Math.min(1, c.dataMix + dt * (this.wave ? 6 : 0.9));
     }
     u.uDataMix.value = c.dataMix * c.dataMix * (3 - 2 * c.dataMix);
+    // The wave: it waits for the data it has to uncover, then goes round to the other side.
+    const w = this.wave;
+    if (w) {
+      if (!L.data || this.dataShown === L.data) w.t += dt;
+      const p = Math.min(1, w.t / WAVE);
+      u.uWave.value.set(this.waveFrom.x, this.waveFrom.y, this.waveFrom.z, (1 - (1 - p) ** 2.2) * (Math.PI + 0.5));
+      u.uWaveLight.value = w.force * (1 - p) ** 1.4 * Math.min(1, p * 12);
+      if (p >= 1) this.wave = null;
+    } else { u.uWave.value.w = 10; u.uWaveLight.value = 0; }
     u.uSplit.value = this.compare ? this.compare.x * this.renderer.getPixelRatio() : -1;
     if (this.compare && this.dataShown && this.dataFrames.length > 1) {
       // Before and after: the first frame and the last measured one (projections stay out), still.
@@ -945,7 +1103,7 @@ export class Globe {
         this.spotShown = L.spots && this.spotSets[L.spots] ? L.spots : null;
         this.spotT0 = this.time;
       }
-    } else if (L.spots) c.spots = Math.min(1, c.spots + dt * 0.9);
+    } else if (L.spots) c.spots = Math.min(1, c.spots + dt * 1.6);
     const spotSet = this.spotShown ? this.spotSets[this.spotShown] : null;
     if (spotSet) {
       const m = spotSet.material.uniforms;
@@ -1059,7 +1217,7 @@ export class Globe {
           u.uAtlasYears.value = this.atlas.years.length;
         }
       }
-    } else if (want) c.atlas = Math.min(1, c.atlas + dt * 0.9);
+    } else if (want) c.atlas = Math.min(1, c.atlas + dt * 1.4);
     u.uAtlasMix.value = c.atlas * c.atlas * (3 - 2 * c.atlas);
     const at = (year: number) => Math.min(this.atlas.years.length - 1.001, Math.max(0, year - this.atlas.years[0]));
     const yi = at(this.year);

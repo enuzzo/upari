@@ -1,5 +1,9 @@
 # Notes for coding agents
 
+Upari (https://upari.earth) is a free documentary about the Earth, told through today's data on a
+3D globe, in twelve languages. It works when a visitor who knows nothing about the subject is
+struck in the first seconds, stays to the end of a story, and can trust every number on screen.
+
 ## Language
 
 Talk to the maintainer in Italian: every message they read (answers, summaries, questions,
@@ -19,3 +23,42 @@ Every view that shows data names its rights holders on screen, always visible, e
 the holder's own page in a new tab, with the licence when there is one. Holders live in
 `src/story/holders.ts`; every chapter declares `credit`, and an Explore layer without a
 chapter declares its own.
+
+Word facts as what was measured, not as a cause the data cannot isolate, and keep colour scales
+symmetric around zero: effect comes from the picture, never from stretching a number.
+
+## Storytelling (the maintainer's decisions)
+
+- Start with a bang, and make every scene land (22 December 2026). Visitors were leaving during
+  the first story because it opened slowly and its chapters held still for too long.
+- A narration is written in scenes divided by `|`, the same number in all twelve dictionaries (a test
+  checks it); a shot says its scene with `part`. Chapters where people suffer keep `impact: 'none'`.
+- No view made only of countries coloured by a number (6 December 2026): find the physical or
+  human picture behind it, or leave the view out.
+- Names are evocative, never didactic. Raised geometry is crisp and lit, never jagged.
+
+## Trying a change
+
+- `npm test` (a second): scales, astronomy, statistics on disk. `npm run build` also checks the
+  types, so a text missing from one of the twelve dictionaries stops it.
+- Types: `npx tsc --project tsconfig.app.json --noEmit`. Plain `npx tsc --noEmit` checks nothing here (the
+  root config only holds references) and always says yes.
+- `npm run dev` serves http://127.0.0.1:4181. In development `window.upari` exposes `jump(i, story)`
+  and `advance(seconds)`, which steps the engine without waiting.
+- `node tools/shots.mjs http://127.0.0.1:4181/ shots/<name> [chapters]` takes screenshots in
+  headless Chrome and cleans up after itself. `W=390 H=844 DPR=3 MOBILE=1` gives a phone.
+- Anything visible is checked by looking at it, on a desktop and on a phone held upright. The site
+  plays sound: mute it in any browser the maintainer may have open, and close the tab afterwards.
+- CelesTrak does not answer from the maintainer's Mac: satellites and debris exist only in the
+  workflow. A local stand-in says `LOCAL TEST` in its `source` and never goes into a build to publish.
+
+## What needs a yes
+
+A push to `main` publishes: the workflow tests, builds and uploads to upari.earth within minutes.
+Commit and push only when the maintainer asks for it, and run `gitleaks git --redact=100 .` first.
+Then follow the run to its end and look at the live page. Sending the letters in `docs/outreach/`,
+accounts and keys are always the maintainer's.
+
+The version in `package.json` goes up a minor for features and a patch for fixes.
+
+Ultima visita: 22/12/2026

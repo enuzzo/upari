@@ -16,6 +16,8 @@ export interface Shot {
 const MIN_DIST = 0.0035;
 const MAX_DIST = 26;
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+/** For a shot that opens on a cut: it is already moving, and comes to rest. */
+const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 const easeSine = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2;
 
 /** Visitors who asked their system for less motion: no idle drift, short flights without the zoom-out arc. */
@@ -34,7 +36,7 @@ export class CameraRig {
   frameShift = 0;
   private frameShiftTarget = 0;
   private vel = { lon: 0, lat: 0, zoom: 0 };
-  private flight: null | { from: Required<Shot>; to: Required<Shot>; t: number; dur: number; arc: number; resolve: () => void } = null;
+  private flight: null | { from: Required<Shot>; to: Required<Shot>; t: number; dur: number; arc: number; push: boolean; resolve: () => void } = null;
   /** Following a moving object (the station) instead of a place on the ground. */
   private focus: null | {
     target: () => { pos: Vector3; fwd: Vector3 };
@@ -127,8 +129,24 @@ export class CameraRig {
     return { lon: this.lon, lat: this.lat, dist: this.dist, tilt: this.tilt, heading: this.heading };
   }
 
-  /** Fly along the great circle, climbing when the journey is long. */
-  flyTo(shot: Shot, seconds?: number): Promise<void> {
+  /** Be there at once (while a cut hides it), with the planet where the framing wants it. */
+  cutTo(shot: Shot) {
+    this.unfocus();
+    this.settle = null;
+    const f = this.flight;
+    this.flight = null;
+    f?.resolve();
+    Object.assign(this, { tilt: 0, heading: 0, ...shot });
+    this.tiltLocked = shot.tilt !== undefined;
+    this.vel = { lon: 0, lat: 0, zoom: 0 };
+    this.frameShift = this.frameShiftTarget;
+    this.place();
+    this.applyOffset();
+  }
+
+  /** Fly along the great circle, climbing when the journey is long. `push`: the shot after a cut,
+   *  already in motion, that slows down into its framing. */
+  flyTo(shot: Shot, seconds?: number, push = false): Promise<void> {
     this.unfocus();
     this.flight?.resolve();
     const from = this.current();
@@ -143,9 +161,10 @@ export class CameraRig {
     const angle = Math.acos(MathUtils.clamp(a.dot(b), -1, 1));
     let dur = seconds ?? MathUtils.clamp(2.2 + angle * 1.6 + Math.abs(Math.log(to.dist / from.dist)) * 0.5, 2.4, 7);
     let arc = Math.max(0, Math.log(Math.min(MAX_DIST, 1.2 + angle * 1.1) / Math.max(from.dist, to.dist))) * Math.min(1, angle * 1.4);
+    if (push) arc = 0;
     if (reduce?.matches) { dur = Math.min(dur, 1.4); arc = 0; }
     this.vel = { lon: 0, lat: 0, zoom: 0 };
-    return new Promise((resolve) => { this.flight = { from, to, t: 0, dur, arc, resolve }; });
+    return new Promise((resolve) => { this.flight = { from, to, t: 0, dur, arc, push, resolve }; });
   }
 
   cancelFlight() {
@@ -166,7 +185,7 @@ export class CameraRig {
     if (this.flight) {
       const f = this.flight;
       f.t = Math.min(1, f.t + dt / f.dur);
-      const e = ease(f.t);
+      const e = f.push ? easeOut(f.t) : ease(f.t);
       const qa = new Quaternion(), va = lonLatToVec(f.from.lon, f.from.lat), vb = lonLatToVec(f.to.lon, f.to.lat);
       // Slerp the ground target on the sphere.
       const axis = new Vector3().crossVectors(va, vb);
@@ -175,7 +194,7 @@ export class CameraRig {
       if (axis.lengthSq() > 1e-10) { qa.setFromAxisAngle(axis.normalize(), ang * e); p = va.clone().applyQuaternion(qa); }
       this.lat = Math.asin(MathUtils.clamp(p.y, -1, 1)) / DEG;
       this.lon = Math.atan2(-p.z, p.x) / DEG;
-      const ld = MathUtils.lerp(Math.log(f.from.dist), Math.log(f.to.dist), easeSine(f.t)) + f.arc * Math.sin(Math.PI * f.t);
+      const ld = MathUtils.lerp(Math.log(f.from.dist), Math.log(f.to.dist), f.push ? e : easeSine(f.t)) + f.arc * Math.sin(Math.PI * f.t);
       this.dist = Math.exp(ld);
       this.tilt = MathUtils.lerp(f.from.tilt, f.to.tilt, e);
       this.heading = MathUtils.lerp(f.from.heading, f.to.heading, e);

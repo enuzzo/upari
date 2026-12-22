@@ -2,12 +2,14 @@ import type { Globe } from '../engine/globe';
 import { lonLatToVec, sunDirection } from '../engine/astro';
 import { loadCountries, placeBelow, type Country } from './geo';
 import { cssGradient } from '../engine/palettes';
-import { legendClasses, type Badge, type Chapter } from './chapters';
+import { legendClasses, type Badge, type Beat, type Chapter } from './chapters';
 import { STORIES, type Story } from './stories';
 import { showCredit } from './holders';
 import { showChart } from './charts';
 import { placeFacts } from './place';
 import { showProbe } from './probe';
+import { parts, readingTime, rollNumber } from './words';
+import type { Shot } from '../engine/camera';
 import { t, lang } from '../i18n';
 import { dayMonthShort, dayShort, monthYear, num, timeUtc } from '../i18n/format';
 
@@ -18,6 +20,18 @@ const roman = (i: number) => {
   for (const [v, r] of [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']] as [number, string][]) for (; n >= v; n -= v) out += r;
   return out;
 };
+
+/** Chapters are ready within a moment; past this many seconds the story does not wait for them. */
+const PATIENCE = 3;
+/** Seconds the first shot of a chapter takes to come to rest after the cut. */
+const PUSH = 3.4;
+const wait = (seconds: number) => new Promise<void>((r) => setTimeout(r, seconds * 1000));
+/** How hard a chapter's cut strikes. */
+export const FORCE = { none: 0, soft: 0.45, full: 1 } as const;
+
+/** Where the camera already is when a chapter opens, if the chapter does not say: a little
+ *  farther out and to the side, so that it is falling towards its first framing. */
+const approachTo = (s: Shot): Shot => ({ ...s, lon: s.lon - Math.min(16, 7 * s.dist), lat: s.lat * 0.9, dist: s.dist * 1.42 });
 
 interface Anchor { el: HTMLElement; lon: number; lat: number; alt: number; follow?: 'iss' }
 
@@ -30,6 +44,15 @@ export class Director {
   private frameRun = 0;
   private token = 0;
   private lineReady = false;
+  /** The scenes of the chapter's narration, and those still to be said on the shot of now. */
+  private lines: string[] = [];
+  private queue: string[] = [];
+  private said = '';
+  /** The moment (in the chapter's seconds) when the line on screen has been read. */
+  private readUntil = 0;
+  /** The camera has got to the last shot. */
+  private lastShot = false;
+  private stopRoll = () => {};
   private anchors: Anchor[] = [];
   private following = false;
   /** The viewer left the chapter (a place search): resuming restarts it. */
@@ -67,6 +90,8 @@ export class Director {
   /** Switch documentary: the rail shows its chapters; call go() to start it. */
   /** Called when the last chapter of a story ends, with the story that would follow. */
   onEnd: (next: Story) => void = () => {};
+  /** Called a moment before a chapter's cut and at the cut itself, with its force (0 to 1). */
+  onCut: (moment: 'rise' | 'hit' | 'turn', force: number) => void = () => {};
 
   storyById(id: string) { return STORIES.find((s) => s.id === id) ?? null; }
 
@@ -152,7 +177,18 @@ export class Director {
     if (!this.detour && c.chart && this.chartShown) showChart(c.chart);
     if (!this.detour) showProbe(!!c.probe);
     const token = this.token;
-    if (this.lineReady) void c.narrate(this.globe).catch(() => '').then((text) => { if (token === this.token && text) this.speak(text); });
+    if (this.lineReady) {
+      const k = this.lines.indexOf(this.said);
+      void c.narrate(this.globe).catch(() => '').then((text) => {
+        if (token !== this.token || !text) return;
+        // The same scene in the new words; a line of a shot of its own waits for the next one.
+        this.lines = parts(text);
+        this.queue = this.queue.length ? this.lines.slice(-this.queue.length) : [];
+        if (k >= 0) this.speak(this.lines[Math.min(k, this.lines.length - 1)]);
+        else if (this.playing) void this.frame(c, token, Math.max(0.01, this.elapsed));
+      });
+      void this.hero(c, token, false);
+    }
     if (!this.detour) {
       this.clearAnchors();
       if (c.follow === 'iss' && this.lineReady) this.anchorStation();
@@ -169,7 +205,7 @@ export class Director {
     if (v && this.chapter) {
       // Resuming: back to the chapter's framing, at the moment where it stopped.
       if (this.detour) this.go(this.index);
-      else if (this.elapsed > this.chapter.duration - 4) this.next();
+      else if (this.elapsed > this.chapter.duration - 2 && this.lastShot) this.next();
       else void this.frame(this.chapter, this.token, this.elapsed);
     }
   }
@@ -215,35 +251,63 @@ export class Director {
   next() { this.go((this.index + 1) % this.chapters.length); }
   prev() { this.go((this.index - 1 + this.chapters.length) % this.chapters.length); }
 
+  /** Play chapter i. The story cuts to it as a film does: the picture rushes into the dark and the
+   *  new scene bursts out of it, already moving, its data uncovered by a wave of light. */
   async go(i: number) {
-    const c = this.chapters[i];
+    const c = this.chapters[i], g = this.globe;
     $('next-story').classList.remove('on');
     const token = ++this.token;
+    this.frameRun++;
     this.index = i;
     this.detour = false;
     this.elapsed = 0;
     this.lineReady = false;
+    this.lastShot = false;
+    this.lines = [];
+    this.queue = [];
+    this.said = '';
+    this.readUntil = 0;
     this.following = false;
     this.closeDrawer();
+    this.playing = true;
+    this.showPlaying();
     this.chapterEls.forEach((li, k) => {
       li.classList.toggle('current', k === i);
       li.classList.toggle('done', k < i);
       this.progress(li, k < i ? 1 : 0);
     });
 
-    // Prefetch, so the planet changes as the words arrive.
+    // The old words leave while everything the new scene needs arrives.
     const cap = $('caption');
     cap.classList.add('out');
+    cap.classList.remove('slam');
     this.clearAnchors();
-    this.globe.setLook({ ...c.look });
-    const ready = this.globe.prepare(c.look);
-    this.legend(c);
-    this.chartShown = !c.chartAfter;
-    showChart(this.chartShown ? c.chart ?? null : null);
-    showProbe(!!c.probe);
-    await new Promise((r) => setTimeout(r, 650));
+    $('legend').classList.remove('on');
+    showChart(null);
+    showProbe(false);
+    const beatsJob = c.beats(g).catch(() => [] as Beat[]), textJob = c.narrate(g).catch(() => '');
+    const ready = Promise.all([g.prepare(c.look).catch(() => {}), beatsJob, textJob]);
+    await Promise.all([Promise.race([ready, wait(PATIENCE)]), wait(0.34)]);
+    const beats = await beatsJob;
     if (token !== this.token) return;
 
+    const force = FORCE[c.impact ?? 'full'];
+    const first = beats[0];
+    this.onCut('rise', force);
+    await g.cut(() => {
+      g.setLook({ ...c.look });
+      if (!first) return;
+      this.shift(first);
+      g.rig.cutTo(first.from ?? approachTo(first.shot));
+    }, force);
+    if (token !== this.token) return;
+    this.onCut('hit', force);
+    if (first && (c.wave ?? c.look.sun === 'studio')) g.strike(first.shot.lon, first.shot.lat, 0.35 + 0.65 * force);
+
+    this.legend(c);
+    this.chartShown = !c.chartAfter;
+    if (this.chartShown) showChart(c.chart ?? null);
+    showProbe(!!c.probe);
     $('cap-num').textContent = roman(i);
     $('cap-kicker').textContent = c.kicker;
     $('cap-kind').textContent = c.kind ? t.kinds[c.kind] : '';
@@ -252,17 +316,53 @@ export class Director {
     $('cap-title').textContent = c.title;
     showCredit($('cap-credit'), c.credit);
     $('cap-line').innerHTML = '';
+    $('cap-hero').hidden = true;
+    void cap.offsetWidth;
+    cap.classList.toggle('slam', force > 0);
     cap.classList.remove('out', 'hidden');
 
-    void this.frame(c, token);
-    await ready.catch(() => {});
-    const text = await c.narrate(this.globe).catch(() => '');
+    void this.frame(c, token, 0, beats);
+    this.lines = parts(await textJob);
     if (token !== this.token) return;
-    this.speak(text);
+    // The scenes that no shot claims follow one another on the first.
+    const claimed = new Set(beats.map((b) => b.part));
+    this.queue = this.lines.filter((_, k) => k > 0 && !claimed.has(k));
+    this.speak(this.lines[0] ?? '');
     this.lineReady = true;
+    void this.hero(c, token, force > 0);
     if (c.follow === 'iss') this.anchorStation();
     void this.pin(c, token);
     void this.badges(c, token);
+    void this.ahead(i, token);
+  }
+
+  /** What the next chapter needs comes in while this one plays, so that its cut is clean. */
+  private async ahead(i: number, token: number) {
+    await wait(2.5);
+    const next = this.chapters[i + 1];
+    if (token !== this.token || !next) return;
+    await this.globe.prepare(next.look).catch(() => {});
+    if (token === this.token) await next.narrate(this.globe).catch(() => '');
+  }
+
+  /** The figure of the chapter, large, its digits rolling into place. */
+  private async hero(c: Chapter, token: number, roll: boolean) {
+    const el = $('cap-hero');
+    this.stopRoll();
+    if (c.hero === undefined) { el.hidden = true; return; }
+    const f = (await c.detail(this.globe).catch(() => null))?.facts.at(c.hero);
+    if (token !== this.token) return;
+    el.hidden = !f;
+    if (!f) return;
+    el.querySelector('span')!.textContent = f.label;
+    if (roll) this.stopRoll = rollNumber(el.querySelector('b')!, f.value);
+    else el.querySelector('b')!.textContent = f.value;
+  }
+
+  /** The planet where the shot wants it on screen. */
+  private shift(b: Beat) {
+    if (this.drawerOpen) return;
+    this.globe.rig.setFrameShift((this.globe.rig.portrait ? b.portraitShift : b.frameShift) ?? 0.14);
   }
 
   /** The labels a chapter puts on the globe. */
@@ -282,57 +382,95 @@ export class Director {
   }
 
   /** Camera choreography for a chapter. */
-  private async frame(c: Chapter, token: number, from = 0) {
-    const run = ++this.frameRun;
-    const beats = await c.beats(this.globe).catch(() => []);
+  private async frame(c: Chapter, token: number, from = 0, ready?: Beat[]) {
+    const run = ++this.frameRun, rig = this.globe.rig;
+    const beats = ready ?? await c.beats(this.globe).catch(() => [] as Beat[]);
     if (token !== this.token || run !== this.frameRun) return;
-    // Starting later (a seek): skip the beats already over, counting a flight as about four
-    // seconds when the chapter does not say, and enter the current one by a quick flight.
+    const live = () => token === this.token && run === this.frameRun && this.playing;
+    const flight = (b: Beat, k: number) => b.seconds ?? (k === 0 || b.from ? PUSH : 4);
+    // Starting later (a seek, a pause): skip the beats already over, counting each flight and
+    // hold as written, and enter the current one by a quick flight.
     let t = 0, skip = 0, holdLeft = -1;
     if (from > 0) {
+      const claimed = new Set(beats.map((b) => b.part));
+      const free = this.lines.filter((_, k) => k === 0 || !claimed.has(k));
+      let n = 0;
+      for (let at = 0; n < free.length - 1 && (at += readingTime(free[n])) <= from;) n++;
+      let line = free[n] ?? '', rest = free.slice(n + 1);
       for (; skip < beats.length; skip++) {
-        const b = beats[skip], fly = b.seconds ?? 4, hold = b.hold ?? 0;
+        const b = beats[skip], fly = flight(b, skip), hold = b.hold ?? 0;
+        const own = b.say ?? (b.part !== undefined ? this.lines[b.part] : undefined);
+        if (own) { line = own; rest = []; }
         if (t + fly + hold > from) { holdLeft = Math.min(hold, t + fly + hold - from); break; }
         t += fly + hold;
-        if (b.look) this.globe.setLook({ ...c.look, ...b.look }, !!b.keep);
+        if (b.look && skip < beats.length - 1) this.globe.setLook({ ...c.look, ...b.look }, !!b.keep);
       }
       if (skip >= beats.length) skip = beats.length - 1;
+      this.lastShot = false;
+      this.queue = rest;
+      if (line && line !== this.said) this.speak(line);
     }
-    for (const [k, b] of beats.entries()) {
+    for (const [k, beat] of beats.entries()) {
       if (k < skip) continue;
-      this.globe.rig.drift = 0;
-      if (b.look) this.globe.setLook({ ...c.look, ...b.look }, !!b.keep);
-      if (b.clear || b.badges) this.clearAnchors();
-      if (b.say) this.speak(b.say);
-      for (const badge of b.badges ?? []) this.addBadge(badge);
-      if (this.globe.rig.portrait && !this.drawerOpen) this.globe.rig.setFrameShift(b.portraitShift ?? 0.14);
-      else if (!this.drawerOpen) this.globe.rig.setFrameShift(b.frameShift ?? 0.14);
-      await this.globe.rig.flyTo(b.shot, k === skip && from > 0 ? 1.2 : b.seconds);
-      if (token !== this.token || run !== this.frameRun || !this.playing) return;
-      this.globe.rig.drift = b.drift ?? 0;
-      const hold = k === skip && holdLeft >= 0 ? holdLeft : b.hold;
-      if (hold) {
-        this.following = !!b.follow;
-        const until = this.elapsed + hold;
-        while (this.elapsed < until) {
-          await new Promise((r) => setTimeout(r, 150));
-          if (token !== this.token || run !== this.frameRun || !this.playing) return;
-        }
-        this.following = false;
+      const b = this.staged(c, beats[k - 1], beat);
+      const entering = k === skip && from > 0;
+      rig.drift = 0;
+      const look = () => { if (b.look) this.globe.setLook({ ...c.look, ...b.look }, !!b.keep); };
+      if (b.from && k > 0 && !entering) {
+        // A cut inside the chapter: the same scene from another place, lighter than the one that opened it.
+        const force = FORCE[c.impact ?? 'full'] * 0.5;
+        if (b.clear || b.badges) this.clearAnchors();
+        await this.globe.cut(() => { look(); this.shift(b); rig.cutTo(b.from!); }, force, true);
+        if (!live()) return;
+        this.onCut('turn', force);
+      } else {
+        look();
+        if (b.clear || b.badges) this.clearAnchors();
+        this.shift(b);
       }
+      const said = b.say ?? (b.part !== undefined ? this.lines[b.part] : undefined);
+      if (said && !entering) { this.queue = []; this.speak(said); }
+      for (const badge of b.badges ?? []) this.addBadge(badge);
+      await rig.flyTo(b.shot, entering ? 1.2 : flight(b, k), !entering && (k === 0 || !!b.from));
+      if (!live()) return;
+      rig.drift = b.drift ?? 0;
+      if (k === beats.length - 1 && !b.hold) break;
+      // A shot stays as long as it was given, and never less than its words need.
+      const hold = entering && holdLeft >= 0 ? holdLeft : b.hold ?? 0;
+      this.following = !!b.follow;
+      const until = this.elapsed + hold;
+      while (this.elapsed < until || this.reading) {
+        await wait(0.12);
+        if (!live()) return;
+      }
+      this.following = false;
     }
     if (c.follow === 'iss') this.following = true;
     if (c.approach === 'iss' && this.globe.station.altKm > 0) {
       const s = this.globe.station;
       // About 350 m behind and above the station, with the Earth rolling by underneath.
-      await this.globe.rig.focusOn(() => ({ pos: s.position, fwd: s.velocity }), { dist: 0.000055, yaw: 28, pitch: 22 }, 12);
-      if (token !== this.token || !this.playing) return;
-      const line = await c.arrive?.(this.globe).catch(() => '');
-      if (line && token === this.token) this.speak(line);
+      await rig.focusOn(() => ({ pos: s.position, fwd: s.velocity }), { dist: 0.000055, yaw: 28, pitch: 22 }, 7);
+      if (!live()) return;
+      const last = await c.arrive?.(this.globe).catch(() => '');
+      if (last && token === this.token) this.speak(last);
     }
+    this.lastShot = true;
   }
 
+  /** A close shot in another part of the world is cut to, not flown to: only the wide ones that
+   *  close a chapter pull back in one movement, and the sober chapters never cut. */
+  private staged(c: Chapter, before: Beat | undefined, b: Beat): Beat {
+    if (!before || b.from || c.impact === 'none' || b.shot.dist > 3.3 || before.shot.dist > 8) return b;
+    const away = lonLatToVec(before.shot.lon, before.shot.lat).angleTo(lonLatToVec(b.shot.lon, b.shot.lat));
+    return away > 0.75 ? { ...b, from: approachTo(b.shot), seconds: PUSH } : b;
+  }
+
+  /** The words on screen still need time, or others of the same shot are waiting. */
+  private get reading() { return this.lineReady && (this.queue.length > 0 || this.elapsed < this.readUntil); }
+
   private speak(text: string) {
+    this.said = text;
+    this.readUntil = this.elapsed + readingTime(text);
     const el = $('cap-line');
     el.innerHTML = '';
     // Chinese and Japanese have no spaces: the words come from the segmenter.
@@ -346,7 +484,7 @@ export class Director {
       s.className = 'w';
       s.textContent = w;
       el.appendChild(s);
-      const delay = 120 + k++ * 70;
+      const delay = 90 + k++ * 38;
       setTimeout(() => s.classList.add('on'), delay);
     }
   }
@@ -366,7 +504,7 @@ export class Director {
     if (!c.pin) return;
     const p = await c.pin(this.globe).catch(() => null);
     if (!p || token !== this.token) return;
-    this.globe.setLook({ ...c.look, pin: { lon: p.lon, lat: p.lat } });
+    this.globe.setLook({ ...c.look, pin: { lon: p.lon, lat: p.lat } }, true);
     setTimeout(() => {
       if (token !== this.token) return;
       const el = document.createElement('div');
@@ -509,10 +647,14 @@ export class Director {
     const c = this.chapter;
     if (c && this.playing && this.lineReady && !this.drawerOpen) {
       this.elapsed += dt;
+      if (this.queue.length && this.elapsed >= this.readUntil) this.speak(this.queue.shift()!);
       if (c.chart && !this.chartShown && !this.detour && this.elapsed >= (c.chartAfter ?? 0)) { this.chartShown = true; showChart(c.chart); }
       const li = this.chapterEls[this.index];
       if (!li.classList.contains('scrub')) this.progress(li, Math.min(1, this.elapsed / c.duration));
-      if (this.elapsed >= c.duration) {
+      // The chapter ends when its time is over, its last shot has come and its words have been read;
+      // a language that needs more words gets the seconds for them.
+      const over = this.elapsed - c.duration;
+      if (over >= 0 && ((this.lastShot && !this.reading) || over > 25)) {
         if (this.index === this.chapters.length - 1) {
           // The end: leave the viewer free to explore, and offer the next story.
           this.setPlaying(false);
@@ -553,7 +695,7 @@ export class Director {
       a.el.style.transform = `translate(${p.x}px, ${Math.max(76, p.y)}px)`;
       // Near the right edge the words go on the other side of the point, so they stay on screen.
       const w = (a.el.firstElementChild as HTMLElement | null)?.offsetWidth ?? 0;
-      a.el.classList.toggle('left', p.x > innerWidth * 0.76 || p.x + w > innerWidth - 12);
+      a.el.classList.toggle('left', p.x > innerWidth * 0.76 || p.x + 44 + w > innerWidth - 12);
       // Within about 50 km the station itself is on screen: the label would sit on it.
       const onTop = a.follow === 'iss' && s.range < 0.008;
       a.el.style.visibility = p.visible && !onTop ? 'visible' : 'hidden';
@@ -564,6 +706,7 @@ export class Director {
     const frame = c?.clock === 'data' ? this.globe.dataFrameTime() : null;
     const dc = $('data-clock');
     const run = c?.clock === 'year' ? this.globe.yearRunning : null;
+    const ring = c?.clock === 'rings' ? this.globe.ringYear : null;
     const replay = c?.clock === 'replay' && c.replay ? this.globe.spotProgress() : null;
     const lapse = c?.clock === 'lapse' ? this.globe.timeOffset : null;
     const pulse = c?.clock === 'pulse' ? this.globe.pulseCount : null;
@@ -582,6 +725,12 @@ export class Director {
       $('data-from').textContent = String(run.from);
       $('data-to').textContent = String(run.to);
       $('data-dot').style.left = `${(((this.globe.year - run.from) / Math.max(1, run.to - run.from)) * 100).toFixed(2)}%`;
+      dc.classList.add('on');
+    } else if (ring) {
+      $('data-time').textContent = String(ring.year);
+      $('data-from').textContent = String(ring.from);
+      $('data-to').textContent = String(ring.to);
+      $('data-dot').style.left = `${(((ring.year - ring.from) / Math.max(1, ring.to - ring.from)) * 100).toFixed(2)}%`;
       dc.classList.add('on');
     } else if (lapse != null) {
       // The planet's clock, a day ahead of now at most.

@@ -7,6 +7,7 @@ import { loadCountries, placeBelow } from './geo';
 import { climate } from './charts';
 import { loadSpots } from '../engine/spots';
 import { seaName } from './places';
+import { more } from './words';
 import { t } from '../i18n';
 import { dayMonth, dayMonthYear, month, monthYear, num } from '../i18n/format';
 
@@ -35,6 +36,14 @@ export function midpoint(a: [number, number], b: [number, number]): [number, num
   const [x1, y1, z1] = v(a), [x2, y2, z2] = v(b);
   const x = x1 + x2, y = y1 + y2, z = z1 + z2;
   return [Math.atan2(y, x) / r, Math.atan2(z, Math.hypot(x, y)) / r];
+}
+
+/** The animals that have a scene of their own; the others are told in the panel. */
+const TOLD = ['tern', 'bartailed', 'humpback'];
+/** The sentence of one animal's journey, with its own figures. */
+function journeySay(s: Awaited<ReturnType<typeof journeys>>['j']['species'][number]) {
+  const c = t.migrazioni.species[s.key as keyof typeof t.migrazioni.species], f = s.fact;
+  return c?.say({ km: num(f.km), days: num(f.days ?? 0), hours: num(f.hours ?? 0), when: f.date ? dayMonthYear(f.date) : '' });
 }
 
 /** Each species in its colour. */
@@ -177,7 +186,7 @@ export const NATURE: Chapter[] = titled([
     kind: 'observed',
     mood: 'open', sound: 'forest',
     look: { ...LOOK, data: 'ndvi', dim: 0.35, desat: 0.65 },
-    duration: 23, clock: 'data',
+    duration: 13, hero: 0, clock: 'data',
     legend: legend(PALETTES.ndvi, 'ndvi'),
     narrate: async (g) => {
       const { meta, share, hi, lo } = await greenSeasons(g);
@@ -197,7 +206,10 @@ export const NATURE: Chapter[] = titled([
         source: t.verde.source,
       };
     },
-    beats: async () => [{ shot: { lon: 20, lat: 35, dist: 3.2 }, drift: 1.4 }],
+    beats: async () => [
+      { from: { lon: 62, lat: 60, dist: 4.2 }, shot: { lon: 18, lat: 42, dist: 2.0 }, seconds: 4, drift: 1.4, hold: 1.2 },
+      { shot: { lon: 22, lat: -6, dist: 2.7 }, seconds: 4, drift: 2, part: 1 },
+    ],
   },
   {
     id: 'carbonio',
@@ -206,7 +218,7 @@ export const NATURE: Chapter[] = titled([
     mood: 'curious',
     look: { ...LOOK, data: 'carbon', dim: 0.5, desat: 0.65 },
     // A year of breath on the globe first, then the same breath measured on Mauna Loa.
-    duration: 24, chart: 'co2', chartAfter: 12, clock: 'data',
+    duration: 13, hero: 0, chart: 'co2', chartAfter: 5, clock: 'data',
     legend: legend(PALETTES.carbon, 'carbon'),
     narrate: async () => {
       const d = await climate.co2();
@@ -225,15 +237,18 @@ export const NATURE: Chapter[] = titled([
         source: t.carbonio.source,
       };
     },
-    beats: async () => [{ shot: { lon: 30, lat: 48, dist: 4.4 }, drift: 1.0 }],
+    beats: async () => [
+      { from: { lon: -60, lat: 40, dist: 5.4 }, shot: { lon: 70, lat: 60, dist: 2.6 }, seconds: 4, drift: 1.4, hold: 1.2 },
+      { shot: { lon: 30, lat: 44, dist: 4.4 }, seconds: 4, drift: 2, part: 1 },
+    ],
   },
   {
     id: 'foreste',
     credit: ['hansen'],
     kind: 'observed',
     mood: 'grave', sound: 'forest',
-    look: { ...LOOK, data: 'forest', dim: 0.55, desat: 0.85, years: [2001, 2024], yearSeconds: 18, bloom: 1.3 },
-    duration: 24, clock: 'year',
+    look: { ...LOOK, data: 'forest', dim: 0.55, desat: 0.85, years: [2001, 2024], yearSeconds: 9, bloom: 1.3 },
+    duration: 13, impact: 'soft', hero: 1, clock: 'year',
     legend: legend(PALETTES.forest, 'forest'),
     narrate: async () => t.foreste.narrate((await forestMeta()).peak),
     detail: async () => {
@@ -249,7 +264,10 @@ export const NATURE: Chapter[] = titled([
         source: t.foreste.source,
       };
     },
-    beats: async () => [{ shot: { lon: -58, lat: -6, dist: 2.5 }, drift: 0.9, hold: 12 }, { shot: { lon: 108, lat: 2, dist: 2.6 }, seconds: 5, drift: 0.6 }],
+    beats: async () => [
+      { from: { lon: -90, lat: 18, dist: 3.6 }, shot: { lon: -57, lat: -9, dist: 1.35 }, seconds: 4, drift: 1.4, hold: 2.6 },
+      { from: { lon: 140, lat: 16, dist: 3 }, shot: { lon: 110, lat: 0, dist: 1.5 }, seconds: 4, drift: 2, part: 1 },
+    ],
   },
   {
     id: 'mangrovie',
@@ -257,7 +275,7 @@ export const NATURE: Chapter[] = titled([
     kind: 'observed',
     mood: 'calm', sound: 'waves',
     look: { ...LOOK, data: 'mangroves', dim: 0.62, desat: 0.75, bloom: 1.2 },
-    duration: 23, clock: 'data',
+    duration: 13, hero: 2, clock: 'data',
     legend: legend(PALETTES.mangroves, 'mangroves'),
     narrate: async (g) => {
       const m = await mangroveArea(g);
@@ -275,7 +293,10 @@ export const NATURE: Chapter[] = titled([
         source: t.mangrovie.source,
       };
     },
-    beats: async () => [{ shot: { lon: 89.4, lat: 21.9, dist: 1.5 }, drift: 0.5, hold: 11 }, { shot: { lon: 112, lat: -3, dist: 2.0 }, seconds: 5, drift: 0.6 }],
+    beats: async () => [
+      { from: { lon: 78, lat: 6, dist: 2.4 }, shot: { lon: 89.4, lat: 21.6, dist: 0.55 }, seconds: 4, drift: 1.4, hold: 1.5 },
+      { from: { lon: 140, lat: 10, dist: 2.6 }, shot: { lon: 114, lat: -1, dist: 1.5 }, seconds: 4, drift: 2, part: 1 },
+    ],
   },
   {
     id: 'integrita',
@@ -283,7 +304,7 @@ export const NATURE: Chapter[] = titled([
     kind: 'model',
     mood: 'grave', sound: 'forest',
     look: { ...LOOK, data: 'bii', dim: 0.5, desat: 0.85, bloom: 0.9 },
-    duration: 23, clock: 'data',
+    duration: 13, hero: -1, clock: 'data',
     legend: legend(PALETTES.bii, 'bii'),
     narrate: async (g) => t.integrita.narrate(num((await biiMeans(g)).at(-1)!.mean * 100)),
     detail: async (g) => {
@@ -294,7 +315,10 @@ export const NATURE: Chapter[] = titled([
         source: t.integrita.source,
       };
     },
-    beats: async () => [{ shot: { lon: 15, lat: 20, dist: 2.9 }, drift: 1.2 }],
+    beats: async () => [
+      { from: { lon: -30, lat: -14, dist: 4 }, shot: { lon: 22, lat: 2, dist: 2.3 }, seconds: 4, drift: 1.4, hold: 1.2 },
+      { shot: { lon: 82, lat: 26, dist: 2.3 }, seconds: 4, drift: 2, part: 1 },
+    ],
   },
   {
     id: 'neve',
@@ -302,7 +326,7 @@ export const NATURE: Chapter[] = titled([
     kind: 'observed',
     mood: 'calm', sound: 'ice',
     look: { ...LOOK, data: 'snow', dim: 0.5, desat: 0.55, clouds: 0 },
-    duration: 23, clock: 'data',
+    duration: 13, hero: 0, clock: 'data',
     legend: legend(PALETTES.snow, 'snow'),
     narrate: async (g) => {
       const s = await snowSeasons(g);
@@ -321,7 +345,10 @@ export const NATURE: Chapter[] = titled([
         source: t.neve.source,
       };
     },
-    beats: async () => [{ shot: { lon: 60, lat: 58, dist: 3.0 }, drift: 1.6 }],
+    beats: async () => [
+      { from: { lon: 20, lat: 20, dist: 4.2 }, shot: { lon: 95, lat: 62, dist: 2.2 }, seconds: 4, drift: 1.4, hold: 1.2 },
+      { shot: { lon: -80, lat: 60, dist: 2.8 }, seconds: 4, drift: 2, part: 1 },
+    ],
   },
   {
     id: 'aria',
@@ -329,7 +356,7 @@ export const NATURE: Chapter[] = titled([
     kind: 'reanalysis',
     mood: 'curious', sound: 'desert',
     look: { ...LOOK, data: 'aerosol', dim: 0.45, desat: 0.6, clouds: 0.1 },
-    duration: 22, clock: 'data',
+    duration: 12, clock: 'data',
     legend: legend(PALETTES.aerosol, 'aerosol'),
     narrate: async (g) => {
       const { meta, best, worstMonth } = await haziest(g);
@@ -349,15 +376,18 @@ export const NATURE: Chapter[] = titled([
         source: t.aria.source,
       };
     },
-    beats: async () => [{ shot: { lon: -10, lat: 18, dist: 3.1 }, drift: 1.2 }],
+    beats: async () => [
+      { from: { lon: 30, lat: -4, dist: 4 }, shot: { lon: -14, lat: 18, dist: 1.9 }, seconds: 4, drift: 1.4, hold: 1.2 },
+      { shot: { lon: 60, lat: 22, dist: 3.1 }, seconds: 4, drift: 2, part: 1 },
+    ],
   },
   {
     id: 'smog',
     credit: ['s5p', 'gibs'],
     kind: 'observed',
     mood: 'grave', sound: 'city',
-    look: { ...LOOK, data: 'no2', dim: 0.66, desat: 0.75, night: 0.4, sun: 'real' as const },
-    duration: 22, clock: 'data',
+    look: { ...LOOK, data: 'no2', dim: 0.66, desat: 0.75, night: 0.4, sun: 'night' as const },
+    duration: 12, clock: 'data',
     legend: legend(PALETTES.no2, 'no2'),
     narrate: async (g) => {
       const { best } = await dirtiest(g);
@@ -375,7 +405,14 @@ export const NATURE: Chapter[] = titled([
         source: t.smog.source,
       };
     },
-    beats: async () => [{ shot: { lon: 70, lat: 30, dist: 2.6 }, drift: 1.4 }],
+    beats: async (g) => {
+      // From the cities of Asia down to where the air is thickest.
+      const { best } = await dirtiest(g);
+      return [
+        { from: { lon: 20, lat: 14, dist: 4 }, shot: { lon: 78, lat: 28, dist: 2.1 }, seconds: 4, drift: 1.4, hold: 1 },
+        { shot: { lon: best.lon, lat: best.lat - 7, dist: 1.1, tilt: 26 }, seconds: 4, drift: 1.6, part: 1 },
+      ];
+    },
   },
   {
     id: 'ozono',
@@ -383,7 +420,7 @@ export const NATURE: Chapter[] = titled([
     kind: 'observed',
     mood: 'curious', sound: 'ice',
     look: { ...LOOK, data: 'ozone', dim: 0.55, desat: 0.6 },
-    duration: 23, clock: 'data',
+    duration: 13, hero: 0, clock: 'data',
     legend: legend(PALETTES.ozone, 'ozone'),
     narrate: async (g) => {
       const o = await ozoneHole(g);
@@ -401,15 +438,18 @@ export const NATURE: Chapter[] = titled([
         source: t.ozono.source,
       };
     },
-    beats: async () => [{ shot: { lon: 20, lat: -62, dist: 3.0 }, drift: 1.2 }],
+    beats: async () => [
+      { from: { lon: 90, lat: -24, dist: 4.4 }, shot: { lon: 20, lat: -74, dist: 2.3 }, seconds: 4, drift: 1.4, hold: 1.2 },
+      { shot: { lon: 60, lat: -62, dist: 3 }, seconds: 4, drift: 2, part: 1 },
+    ],
   },
   {
     id: 'petrolio',
     credit: ['cerulean'],
     kind: 'observed',
     mood: 'grave', sound: 'waves',
-    look: { ...LOOK, dim: 0.72, desat: 0.75, spots: 'slicks', spotReplay: 12, bloom: 1.2 },
-    duration: 22,
+    look: { ...LOOK, dim: 0.72, desat: 0.75, spots: 'slicks', spotReplay: 6, bloom: 1.2 },
+    duration: 12, impact: 'soft', hero: 0,
     legend: legend([[0, '#7fd6d0'], [1, '#d48bff']], 'slicks'),
     narrate: async () => {
       const s = await slickStats();
@@ -427,7 +467,10 @@ export const NATURE: Chapter[] = titled([
         source: t.petrolio.source(dayMonth(s.fetched)),
       };
     },
-    beats: async () => [{ shot: { lon: 50, lat: 22, dist: 3.0 }, drift: 0.9 }],
+    beats: async () => [
+      { from: { lon: 96, lat: -10, dist: 4 }, shot: { lon: 52, lat: 24, dist: 1.8 }, seconds: 4, drift: 1.4, hold: 2.4 },
+      { shot: { lon: 80, lat: 14, dist: 2.9 }, seconds: 4, drift: 2, part: 1 },
+    ],
   },
   {
     id: 'coralli',
@@ -435,7 +478,7 @@ export const NATURE: Chapter[] = titled([
     kind: 'observed',
     mood: 'grave', sound: 'reef',
     look: { ...LOOK, data: 'coral', dim: 0.6, desat: 0.7, bloom: 1.2 },
-    duration: 24, clock: 'data',
+    duration: 13, impact: 'soft', hero: 0, clock: 'data',
     legend: legend(PALETTES.coral, 'coral'),
     narrate: async (g) => {
       const r = await reefStress(g);
@@ -457,7 +500,10 @@ export const NATURE: Chapter[] = titled([
         source: t.coralli.source,
       };
     },
-    beats: async () => [{ shot: { lon: 150, lat: -12, dist: 2.9 }, drift: 1.0 }],
+    beats: async () => [
+      { from: { lon: 104, lat: 16, dist: 4 }, shot: { lon: 149, lat: -17, dist: 1.3 }, seconds: 4, drift: 1.4, hold: 1.2 },
+      { shot: { lon: 162, lat: -6, dist: 2.9 }, seconds: 4, drift: 2, part: 1 },
+    ],
   },
   {
     id: 'acido',
@@ -465,7 +511,7 @@ export const NATURE: Chapter[] = titled([
     kind: 'model',
     mood: 'grave', sound: 'waves',
     look: { ...LOOK, data: 'acid', dim: 0.6, desat: 0.7, bloom: 1.1 },
-    duration: 24, clock: 'data',
+    duration: 13, hero: 2, clock: 'data',
     legend: legend(PALETTES.acid, 'acid'),
     narrate: async (g) => {
       const a = await acidYears(g);
@@ -483,7 +529,10 @@ export const NATURE: Chapter[] = titled([
         source: t.acido.source,
       };
     },
-    beats: async () => [{ shot: { lon: -35, lat: 25, dist: 3.0 }, drift: 0.9 }],
+    beats: async () => [
+      { from: { lon: -80, lat: -10, dist: 4.2 }, shot: { lon: -38, lat: 30, dist: 2.4 }, seconds: 4, drift: 1.4, hold: 1.2 },
+      { shot: { lon: -150, lat: 14, dist: 3 }, seconds: 4, drift: 2, part: 1 },
+    ],
   },
   {
     id: 'migrazioni',
@@ -491,8 +540,8 @@ export const NATURE: Chapter[] = titled([
     kind: 'observed',
     mood: 'open', sound: 'waves',
     // A year in the lives of animals carrying a tag: all of them set off together, day by day.
-    look: { ...LOOK, dim: 0.9, desat: 0.85, atmo: 0.7, stars: 0.6, journeys: 1, journeyReplay: 26, bloom: 1.35 },
-    duration: 104,
+    look: { ...LOOK, dim: 0.9, desat: 0.85, atmo: 0.7, stars: 0.6, journeys: 1, journeyReplay: 11, bloom: 1.35 },
+    duration: 42, hero: 3,
     legend: journeyLegend,
     narrate: async (g) => {
       const j = await journeys(g);
@@ -508,14 +557,16 @@ export const NATURE: Chapter[] = titled([
           { value: `${num(by('bartailed').fact.km)} ${t.units.km}`, label: t.migrazioni.nonstop },
           { value: `${num(by('tern').fact.km)} ${t.units.km}`, label: t.migrazioni.farthest },
         ],
-        text: t.migrazioni.text,
+        text: more(t.migrazioni.text, ...j.j.species.filter((x) => !TOLD.includes(x.key)).map(journeySay)),
         source: t.migrazioni.source,
       };
     },
     beats: async (g) => {
       const j = await journeys(g);
-      const beats: Beat[] = [{ shot: { lon: -20, lat: -10, dist: 3.5 }, drift: 1.2, hold: 27 }];
+      const beats: Beat[] = [{ shot: { lon: -20, lat: -10, dist: 3.5 }, drift: 1.2, hold: 7 }];
+      // All six are on the map; three have a scene: the farthest, the one that never lands, the one of the deep.
       j.j.species.forEach((s, i) => {
+        if (!TOLD.includes(s.key)) return;
         const key = s.key as keyof typeof t.migrazioni.species;
         const c = t.migrazioni.species[key];
         if (!c) return;
@@ -524,16 +575,16 @@ export const NATURE: Chapter[] = titled([
         const mid = midpoint(f.from, f.to);
         const span = gc(f.from, f.to);
         beats.push({
-          shot: { lon: mid[0], lat: Math.max(-55, Math.min(55, mid[1])), dist: 2.7 + Math.min(1.1, span / 70) }, seconds: 4.5, drift: 0.6, hold: 4.5, clear: true,
+          shot: { lon: mid[0], lat: Math.max(-55, Math.min(55, mid[1])), dist: 2.7 + Math.min(1.1, span / 70) }, seconds: 3.2, drift: 0.6, hold: 1.8, clear: true,
           look: { cableFocus: i }, keep: true,
-          say: c.say({ km: num(f.km), days: num(f.days ?? 0), hours: num(f.hours ?? 0), when: f.date ? dayMonthYear(f.date) : '' }),
+          say: journeySay(s),
           badges: [
             { lon: f.from[0], lat: f.from[1], altKm: 0, title: c.from, sub: c.name },
             { lon: f.to[0], lat: f.to[1], altKm: 0, title: c.to, sub: `${num(f.km)} ${t.units.km}` },
           ],
         });
       });
-      beats.push({ shot: { lon: 40, lat: -20, dist: 3.5 }, seconds: 5, drift: 1.1, clear: true, look: { cableFocus: -1 }, keep: true, say: t.migrazioni.end });
+      beats.push({ shot: { lon: 40, lat: -20, dist: 3.5 }, seconds: 3.6, drift: 1.1, clear: true, look: { cableFocus: -1 }, keep: true, say: t.migrazioni.end });
       return beats;
     },
   },

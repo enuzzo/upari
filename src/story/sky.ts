@@ -42,7 +42,7 @@ export const SKY_CHAPTERS: Chapter[] = titled([
     mood: 'open',
     // The Sun as a body beside the Earth: to scale in size, much nearer than it really is.
     look: { ...SKY, solar: 1, reach: 1400, clouds: 1, bloom: 0.45 },
-    duration: 42,
+    duration: 23,
     narrate: async () => {
       const d = await climate.sun();
       return t.sole.narrate;
@@ -66,13 +66,13 @@ export const SKY_CHAPTERS: Chapter[] = titled([
         // On a phone held upright the Sun goes above the Earth instead of beside it: the camera
         // looks from 90° away along the Sun's meridian, over the pole, with that pole up.
         g.rig.portrait
-          ? { shot: s.lat <= 0 ? { lon: s.lon + 180, lat: -90 - s.lat, dist: 1400, heading: 180 } : { lon: s.lon + 180, lat: 90 - s.lat, dist: 1400 }, seconds: 7, hold: 7, portraitShift: 0 }
-          : { shot: { lon: s.lon - 90, lat: 12, dist: 1400 }, seconds: 7, hold: 7 },
+          ? { shot: s.lat <= 0 ? { lon: s.lon + 180, lat: -90 - s.lat, dist: 1400, heading: 180 } : { lon: s.lon + 180, lat: 90 - s.lat, dist: 1400 }, from: { lon: s.lon + 180, lat: s.lat <= 0 ? -90 - s.lat : 90 - s.lat, dist: 900, heading: s.lat <= 0 ? 180 : 0 }, seconds: 5, hold: 2.8, portraitShift: 0 }
+          : { from: { lon: s.lon - 74, lat: 6, dist: 820 }, shot: { lon: s.lon - 90, lat: 12, dist: 1400 }, seconds: 5, hold: 2.8 },
         // From behind the Earth: the face it sees, the last day of it at 304 Å, moving, and the
         // planet a small silhouette in front of it.
-        { shot: { lon: s.lon + 180 - 4, lat: -s.lat + 3, dist: 260 }, seconds: 6, hold: 9, portraitShift: 0.05 },
+        { shot: { lon: s.lon + 180 - 4, lat: -s.lat + 3, dist: 260 }, seconds: 4.3, hold: 1.5, part: 1, portraitShift: 0.05 },
         // Then close, with the Sun behind the planet as a measure.
-        { shot: { lon: s.lon + 180 - 18, lat: -s.lat * 0.5 + 8, dist: 4.2 }, seconds: 6, drift: 0.4 },
+        { shot: { lon: s.lon + 180 - 18, lat: -s.lat * 0.5 + 8, dist: 4.2 }, seconds: 4.3, drift: 0.4 },
       ];
     },
     pin: async (g) => {
@@ -86,7 +86,7 @@ export const SKY_CHAPTERS: Chapter[] = titled([
     kind: 'forecast',
     mood: 'open', sound: 'night',
     look: { ...SKY, data: 'aurora', clouds: 0.5, bloom: 0.9 },
-    duration: 26,
+    duration: 14,
     legend: legend(PALETTES.aurora, 'aurora'),
     narrate: async (g) => {
       const a = await aurora(g), p = darkPole(g);
@@ -108,9 +108,9 @@ export const SKY_CHAPTERS: Chapter[] = titled([
       // From above the oval; then at the limb, the oval on the horizon; then low and sideways,
       // where the curtains stand.
       return [
-        { shot: { lon: p.lon, lat: p.lat, dist: 2.3 }, drift: 2.2, hold: 5 },
-        { shot: { lon: p.lon + 10, lat: p.north ? 44 : -44, dist: 0.62, tilt: 74, heading: p.north ? 0 : 180 }, seconds: 6, drift: 0.5, hold: 5 },
-        { shot: { lon: p.lon + 15, lat: p.north ? 58 : -58, dist: 0.3, tilt: 50, heading: p.north ? 0 : 180 }, seconds: 6, drift: 0.6 },
+        { shot: { lon: p.lon, lat: p.lat, dist: 2.3 }, drift: 2.2, hold: 2 },
+        { shot: { lon: p.lon + 10, lat: p.north ? 44 : -44, dist: 0.62, tilt: 74, heading: p.north ? 0 : 180 }, seconds: 4.3, drift: 0.8, hold: 1, part: 1 },
+        { shot: { lon: p.lon + 15, lat: p.north ? 58 : -58, dist: 0.3, tilt: 50, heading: p.north ? 0 : 180 }, seconds: 4.3, drift: 0.6 },
       ];
     },
   },
@@ -120,7 +120,7 @@ export const SKY_CHAPTERS: Chapter[] = titled([
     kind: 'computed',
     mood: 'curious', sound: 'station',
     look: { ...SKY, satellites: 1, clouds: 0.6, dim: 0.25 },
-    duration: 24,
+    duration: 13, hero: 0,
     narrate: async (g) => {
       // The elements come from CelesTrak every morning; on a day they did not, say so.
       if (!(await g.loadSats().then(() => true).catch(() => false))) return t.satelliti.unavailable;
@@ -142,8 +142,8 @@ export const SKY_CHAPTERS: Chapter[] = titled([
       };
     },
     beats: async () => [
-      { shot: { lon: 10, lat: 25, dist: 4 }, drift: 1.5, hold: 7 },
-      { shot: { lon: -20, lat: 18, dist: 19 }, seconds: 6, drift: 0.8 },
+      { shot: { lon: 10, lat: 25, dist: 4 }, drift: 1.5, hold: 2.8 },
+      { shot: { lon: -20, lat: 18, dist: 19 }, seconds: 4.3, drift: 1.6, part: 1 },
     ],
   },
   {
@@ -152,7 +152,7 @@ export const SKY_CHAPTERS: Chapter[] = titled([
     kind: 'computed',
     mood: 'grave', sound: 'station',
     look: { ...SKY, debris: 1, satellites: 0.12, clouds: 0.5, dim: 0.35 },
-    duration: 25,
+    duration: 14,
     legend: {
       stops: [], get left() { return ''; }, get right() { return ''; }, get title() { return t.keys.debris; },
       classes: () => DEBRIS_EVENTS.map((name, i) => [DEBRIS_COLORS[i], name] as [string, string]),
@@ -171,8 +171,8 @@ export const SKY_CHAPTERS: Chapter[] = titled([
       };
     },
     beats: async () => [
-      { shot: { lon: 60, lat: 30, dist: 3.6 }, drift: 1.8, hold: 9 },
-      { shot: { lon: 100, lat: 62, dist: 5.2 }, seconds: 7, drift: 1.2 },
+      { shot: { lon: 60, lat: 30, dist: 3.6 }, drift: 1.8, hold: 3.6 },
+      { shot: { lon: 100, lat: 62, dist: 5.2 }, seconds: 5, drift: 1.2 },
     ],
   },
   {
@@ -181,7 +181,7 @@ export const SKY_CHAPTERS: Chapter[] = titled([
     kind: 'observed',
     mood: 'open',
     look: { sun: 'studio', clouds: 0.1, night: 0, dim: 0.55, desat: 0.6, atmo: 0.8, rockets: 1 },
-    duration: 30,
+    duration: 16, hero: 0,
     narrate: async () => {
       const d = await climate.launches(), soon = soonLaunches(d);
       return t.partenze.narrate({ flown: soon.flown, coming: soon.coming, year: num(d.past?.length ?? 0) });
@@ -207,10 +207,10 @@ export const SKY_CHAPTERS: Chapter[] = titled([
       const busy = busiestPad((d.past ?? []) as Launch[]) ?? first;
       return [
         // The rockets of these days climbing from their pads, with where each is going.
-        { shot: { lon: first.lon + 30, lat: first.lat * 0.6 + 8, dist: 2.4 }, drift: 0.6, hold: 11 },
+        { shot: { lon: first.lon + 30, lat: first.lat * 0.6 + 8, dist: 2.4 }, drift: 0.6, hold: 4.4 },
         // Then the whole year at once: every launch of the last twelve months leaves its pad
         // at the same moment, and the planet turns to show them all.
-        { shot: { lon: busy.lon + 25, lat: 24, dist: 3.9 }, seconds: 4, drift: 6, clear: true, look: { rockets: 0, rocketYear: 1 } },
+        { shot: { lon: busy.lon + 25, lat: 24, dist: 3.9 }, seconds: 3, drift: 6, clear: true, part: 1, look: { rockets: 0, rocketYear: 1 } },
       ];
     },
     badges: async () => {
@@ -228,8 +228,8 @@ export const SKY_CHAPTERS: Chapter[] = titled([
     credit: ['cneos'],
     kind: 'observed',
     mood: 'curious', sound: 'night',
-    look: { sun: 'studio', clouds: 0, night: 0, dim: 0.72, desat: 0.8, atmo: 0.7, spots: 'fireballs', spotReplay: 13, bloom: 1.3 },
-    duration: 32,
+    look: { sun: 'studio', clouds: 0, night: 0, dim: 0.72, desat: 0.8, atmo: 0.7, spots: 'fireballs', spotReplay: 6, bloom: 1.3 },
+    duration: 18, hero: 0,
     narrate: async () => {
       const f = await fireballs();
       return t.bolidi.narrate({ count: num(f.count), year: f.first.slice(0, 4), kt: num(f.top[3]), topYear: f.top[0].slice(0, 4), falls: num(f.falls) });
@@ -252,9 +252,9 @@ export const SKY_CHAPTERS: Chapter[] = titled([
       const b = f.list[f.biggestFall];
       return [
         // Every one in the order they came, the falls of those whose direction is known.
-        { shot: { lon: 30, lat: 20, dist: 3.4 }, drift: 2.2, hold: 14 },
+        { shot: { lon: 30, lat: 20, dist: 3.4 }, drift: 2.2, hold: 5.6 },
         // Then the largest of those, falling again and again, seen from the side.
-        { shot: { lon: b[2] + 1, lat: b[1] - 4.5, dist: 0.22, tilt: 60 }, seconds: 6, drift: 0, look: { meteorLoop: f.biggestFall } },
+        { shot: { lon: b[2] + 1, lat: b[1] - 4.5, dist: 0.22, tilt: 60 }, seconds: 4.3, drift: 0, part: 1, look: { meteorLoop: f.biggestFall } },
       ];
     },
     badges: async () => {
@@ -269,7 +269,7 @@ export const SKY_CHAPTERS: Chapter[] = titled([
     mood: 'curious',
     // The real path of the pass around the Earth, and the Moon's orbit for scale.
     look: { ...SKY, flyby: 1, reach: 400, clouds: 1 },
-    duration: 25,
+    duration: 14, hero: 1,
     narrate: async () => {
       const d = await climate.neo(), o = d.list[0];
       return t.passaggi.narrate({ name: o.name, day: dayMonth(o.time), km: num(Math.round((o.ld * KM_LD) / 1000) * 1000), ld: num(o.ld, 2) });
@@ -288,7 +288,7 @@ export const SKY_CHAPTERS: Chapter[] = titled([
     },
     beats: async (g) => [
       // Far enough to hold the Moon's orbit; the Earth is the speck in the middle.
-      { shot: { lon: vecToLonLat(sunDirection(g.now)).lon - 70, lat: 35, dist: 230 }, seconds: 6, drift: 0.8 },
+      { from: { lon: vecToLonLat(sunDirection(g.now)).lon - 100, lat: 20, dist: 26 }, shot: { lon: vecToLonLat(sunDirection(g.now)).lon - 70, lat: 35, dist: 230 }, seconds: 5.5, drift: 1.2 },
     ],
     badges: async (g) => {
       await g.loadFlyby();
@@ -310,7 +310,7 @@ export const SKY_CHAPTERS: Chapter[] = titled([
     kind: 'computed',
     mood: 'open', sound: 'station',
     look: { ...SKY, dim: 0.72 },
-    duration: 32, chart: 'voyager', probe: true,
+    duration: 18, chart: 'voyager', probe: true,
     narrate: async () => {
       const d = await climate.voyager();
       return t.voyager.narrate({ hours: num(d.v1.lightHours, 2), day: d.v1.lightDay ? dayMonth(d.v1.lightDay) : null });
@@ -335,8 +335,8 @@ export const SKY_CHAPTERS: Chapter[] = titled([
       return [
         // The Earth small and far: the diagram beside it is the picture.
         // The Earth out of the frame on a wide screen: the diagram and the spacecraft are the picture.
-        { shot: { lon: v1.lon + 180 + 12, lat: -v1.lat * 0.6 - 6, dist: 15 }, seconds: 6, drift: 0.12, hold: 12, frameShift: 0.75 },
-        { shot: { lon: v2.lon + 180 + 24, lat: -v2.lat, dist: 15 }, seconds: 5, drift: 0.1, frameShift: 0.75 },
+        { shot: { lon: v1.lon + 180 + 12, lat: -v1.lat * 0.6 - 6, dist: 15 }, seconds: 4.3, drift: 0.12, hold: 4.8, frameShift: 0.75 },
+        { shot: { lon: v2.lon + 180 + 24, lat: -v2.lat, dist: 15 }, seconds: 3.6, drift: 0.1, frameShift: 0.75 },
       ];
     },
   },

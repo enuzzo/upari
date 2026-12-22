@@ -39,16 +39,16 @@ const lin = (v: number, m: LayerMeta) => m.min + v * (m.max - m.min);
 
 export const DATA: Record<DataId, DataDef> = {
   chlorophyll: {
-    palette: PALETTES.chlorophyll, style: [0.35, 0.9, 1, 0], fps: 0.9, hold: 2.5,
+    palette: PALETTES.chlorophyll, style: [0.35, 0.9, 1, 0], fps: 1.4, hold: 2.5,
     decode: (v, m) => Math.pow(10, lin(v, m)),
     format: (x) => `${num(x, x < 1 ? 2 : 1)} mg/m³`,
   },
   sst: {
-    palette: PALETTES.sst, style: [0.55, 0.12, 1, 0], fps: 0.9, hold: 2.5,
+    palette: PALETTES.sst, style: [0.55, 0.12, 1, 0], fps: 1.4, hold: 2.5,
     decode: lin, format: (x) => `${num(x, 1)} °C`,
   },
   anomaly: {
-    palette: PALETTES.anomaly, style: [0.25, 0.6, 1, 0], fps: 0.9, hold: 2.5,
+    palette: PALETTES.anomaly, style: [0.25, 0.6, 1, 0], fps: 1.4, hold: 2.5,
     decode: lin, format: (x) => t.data.anomaly(`${x > 0 ? '+' : x < 0 ? '−' : ''}${num(Math.abs(x), 1)}`),
   },
   rain: {
@@ -57,15 +57,15 @@ export const DATA: Record<DataId, DataDef> = {
     format: (x) => (x < 0.1 ? t.data.rainTrace : t.data.rain(num(x, 1))),
   },
   ice: {
-    palette: PALETTES.ice, style: [0.8, 0.05, 1, 0], fps: 1.8, hold: 2.5,
+    palette: PALETTES.ice, style: [0.8, 0.05, 1, 0], fps: 2.6, hold: 2.5,
     decode: lin, format: (x) => t.data.ice(num(x)),
   },
   ndvi: {
-    palette: PALETTES.ndvi, style: [0.6, 0.15, 2, 0], fps: 0.9, hold: 2.5,
+    palette: PALETTES.ndvi, style: [0.6, 0.15, 2, 0], fps: 1.4, hold: 2.5,
     decode: lin, format: (x) => (x < 0.15 ? t.data.bare : t.data.ndvi(num(x, 2))),
   },
   coral: {
-    palette: PALETTES.coral, style: [0.35, 0.5, 1, 0], fps: 0.9, hold: 2.5,
+    palette: PALETTES.coral, style: [0.35, 0.5, 1, 0], fps: 1.4, hold: 2.5,
     decode: lin, format: (x) => (x < 1 ? t.data.noStress : t.data.coral(num(x, 1))),
   },
   forest: {
@@ -73,19 +73,19 @@ export const DATA: Record<DataId, DataDef> = {
     decode: (v) => 2000 + Math.round(v * 25.5), format: (x) => t.data.forest(x),
   },
   aerosol: {
-    palette: PALETTES.aerosol, style: [0.2, 0.08, 0, 1], fps: 0.9, hold: 2.5,
+    palette: PALETTES.aerosol, style: [0.2, 0.08, 0, 1], fps: 1.4, hold: 2.5,
     decode: lin, format: (x) => t.data.aerosol(num(x, 2)),
   },
   ozone: {
-    palette: PALETTES.ozone, style: [0.35, 0.3, 0, 1], fps: 0.9, hold: 2.5,
+    palette: PALETTES.ozone, style: [0.35, 0.3, 0, 1], fps: 1.4, hold: 2.5,
     decode: lin, format: (x) => t.data.ozone(num(x)),
   },
   no2: {
-    palette: PALETTES.no2, style: [0.15, 0.9, 0, 1], fps: 0.9, hold: 2.5,
+    palette: PALETTES.no2, style: [0.15, 0.9, 0, 1], fps: 1.4, hold: 2.5,
     decode: (v, m) => Math.pow(10, lin(v, m)), format: (x) => t.data.no2(num(x / 1e15, 1)),
   },
   snow: {
-    palette: PALETTES.snow, style: [0.95, 0.04, 2, 0], fps: 0.9, hold: 2.5,
+    palette: PALETTES.snow, style: [0.95, 0.04, 2, 0], fps: 1.4, hold: 2.5,
     decode: lin, format: (x) => (x < 5 ? t.data.noSnow : t.data.snow(num(x))),
   },
   mhw: {
@@ -95,7 +95,7 @@ export const DATA: Record<DataId, DataDef> = {
   },
   odiac: {
     // log10(1 + tonnes of CO2 per km² per year) over log10(1 + max).
-    palette: PALETTES.odiac, style: [0.0, 1.0, 2, 0], fps: 0.5, hold: 3,
+    palette: PALETTES.odiac, style: [0.0, 1.0, 2, 0], fps: 0.7, hold: 3,
     decode: (v, m) => Math.pow(1 + m.max, v) - 1, format: (x) => (x < 1 ? t.data.odiacNone : t.data.odiac(num(x, x < 100 ? 1 : 0))),
   },
   lightning: {
@@ -113,7 +113,7 @@ export const DATA: Record<DataId, DataDef> = {
     decode: lin, format: (x) => t.data.so2(num(x, 1)),
   },
   sealevel: {
-    palette: PALETTES.sealevel, style: [0.4, 0.3, 1, 0], fps: 0.9, hold: 2.5,
+    palette: PALETTES.sealevel, style: [0.4, 0.3, 1, 0], fps: 1.4, hold: 2.5,
     decode: lin, format: (x) => t.data.sealevel(`${x > 0 ? '+' : x < 0 ? '−' : ''}${num(Math.abs(x * 100))}`),
   },
   waves: {
@@ -126,12 +126,12 @@ export const DATA: Record<DataId, DataDef> = {
     decode: lin, format: (x) => (x < 3 ? t.data.shipsLow : x < 5 ? t.data.shipsMid : t.data.shipsHigh),
   },
   built: {
-    palette: PALETTES.built, style: [0.0, 1.0, 2, 0], fps: 0.8, hold: 3,
+    palette: PALETTES.built, style: [0.0, 1.0, 2, 0], fps: 1.2, hold: 3,
     decode: (v) => v * v * 100, format: (x) => (x < 1 ? t.data.notBuilt : t.data.built(num(x))),
   },
   mangroves: {
     // Square root of the mangrove share of each 0.05° cell, like the built-up land.
-    palette: PALETTES.mangroves, style: [0.0, 1.0, 0, 0], fps: 0.7, hold: 3,
+    palette: PALETTES.mangroves, style: [0.0, 1.0, 0, 0], fps: 1.0, hold: 3,
     decode: (v) => v * v * 100, format: (x) => (x < 1 ? t.data.noMangroves : t.data.mangroves(num(x))),
   },
   nightlights: {
@@ -150,7 +150,7 @@ export const DATA: Record<DataId, DataDef> = {
     decode: lin, format: (x) => t.data.carbon(`${x > 0 ? '+' : x < 0 ? '−' : ''}${num(Math.abs(x), 1)}`),
   },
   bii: {
-    palette: PALETTES.bii, style: [0.35, 0.55, 2, 0], fps: 0.5, hold: 3,
+    palette: PALETTES.bii, style: [0.35, 0.55, 2, 0], fps: 0.7, hold: 3,
     decode: (v) => v * 100, format: (x) => t.data.bii(num(x)),
   },
   aurora: {

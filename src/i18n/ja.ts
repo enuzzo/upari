@@ -449,7 +449,6 @@ const ja: Dict = {
   } as Record<string, string>,
 
   charts: {
-    temperature: (day: string, anomaly: string) => `地球全体の平均気温を一日ずつ。線の一本一本が一年だ。${day}：1991–2020年との差${anomaly} °C。`,
     co2: (day: string) => `Mauna Loa（ハワイ）の大気中の二酸化炭素、1958年からの月平均。最新の測定：${day}。`,
     sun: (day: string, time: string) => `${day} ${time} UTCの太陽、波長171オングストローム：約100万度の鉄が放つ光。`,
     neo: (name: string, day: string, ld: string) => `これから接近する小惑星、月までの距離を単位に。${name}は${day}に、月までの距離の${ld}倍のところを通過する。`,
@@ -584,7 +583,7 @@ const ja: Dict = {
 
   pianeta: {
     title: '地球', kicker: 'いま',
-    narrate: 'これが、いまこの瞬間の地球だ。半分は昼、半分は夜。昼と夜の境目は、赤道の上を時速1,670kmですべっていく。',
+    narrate: 'これが、いまこの瞬間の地球だ。|半分は昼、半分は夜。昼と夜の境目は、赤道の上を時速1,670kmですべっていく。',
     facts: [
       ['1,670 km/h', '赤道での自転の速さ'],
       ['8分20秒', '太陽の光がここに届くまでの時間'],
@@ -595,7 +594,7 @@ const ja: Dict = {
   },
   termometro: {
     title: '温度計', kicker: '1940年から毎日',
-    narrate: (p: { value: string; anomaly: string }) => `線の一本一本が、1940年から今日までの一年だ。地球全体の平均気温を、一日ずつたどっている。最新の測定は数日前のもので、${p.value}度、1991–2020年の平均との差は${p.anomaly}度。暖かい線ほど、最近の年である。`,
+    narrate: (p: { value: string; anomaly: string }) => `線の一本一本が、1940年から今日までの一年だ。地球全体の平均気温を、一日ずつたどっている。|最新の測定は数日前のもので、${p.value}度、1991–2020年の平均との差は${p.anomaly}度。暖かい線ほど、最近の年である。`,
     anomaly: (day: string, preliminary: boolean) => `1991–2020年との差、${day}${preliminary ? '（速報値）' : ''}`,
     record: (day: string) => `観測史上最も暑かった日、${day}`,
     sea: (day: string) => `南緯60°から北緯60°までの海、1991–2020年との差、${day}`,
@@ -604,7 +603,7 @@ const ja: Dict = {
   },
   respiro: {
     title: '息吹', kicker: '今日の風',
-    narrate: (p: { where: string; kmh: string }) => `大気は、ひとときも止まらない。これが今日の風だ。熱帯の熱を極へと運ぶ、目に見えない川。いま最も強い風が吹いているのは${p.where}、時速${p.kmh}kmに達している。`,
+    narrate: (p: { where: string; kmh: string }) => `大気は、ひとときも止まらない。これが今日の風だ。熱帯の熱を極へと運ぶ、目に見えない川。|いま最も強い風が吹いているのは${p.where}、時速${p.kmh}kmに達している。`,
     strongest: (coords: string) => `いま最も強い風、${coords}`,
     facts: [
       ['10 m', '風を測る地上からの高さ'],
@@ -616,7 +615,7 @@ const ja: Dict = {
   },
   tempeste: {
     title: '嵐', kicker: '過去10日間の熱帯低気圧と、その進路の予報',
-    narrate: (p: { count: number; name: string; kmh: string }) => `この10日間に活動した熱帯低気圧は${p.count === 1 ? 'ひとつ' : `${p.count}個`}。その進路を、1時間ごとにたどる。最も強かった${p.name}は、時速${p.kmh}kmに達する風を吹かせた。`,
+    narrate: (p: { count: number; name: string; kmh: string }) => `この10日間に活動した熱帯低気圧は${p.count === 1 ? 'ひとつ' : `${p.count}個`}。その進路を、1時間ごとにたどる。|最も強かった${p.name}は、時速${p.kmh}kmに達する風を吹かせた。`,
     none: 'この10日間、熱帯低気圧はひとつもなかった。めったにない小休止だ。残るのは、今日の風である。',
     count: '過去10日間の熱帯低気圧',
     strongest: (name: string) => `最も強い風、${name}`,
@@ -626,7 +625,7 @@ const ja: Dict = {
   },
   fulmini: {
     title: '稲妻', kicker: '直近30分と、20年',
-    narrate: (p: { count: string }) => `記録された直近30分の間に、GOES衛星は南北アメリカとその周りの海の上で${p.count}回の稲妻を数えた。それがここに、ひとつずつ現れる。その下にあるのは、宇宙から見た20年分の稲妻の地図。稲妻がとくに多いのは、熱帯の暖かい陸地、アフリカ中部、そしてマラカイボ湖の上空だ。`,
+    narrate: (p: { count: string }) => `記録された直近30分の間に、GOES衛星は南北アメリカとその周りの海の上で${p.count}回の稲妻を数えた。それがここに、ひとつずつ現れる。|その下にあるのは、宇宙から見た20年分の稲妻の地図。稲妻がとくに多いのは、熱帯の暖かい陸地、アフリカ中部、そしてマラカイボ湖の上空だ。`,
     halfHour: (day: string, from: string, to: string) => `南北アメリカ上空の稲妻（${day}、${from}から${to}まで）`,
     facts: [
       ['≈ 44', '地球全体で1秒間に起こる稲妻の数（平均）'],
@@ -645,7 +644,7 @@ const ja: Dict = {
   },
   correnti: {
     title: '海流', kicker: '海の中の川',
-    narrate: '波の下にも、海には海の川がある。メキシコ湾流は、地球上のすべての川を合わせた何十倍もの水を運び、熱帯のぬくもりを少しだけ、遠くヨーロッパまで届けている。',
+    narrate: '波の下にも、海には海の川がある。|メキシコ湾流は、地球上のすべての川を合わせた何十倍もの水を運び、熱帯のぬくもりを少しだけ、遠くヨーロッパまで届けている。',
     facts: [
       ['毎秒3,000万m³', 'フロリダ沖を流れるメキシコ湾流の水量'],
       ['毎秒120万m³', '世界中の川をすべて合わせた水量'],
@@ -656,7 +655,7 @@ const ja: Dict = {
   },
   calore: {
     title: '海の熱', kicker: '海面水温の一年',
-    narrate: (p: { when: string; today: boolean; where: string; temp: string | null }) => `海は、この星の巨大な暖房装置だ。${p.when}、いちばん温かい海は${p.where}、水温は${p.temp ? `${p.temp}度` : '32度以上'}${p.today ? 'に達している' : 'に達していた'}。夏には温かい水が北へのぼり、冬には南へ戻っていく。その一年を、わずか数秒で。`,
+    narrate: (p: { when: string; today: boolean; where: string; temp: string | null }) => `海は、この星の巨大な暖房装置だ。${p.when}、いちばん温かい海は${p.where}、水温は${p.temp ? `${p.temp}度` : '32度以上'}${p.today ? 'に達している' : 'に達していた'}。|夏には温かい水が北へのぼり、冬には南へ戻っていく。その一年を、わずか数秒で。`,
     hottest: (when: string, coords: string) => `${when}のいちばん温かい海、${coords}`,
     facts: [
       ['−1.8 °C', '海水が凍りはじめる温度'],
@@ -675,7 +674,7 @@ const ja: Dict = {
   },
   febbre: {
     title: '海の発熱', kicker: '一年間、平年との比較',
-    narrate: (p: { when: string; today: boolean; pct: string }) => `赤は平年より温かい海、青は冷たい海。ひと月ごとに、一年分。${p.when}、平年より温かい海は、海洋全体の${p.pct}%${p.today ? 'に及んでいる' : 'に及んでいた'}。`,
+    narrate: (p: { when: string; today: boolean; pct: string }) => `赤は平年より温かい海、青は冷たい海。ひと月ごとに、一年分。|${p.when}、平年より温かい海は、海洋全体の${p.pct}%${p.today ? 'に及んでいる' : 'に及んでいた'}。`,
     share: '平年を上回る海面の割合',
     strongest: (where: string) => `${where}観測された最大の偏差`,
     over3: '+3超',
@@ -686,7 +685,7 @@ const ja: Dict = {
   },
   fioritura: {
     title: '花ひらく海', kicker: '植物プランクトンの一年',
-    narrate: '緑の輝きのひとつひとつが、目に見えない草原だ。何十億もの微細な藻類、植物プランクトン。私たちが吸う酸素のおよそ半分を生み出し、春が訪れる場所で花ひらく。まず一方の半球で、それからもう一方で。',
+    narrate: '緑の輝きのひとつひとつが、目に見えない草原だ。何十億もの微細な藻類、植物プランクトン。|私たちが吸う酸素のおよそ半分を生み出し、春が訪れる場所で花ひらく。まず一方の半球で、それからもう一方で。',
     oxygen: ['≈ 50%', '地球の酸素のうち、海から来る割合'],
     days: (n: number) => `${n}日間`,
     daysLabel: '分の観測を重ね合わせ、雲を取り除いている',
@@ -695,7 +694,7 @@ const ja: Dict = {
   },
   pioggia: {
     title: '雨', kicker: '24時間',
-    narrate: '丸一日の雨を、わずか数秒で。赤道に沿って暖かい空気がのぼり、冷やされ、太陽が海から奪った水を、ふたたび海へ返していく。',
+    narrate: '丸一日の雨を、わずか数秒で。|赤道に沿って暖かい空気がのぼり、冷やされ、太陽が海から奪った水を、ふたたび海へ返していく。',
     interval: ['30分', 'GPM衛星群の画像の撮影間隔'],
     hours: '24時間',
     since: (time: string) => `${time} UTCから`,
@@ -704,7 +703,7 @@ const ja: Dict = {
   },
   fuoco: {
     title: '火', kicker: '過去7日間',
-    narrate: (p: { thousands: string; approx: string }) => `火花のひとつひとつが、宇宙から見た火災だ。7日間で、衛星が数えた火は${p.approx}か所を超える。そのほとんどは、私たちがつけた火だ。畑を片づけるため、放牧地を広げるために。`,
+    narrate: (p: { thousands: string; approx: string }) => `火花のひとつひとつが、宇宙から見た火災だ。7日間で、衛星が数えた火は${p.approx}か所を超える。|そのほとんどは、私たちがつけた火だ。畑を片づけるため、放牧地を広げるために。`,
     count: '7日間に検出された熱源の数',
     facts: [
       ['375 m', '火をとらえる画素の大きさ'],
@@ -715,7 +714,7 @@ const ja: Dict = {
   },
   terremoti: {
     title: '震える地球', kicker: '過去7日間',
-    narrate: (p: { count: string; mag: string; where: string }) => `7日間で、地球はマグニチュード2.5以上の揺れに${p.count}回見舞われた。その一週間が、数秒で流れていく。最も強かったのはマグニチュード${p.mag}、${p.where}で起きた。震源をつなぐと、プレートの境界が浮かび上がる。`,
+    narrate: (p: { count: string; mag: string; where: string }) => `7日間で、地球はマグニチュード2.5以上の揺れに${p.count}回見舞われた。その一週間が、数秒で流れていく。|最も強かったのはマグニチュード${p.mag}、${p.where}で起きた。震源をつなぐと、プレートの境界が浮かび上がる。`,
     count: 'マグニチュード2.5以上の地震（過去7日間）',
     strong: 'うちマグニチュード5以上',
     deepest: (where: string) => `最も深い地震、${where}`,
@@ -728,7 +727,7 @@ const ja: Dict = {
   },
   ghiaccio: {
     title: '氷', kicker: '極地の一年',
-    narrate: (p: { when: string; today: boolean; area: string }) => `世界のてっぺんで、海が凍る。${p.when}、北極の海氷は${num(value(p.area) * 100)}万平方キロメートルを${p.today ? '覆っている' : '覆っていた'}。冬が来るたびに、氷はヨーロッパより広い面積を広げる。ここでは一年が流れていく。北極が融けるあいだに、南極は凍っていく。`,
+    narrate: (p: { when: string; today: boolean; area: string }) => `世界のてっぺんで、海が凍る。${p.when}、北極の海氷は${num(value(p.area) * 100)}万平方キロメートルを${p.today ? '覆っている' : '覆っていた'}。冬が来るたびに、氷はヨーロッパより広い面積を広げる。|ここでは一年が流れていく。北極が融けるあいだに、南極は凍っていく。`,
     area: (mkm2: string) => `${num(value(mkm2) * 100)}万km²`,
     arctic: (when: string) => `${when}の北極の海氷`,
     antarctic: '南極大陸をとりまく海氷',
@@ -741,7 +740,7 @@ const ja: Dict = {
   },
   luci: {
     title: '灯り', kicker: 'いまの夜',
-    narrate: '夜が訪れると、この星に灯がともる。この光は、私たちがどこに暮らしているかを最も正直に描いた肖像だ。海岸に沿って、川に沿って、道に沿って。',
+    narrate: '夜が訪れると、この星に灯がともる。|この光は、私たちがどこに暮らしているかを最も正直に描いた肖像だ。海岸に沿って、川に沿って、道に沿って。',
     facts: [
       ['≈ 57%', '都市に暮らす人類の割合'],
       ['742 m', '衛星が夜の光を撮影する画素の大きさ'],
@@ -752,7 +751,7 @@ const ja: Dict = {
   },
   lassu: {
     title: 'はるか上空', kicker: 'いまの宇宙ステーション',
-    narrate: (p: { alt: string; speed: string }) => `そして、はるか上空${p.alt}km。宇宙ステーションが時速${p.speed}kmで、このすべてのまわりを巡っている。92分で一周。一日に16回、日の出を迎える。`,
+    narrate: (p: { alt: string; speed: string }) => `そして、はるか上空${p.alt}km。宇宙ステーションが時速${p.speed}kmで、このすべてのまわりを巡っている。|92分で一周。一日に16回、日の出を迎える。`,
     arrive: (p: { below: string; day: boolean | null; minutes: string }) => `これが、いま乗組員が窓から見ている景色だ。眼下には${p.below}。${p.day === null ? '' : p.day ? `船内は昼。次の日没まで${p.minutes}分。` : `船内は夜。次の日の出まで${p.minutes}分。`}`,
     alt: 'いまこの瞬間の高度',
     speed: 'およそ秒速7.7km',
@@ -761,8 +760,8 @@ const ja: Dict = {
     source: 'NORAD 25544の軌道要素 · CelesTrak · SGP4伝播計算 · NASA 3Dモデル',
   },
   giorno: {
-    title: '地球の一日', kicker: '24時間を1分で',
-    narrate: 'これから24時間を、1分で。夜は東から西へ滑っていき、通り過ぎた場所では街に明かりがともる。宇宙ステーションは地球を16周する。明日のこの時刻、太陽はふたたびここに戻ってくる。',
+    title: '地球の一日', kicker: '24時間を30秒で',
+    narrate: 'これから24時間を、30秒で。夜は東から西へ滑っていき、通り過ぎた場所では街に明かりがともる。宇宙ステーションは地球を16周する。|明日のこの時刻、太陽はふたたびここに戻ってくる。',
     facts: [
       ['1,670 km/h', '赤道で昼と夜の境目が動く速さ'],
       ['16', '1日に宇宙ステーションが地球を回る周数'],
@@ -776,7 +775,7 @@ const ja: Dict = {
 
   verde: {
     title: '緑の呼吸', kicker: '植生の一年',
-    narrate: (p: { hi: string; hiMonth: string; lo: string; loMonth: string }) => `地球は季節とともに呼吸している。北緯30度から65度のあいだでは、${p.hiMonth}には陸地の${p.hi}%を葉が覆い、${p.loMonth}にはわずか${p.lo}%になる。そして緑は、もう一方の半球へと移っていく。`,
+    narrate: (p: { hi: string; hiMonth: string; lo: string; loMonth: string }) => `地球は季節とともに呼吸している。北緯30度から65度のあいだでは、${p.hiMonth}には陸地の${p.hi}%を葉が覆い、${p.loMonth}にはわずか${p.lo}%になる。|そして緑は、もう一方の半球へと移っていく。`,
     dense: (month: string) => `${month}、北緯30°～65°の陸地のうち植生が密な割合（NDVI 0.5超）`,
     sparse: (month: string) => `${month}`,
     months: (n: number) => `${n}か月`,
@@ -786,7 +785,7 @@ const ja: Dict = {
   },
   carbonio: {
     title: '炭素の呼吸', kicker: 'Mauna Loa、1958年から',
-    narrate: (p: { then: string; now: string }) => `緑の呼吸は、大気にも表れる。春が来るたびに北の森は二酸化炭素を吸いこみ、秋が来るたびにそれを返す。けれど、毎年の出発点は前の年より高い。1958年には${p.then} ppm、今日は${p.now} ppmだ。`,
+    narrate: (p: { then: string; now: string }) => `緑の呼吸は、大気にも表れる。春が来るたびに北の森は二酸化炭素を吸いこみ、秋が来るたびにそれを返す。|けれど、毎年の出発点は前の年より高い。1958年には${p.then} ppm、今日は${p.now} ppmだ。`,
     now: (day: string) => `Mauna Loaの大気中のCO₂、${day}`,
     year: '1年前からの増加分',
     preindustrial: '産業革命以前',
@@ -796,7 +795,7 @@ const ja: Dict = {
   },
   foreste: {
     title: '失われた森', kicker: '失われた樹冠被覆、2001–2024年',
-    narrate: (peak: number) => `どの点も、もうそこにはない森のかけらだ。伐られ、焼かれ、畑に変えられた。消えた年に光り、やがて傷あとになる。記録のなかで最悪の年は、${peak}年だった。`,
+    narrate: (peak: number) => `どの点も、もうそこにはない森のかけらだ。伐られ、焼かれ、畑に変えられた。消えた年に光り、やがて傷あとになる。|記録のなかで最悪の年は、${peak}年だった。`,
     peak: '2001年以降、損失が最も大きかった年',
     recent: (from: number, to: number) => `記録全体の損失のうち、直近5年間（${from}–${to}年）に起きた割合`,
     early: (from: number, to: number) => `最初の5年間（${from}–${to}年）`,
@@ -805,7 +804,7 @@ const ja: Dict = {
   },
   mangrovie: {
     title: 'マングローブ', kicker: '陸と海のあいだの森、1996–2020年',
-    narrate: (p: { then: string; now: string; lost: string }) => `マングローブは、海が陸に入りこむところに育ち、根を塩水に浸している。1996年には${p.then}平方キロメートルを覆っていたが、2020年には${p.now}平方キロメートルになった。24年間で${p.lost}平方キロメートルが失われ、そのほとんどは2010年より前のことだった。`,
+    narrate: (p: { then: string; now: string; lost: string }) => `マングローブは、海が陸に入りこむところに育ち、根を塩水に浸している。|1996年には${p.then}平方キロメートルを覆っていたが、2020年には${p.now}平方キロメートルになった。24年間で${p.lost}平方キロメートルが失われ、そのほとんどは2010年より前のことだった。`,
     in: (year: number) => `${year}年のマングローブ面積`,
     lost: (from: number, to: number) => `${from}年から${to}年までの損失`,
     text: 'Global Mangrove Watchが、日本の衛星のレーダー画像と光学画像から、25メートルの解像度で描いたマングローブの分布。地図には、約5km四方のセルごとに、覆っている割合の平方根を示している。海岸沿いの細い縁も見えるようにするためだ。面積は元の解像度のまま合計している。マングローブは嵐の波をやわらげ、泥のなかに多くの炭素をたくわえる。',
@@ -813,14 +812,14 @@ const ja: Dict = {
   },
   integrita: {
     title: '自然はどれだけ残っているか', kicker: '生物多様性の手つかず度、2017–2020年',
-    narrate: (mean: string) => `陸地のそれぞれの場所に、もとの野生生物がどれだけ残っているか。モデルによれば、平均で${mean}%だ。濃い緑はほぼ手つかず、地図が琥珀色に変わるところでは、畑や牧草地や都市が、そこにいた種の場所を奪っている。`,
+    narrate: (mean: string) => `陸地のそれぞれの場所に、もとの野生生物がどれだけ残っているか。モデルによれば、平均で${mean}%だ。|濃い緑はほぼ手つかず、地図が琥珀色に変わるところでは、畑や牧草地や都市が、そこにいた種の場所を奪っている。`,
     mean: (year: number) => `残る自然（${year}年の陸地の平均）`,
     text: '生物多様性の手つかず度指標（Biodiversity Intactness Index）は、ある場所で、種のもとの豊かさがどれだけ生き残っているかを、100%（手つかず）から下向きに見積もったもの。測定ではなくモデルで、衛星で見た土地利用と、数千件の現地調査を組み合わせている。ここでは約5km四方のセルの平均だ。これほど近い2年では、傾向は読み取れない。',
     source: 'Impact Observatory, Vizzuality · Biodiversity Intactness · Microsoft Planetary Computer · CC BY 4.0',
   },
   neve: {
     title: '雪', kicker: '雪の一年',
-    narrate: (p: { hi: string; hiMonth: string; now: string }) => `${p.hiMonth}、雪は北の陸地の${num(value(p.hi) * 100)}万平方キロメートルを覆っていた。この1か月で衛星が雪を見たのは、${num(value(p.now) * 100)}万平方キロメートル。冬が北から下りてきて、退き、また戻ってくるのを見てほしい。`,
+    narrate: (p: { hi: string; hiMonth: string; now: string }) => `${p.hiMonth}、雪は北の陸地の${num(value(p.hi) * 100)}万平方キロメートルを覆っていた。この1か月で衛星が雪を見たのは、${num(value(p.now) * 100)}万平方キロメートル。|冬が北から下りてきて、退き、また戻ってくるのを見てほしい。`,
     area: (m: string) => `${num(value(m) * 100)}万km²`,
     most: (month: string) => `北緯30°～75°の陸地で雪があった面積、${month}`,
     latest: (month: string) => `最新のフレーム、${month}`,
@@ -829,7 +828,7 @@ const ja: Dict = {
   },
   aria: {
     title: '大気', kicker: '塵と煙の一年',
-    narrate: (p: { where: string; month: string; worst: string }) => `大西洋をわたるサハラの砂、山火事の煙、都市のスモッグ。大気はあらゆるものを運んでいく。この一年でいちばん厚いベールがかかったのは、${p.month}の${p.where}上空。地球全体でいちばん霞んだ月は、${p.worst}だった。`,
+    narrate: (p: { where: string; month: string; worst: string }) => `大西洋をわたるサハラの砂、山火事の煙、都市のスモッグ。大気はあらゆるものを運んでいく。|この一年でいちばん厚いベールがかかったのは、${p.month}の${p.where}上空。地球全体でいちばん霞んだ月は、${p.worst}だった。`,
     thickest: (where: string, month: string) => `この一年で最大の光学的厚さ：${where}、${month}`,
     worst: '地球全体の平均で、大気が最も濁った月',
     wavelength: ['550 nm', '測定に使う緑色光の波長'],
@@ -838,7 +837,7 @@ const ja: Dict = {
   },
   smog: {
     title: '都市の空気', kicker: '二酸化窒素の一年',
-    narrate: (where: string) => `エンジン、発電所、煙突。宇宙から見ると、二酸化窒素は私たちが燃料を燃やす場所の地図を描く。大気中には数時間しかとどまらないので、出したもののそばから離れない。この1か月、最も濃かったのは${where}の上空だ。`,
+    narrate: (where: string) => `エンジン、発電所、煙突。宇宙から見ると、二酸化窒素は私たちが燃料を燃やす場所の地図を描く。大気中には数時間しかとどまらないので、出したもののそばから離れない。|この1か月、最も濃かったのは${where}の上空だ。`,
     highest: (where: string) => `1 cm²あたりの分子数、この1か月の最大値：${where}`,
     pixel: 'Sentinel-5Pの画素の一辺',
     days: '6日間',
@@ -848,7 +847,7 @@ const ja: Dict = {
   },
   ozono: {
     title: '盾', kicker: 'オゾンの一年',
-    narrate: (p: { now: string; peak: string; peakMonth: string | null }) => `オゾンは太陽の紫外線をさえぎる。南半球の春が来るたびに、南極の上空に穴が開く。${p.peakMonth ? `この一年で最も広がったのは${p.peakMonth}で${num(value(p.peak) * 100)}万平方キロメートル、今日は${num(value(p.now) * 100)}万平方キロメートルだ` : `今日は${num(value(p.now) * 100)}万平方キロメートル、この一年で最も広い`}。世界がフロンの使用をやめてから、穴はゆっくりと癒えつつある。`,
+    narrate: (p: { now: string; peak: string; peakMonth: string | null }) => `オゾンは太陽の紫外線をさえぎる。南半球の春が来るたびに、南極の上空に穴が開く。${p.peakMonth ? `この一年で最も広がったのは${p.peakMonth}で${num(value(p.peak) * 100)}万平方キロメートル、今日は${num(value(p.now) * 100)}万平方キロメートルだ` : `今日は${num(value(p.now) * 100)}万平方キロメートル、この一年で最も広い`}。|世界がフロンの使用をやめてから、穴はゆっくりと癒えつつある。`,
     area: (m: string) => `${num(value(m) * 100)}万km²`,
     hole: (month: string) => `オゾンホール（220ドブソン単位未満）、${month}`,
     thinnest: 'いま、オゾン層が最も薄い地点',
@@ -858,7 +857,7 @@ const ja: Dict = {
   },
   petrolio: {
     title: '傷ついた海', kicker: '海の油膜、過去30日間',
-    narrate: (p: { count: string; km2: string; top: string }) => `Sentinel-1のレーダーには油が見える。油が波をなめらかにするからだ。30日間でSkyTruthの機械が見つけた油膜は${p.count}か所、海面${p.km2}平方キロメートル。${p.top}見つかったものが最も多い。その多くは、沖合でタンクを洗う船から出たものだ。`,
+    narrate: (p: { count: string; km2: string; top: string }) => `Sentinel-1のレーダーには油が見える。油が波をなめらかにするからだ。|30日間でSkyTruthの機械が見つけた油膜は${p.count}か所、海面${p.km2}平方キロメートル。${p.top}見つかったものが最も多い。その多くは、沖合でタンクを洗う船から出たものだ。`,
     count: '30日間に高い確度で見つかった油膜',
     area: '覆われた海面の合計',
     top: (sea: string) => `${sea}見つかった油膜`,
@@ -867,7 +866,7 @@ const ja: Dict = {
   },
   coralli: {
     title: 'サンゴ礁', kicker: '海の熱の一年',
-    narrate: (p: { now: string; peakMonth: string | null; peak: string }) => `海が何週間も温かすぎるままだと、サンゴは自らを養う藻を追い出し、白くなる。いま、熱帯の海の${p.now}%がその閾値を超えている。${p.peakMonth ? `この一年のピークは${p.peakMonth}で、${p.peak}%に達した` : 'この一年で最も高い値だ'}。`,
+    narrate: (p: { now: string; peakMonth: string | null; peak: string }) => `海が何週間も温かすぎるままだと、サンゴは自らを養う藻を追い出し、白くなる。|いま、熱帯の海の${p.now}%がその閾値を超えている。${p.peakMonth ? `この一年のピークは${p.peakMonth}で、${p.peak}%に達した` : 'この一年で最も高い値だ'}。`,
     alert: '4 °C週を超えた熱帯の海（30° N – 30° S）の割合。白化が起こりやすい',
     severe: '8を超えた割合。多くのサンゴが死ぬ',
     worst: (pct: string) => `この一年で最も深刻だった月（${pct}%）`,
@@ -876,7 +875,7 @@ const ja: Dict = {
   },
   acido: {
     title: '酸性化する海', kicker: '海面のpH、1982–2024年',
-    narrate: (p: { from: number; to: number; then: string; now: string; more: string }) => `海は、人間が排出する二酸化炭素の約4分の1を吸収し、そのぶん酸性に傾いている。${p.from}年には海面の平均pHは${p.then}だったが、${p.to}年には${p.now}になった。わずかに見えるが、この尺度は対数だ。水を酸性にする水素イオンは${p.more}%増えている。`,
+    narrate: (p: { from: number; to: number; then: string; now: string; more: string }) => `海は、人間が排出する二酸化炭素の約4分の1を吸収し、そのぶん酸性に傾いている。${p.from}年には海面の平均pHは${p.then}だったが、${p.to}年には${p.now}になった。|わずかに見えるが、この尺度は対数だ。水を酸性にする水素イオンは${p.more}%増えている。`,
     ph: (year: number) => `${year}年の海面の平均pH`,
     more: '水素イオン：本当の酸性度であって、pHではない',
     text: 'OceanSODA-ETHZは、船が集めた二酸化炭素の測定値（SOCAT）と、衛星が捉えた水温・塩分・クロロフィルをもとに、海面の化学的な状態を、1か月ごと、1度ごとに再現している。観測に導かれたモデルであり、直接の測定ではない。船がめったに通らない場所では、不確かさが大きくなる。色は1年の平均で、4年に1年ぶんを示す。海はアルカリ性のまま、つまり7を上回ったままだが、中性に向かって近づいている。これが、サンゴや貝、プランクトンが殻をつくるのを難しくする。',
@@ -884,7 +883,7 @@ const ja: Dict = {
   },
   migrazioni: {
     title: '動物の大移動', kicker: '旅立つものたちの1年',
-    narrate: (p: { animals: string; days: number }) => `光の糸の1本1本が、小さな発信器を身につけた動物の旅だ。研究者が追跡した6種${p.animals}個体の動物たち。みな、それぞれの最初の日からいっせいに出発する。最初の${p.days}日間が彼らをどこへ連れていくのか、見てほしい。`,
+    narrate: (p: { animals: string; days: number }) => `光の糸の1本1本が、小さな発信器を身につけた動物の旅だ。研究者が追跡した6種${p.animals}個体の動物たち。|みな、それぞれの最初の日からいっせいに出発する。最初の${p.days}日間が彼らをどこへ連れていくのか、見てほしい。`,
     species: {
       tern: { name: 'キョクアジサシ', from: 'グリーンランド', to: '南極海', say: (p: { km: string; days: string; hours: string; when: string }) => `キョクアジサシの体重は100グラムを少し超えるほどしかない。この1羽はグリーンランドを飛び立ち、${p.days}日後には南極の海にいた。直線距離で${p.km}キロメートル。それから、また戻ってきた。動物が毎年くり返す旅のなかで、最も長い旅だ。` },
       hudsonian: { name: 'アメリカオグロシギ', from: 'チリ、チロエ島', to: 'メキシコ湾', say: (p: { km: string; days: string; hours: string; when: string }) => `アメリカオグロシギ。この1羽は${p.when}にチリのチロエ島を発ち、${p.hours}時間後にメキシコ湾の沿岸に降り立った。${p.km}キロメートルを、一度も止まらずに。` },
@@ -908,7 +907,7 @@ const ja: Dict = {
   wdiNote: WDI_NOTE,
   popolazione: {
     title: '80億人', kicker: '人口、1960–2025年',
-    narrate: (p: { then: string; now: string }) => `1960年、私たちは${oku(p.then)}人だった。2025年のいまは${oku(p.now)}人。光の点ひとつが25万人を表し、人々が暮らす場所に、年を追って灯っていく。`,
+    narrate: (p: { then: string; now: string }) => `1960年、私たちは${oku(p.then)}人だった。2025年のいまは${oku(p.now)}人。|光の点ひとつが25万人を表し、人々が暮らす場所に、年を追って灯っていく。`,
     billions: (b: string) => `${oku(b)}人`,
     total: '2025年の人口。217の国と地域の合計',
     dot: ['25万人', '光の点ひとつが表す人数'],
@@ -918,7 +917,7 @@ const ja: Dict = {
   },
   citta: {
     title: '広がる都市', kicker: '建物に覆われた土地、1975–2030年',
-    narrate: (p: { then: string; now: string; future: string }) => `1975年、建物が覆う地球の面積は${manK(p.then)}万平方キロメートルだった。2020年には${manK(p.now)}万。予測では、2030年に${manK(p.future)}万になる。光の点のひとつひとつが、建物に覆われた地面だ。5年ずつ、都市が広がっていくのを見てほしい。`,
+    narrate: (p: { then: string; now: string; future: string }) => `1975年、建物が覆う地球の面積は${manK(p.then)}万平方キロメートルだった。2020年には${manK(p.now)}万。予測では、2030年に${manK(p.future)}万になる。|光の点のひとつひとつが、建物に覆われた地面だ。5年ずつ、都市が広がっていくのを見てほしい。`,
     thousand: (n: string) => `${manK(n)}万km²`,
     in: (year: number) => `${year}年に建物が覆っていた土地`,
     projected: (year: number) => `${year}年の予測`,
@@ -927,7 +926,7 @@ const ja: Dict = {
   },
   dighe: {
     title: 'ダム', kicker: '堰き止められた川、1900年から今日まで',
-    narrate: (p: { total: string; dated: string; peak: number }) => `${p.total}基のダムを、ひとつずつ数え上げた。${p.dated}基は完成した年が分かっている。完成した順に灯っていくのを見てほしい。最も多く完成した10年間は${p.peak}年に始まった。年のないものは、最後に、うすく現れる。`,
+    narrate: (p: { total: string; dated: string; peak: number }) => `${p.total}基のダムを、ひとつずつ数え上げた。${p.dated}基は完成した年が分かっている。完成した順に灯っていくのを見てほしい。|最も多く完成した10年間は${p.peak}年に始まった。年のないものは、最後に、うすく現れる。`,
     total: '台帳に載るダムと堰',
     peak: (n: string) => `完成したダムが最も多い10年間：${n}基`,
     storage: '貯められる水の量。すべての貯水池の合計',
@@ -946,7 +945,7 @@ const ja: Dict = {
   },
   rotte: {
     title: '航路', kicker: '船の交通、2015–2021年',
-    narrate: '金色の糸の一本一本が航路だ。6年のあいだに船が発信した、何十億もの位置。世界の物資は、マラッカ、スエズ、ジブラルタル、パナマといった数少ない通り道に集まり、そこからすべての大洋へ広がっていく。',
+    narrate: '金色の糸の一本一本が航路だ。6年のあいだに船が発信した、何十億もの位置。|世界の物資は、マラッカ、スエズ、ジブラルタル、パナマといった数少ない通り道に集まり、そこからすべての大洋へ広がっていく。',
     facts: [
       ['> 80%', '海で運ばれる世界の物資の割合（量ベース、UNCTAD）'],
       ['6年', 'AISの位置データ、2015年1月から2021年2月まで'],
@@ -956,7 +955,7 @@ const ja: Dict = {
   },
   nascite: {
     title: '減りゆく誕生', kicker: '出生率、1960–2024年',
-    narrate: (p: { then: string; now: string }) => `それぞれの国は、1年にそこで生まれる子どもの数、住民1,000人あたりの分だけ立ち上がる。1960年、世界はひとつの高原だった。人口1,000人あたり${p.then}人が生まれていた。年の移り変わりを見てほしい。ほとんどすべてが沈んでいく。2024年には${p.now}人だ。`,
+    narrate: (p: { then: string; now: string }) => `それぞれの国は、1年にそこで生まれる子どもの数、住民1,000人あたりの分だけ立ち上がる。1960年、世界はひとつの高原だった。人口1,000人あたり${p.then}人が生まれていた。|年の移り変わりを見てほしい。ほとんどすべてが沈んでいく。2024年には${p.now}人だ。`,
     high: (p: { a: string; av: string; b: string; bv: string }) => `立ったまま残る高原はひとつだけ。サハラ以南のアフリカだ。${p.a}：住民1,000人あたり${p.av}人の出生。${p.b}：${p.bv}人。`,
     low: (p: { a: string; av: string; then: string; b: string; bv: string }) => `そして、ここが底だ。${p.a}：住民1,000人あたり${p.av}人の出生。1960年には${p.then}人だった。${p.b}：${p.bv}人。`,
     end: (p: { millions: string; perSecond: string }) => `それでも2024年、世界全体では${people(value(p.millions) * 1e6)}の子どもが生まれた。1秒に${p.perSecond}人だ。`,
@@ -967,7 +966,7 @@ const ja: Dict = {
   },
   vita: {
     title: '延びる命', kicker: '平均寿命、1960–2024年',
-    narrate: (p: { then: string; now: string }) => `それぞれの国は、そこで生まれた人に見込まれる寿命の分だけ立ち上がる。1960年には平均${p.then}歳、いまは${p.now}歳。年の移り変わりを見てほしい。世界全体が高くなっていく。だが、いつもではなく、みな一緒でもない。`,
+    narrate: (p: { then: string; now: string }) => `それぞれの国は、そこで生まれた人に見込まれる寿命の分だけ立ち上がる。1960年には平均${p.then}歳、いまは${p.now}歳。|年の移り変わりを見てほしい。世界全体が高くなっていく。だが、いつもではなく、みな一緒でもない。`,
     falls: (p: { a: string; ay: number; av: string; b: string; by: number; bv: string }) => `落ち込みは、戦争、飢饉、感染症の流行だ。${p.a}、${p.ay}年：その年の死亡率のままなら、寿命は${p.av}歳。${p.b}、${p.by}年：${p.bv}歳。`,
     fell: (year: number, then: string, now: string) => `${year}年：${then}歳 · いま${now}歳`,
     aids: (p: { count: number; a: string; a0: string; a1: string; a2: string; b: string; b0: string; b1: string; b2: string }) => `1990年から2002年のあいだに、${p.count}か国で平均寿命が短くなった。ここアフリカ南部では、治療のないエイズの時代だった。${p.a}：${p.a0}歳から${p.a1}歳へ。いまは${p.a2}歳。${p.b}：${p.b0}歳から${p.b1}歳へ。いまは${p.b2}歳。`,
@@ -980,7 +979,7 @@ const ja: Dict = {
   },
   bambini: {
     title: '子どもたち', kicker: '5歳未満児死亡率、1990–2024年',
-    narrate: (p: { then: string; now: string }) => `それぞれの国は、出生1,000人あたり、5歳を迎えられない子どもの数だけ立ち上がる。1990年には${p.then}か国で、子どもの10人に1人を超える数が亡くなっていた。年の移り変わりを見てほしい。塔はほとんどどこでも低くなっていく。2024年、そうした国は${p.now}か国だ。`,
+    narrate: (p: { then: string; now: string }) => `それぞれの国は、出生1,000人あたり、5歳を迎えられない子どもの数だけ立ち上がる。1990年には${p.then}か国で、子どもの10人に1人を超える数が亡くなっていた。|年の移り変わりを見てほしい。塔はほとんどどこでも低くなっていく。2024年、そうした国は${p.now}か国だ。`,
     falls: (p: { a: string; a0: string; a1: string; b: string; b0: string; b1: string }) => `最も長く下った国々。${p.a}：1,000人あたり${p.a0}人から${p.a1}人へ。${p.b}：${p.b0}人から${p.b1}人へ。`,
     badge: (then: string, now: string) => `1,000人あたり　1990年：${then}人 · 2024年：${now}人`,
     high: (p: { a: string; av: string; b: string; bv: string }) => `いまも残る塔は、ここにある。${p.a}：1,000人のうち${p.av}人の子どもが5歳を迎えられない。${p.b}：${p.bv}人。`,
@@ -992,7 +991,7 @@ const ja: Dict = {
   },
   saldo: {
     title: '差し引き', kicker: '出生と死亡、2024年のペースで',
-    narrate: (p: { b: string; d: string }) => `温かい光のひらめきは、ひとりの子どもの誕生。消えていく冷たい光は、ひとりの人の死。早回しは一切ない。これが2024年の本当のペースで、1秒に${p.b}人が生まれ、${p.d}人が亡くなる。上にあるのは、あなたが見はじめてからの数だ。`,
+    narrate: (p: { b: string; d: string }) => `温かい光のひらめきは、ひとりの子どもの誕生。消えていく冷たい光は、ひとりの人の死。|早回しは一切ない。これが2024年の本当のペースで、1秒に${p.b}人が生まれ、${p.d}人が亡くなる。上にあるのは、あなたが見はじめてからの数だ。`,
     pace: (p: { a: string; as: string; b: string; bs: string }) => `ここでは、ひらめきが途切れない。${p.a}：${p.as}秒に1人の子ども。${p.b}：${p.bs}秒に1人。`,
     every: (seconds: string) => `${seconds}秒に1人の子ども`,
     cold: (p: { count: number; a: string; ab: string; ad: string }) => `ここでは、冷たい光がひらめきより多い。${p.a}：${p.ab}秒に1人が生まれ、${p.ad}秒に1人が亡くなる。2024年、${p.count}か国で、生まれた人より亡くなった人のほうが多かった。`,
@@ -1007,7 +1006,7 @@ const ja: Dict = {
   },
   luce: {
     title: '電気の灯り', kicker: '電気へのアクセス、2000–2024年',
-    narrate: (p: { then: string; now: string; without: string }) => `点の1つ1つが、25万人を表す。灯っている点は電気のある人々、かろうじて見える消えた点は電気のない人々だ。2000年には、点の${p.then}%が灯っていた。年の移り変わりを見てほしい。いまは${p.now}%。それでも${people(value(p.without) * 1e6)}が暗闇のなかにいる。`,
+    narrate: (p: { then: string; now: string; without: string }) => `点の1つ1つが、25万人を表す。灯っている点は電気のある人々、かろうじて見える消えた点は電気のない人々だ。|2000年には、点の${p.then}%が灯っていた。年の移り変わりを見てほしい。いまは${p.now}%。それでも${people(value(p.without) * 1e6)}が暗闇のなかにいる。`,
     lit: (p: { a: string; then: string; now: string }) => `${p.a}：2000年には、${people(value(p.then) * 1e6)}に電気がなかった。いまは${people(value(p.now) * 1e6)}。`,
     dark: (p: { a: string; an: string; b: string; bn: string; c: string; cn: string }) => `残る暗闇は、ここにある。${p.a}：${people(value(p.an) * 1e6)}に電気がない。${p.b}：${people(value(p.bn) * 1e6)}。${p.c}：${people(value(p.cn) * 1e6)}。`,
     badge: (n: string) => `${people(value(n) * 1e6)}に電気がない`,
@@ -1020,7 +1019,7 @@ const ja: Dict = {
   },
   accendersi: {
     title: '世界に灯がともる', kicker: '夜の灯り、1992–2024年',
-    narrate: (p: { from: number; to: number; then: string; now: string }) => `${p.from}年、町や都市の明るい灯りが夜に覆っていた面積は${num(value(p.then) * 100)}万平方キロメートルだった。${p.to}年には${num(value(p.now) * 100)}万。4年ずつ、灯りが広がっていくのを見てほしい。`,
+    narrate: (p: { from: number; to: number; then: string; now: string }) => `${p.from}年、町や都市の明るい灯りが夜に覆っていた面積は${num(value(p.then) * 100)}万平方キロメートルだった。${p.to}年には${num(value(p.now) * 100)}万。|4年ずつ、灯りが広がっていくのを見てほしい。`,
     million: (n: string) => `${num(value(n) * 100)}万km²`,
     lit: (year: number) => `${year}年に夜、明るく照らされていた土地`,
     growth: '最初の年から最後の年までに、どれだけ広がったか',
@@ -1029,7 +1028,7 @@ const ja: Dict = {
   },
   fumo: {
     title: '燃やされる場所', kicker: '化石燃料起源のCO₂、2024年',
-    narrate: (gt: string) => `2024年、陸上で燃やされた石炭・石油・天然ガスは、約${oku(gt)}トンの二酸化炭素を放出した。その場所がここだ。都市、発電所、それらをつなぐ道路。`,
+    narrate: (gt: string) => `2024年、陸上で燃やされた石炭・石油・天然ガスは、約${oku(gt)}トンの二酸化炭素を放出した。|その場所がここだ。都市、発電所、それらをつなぐ道路。`,
     total: '2024年に陸上で排出された化石燃料起源のCO₂',
     facts: [] as [string, string][],
     text: 'ODIACは、各国の総量を1kmの格子に振り分ける。発電所はその所在地に、残りは衛星がとらえた夜の灯りに沿って配分する。これは組み立てた推計であり、一点一点の実測ではない。国際線の航空機と船舶は含まず、2023年と2024年はエネルギー統計からの予測値だ。ここでは約5kmの格子ごとに合計している。',
@@ -1037,7 +1036,7 @@ const ja: Dict = {
   },
   impronta: {
     title: '足あと', kicker: '1人あたりのCO₂、1970–2024年',
-    narrate: (p: { then: string; now: string }) => `それぞれの国は、1年に出す二酸化炭素を住民の数で割った分だけ立ち上がる。平均では、1970年に1人あたり${p.then}トン、いまは${p.now}トン。だが平均はすべてを覆い隠す。高さを見てほしい。`,
+    narrate: (p: { then: string; now: string }) => `それぞれの国は、1年に出す二酸化炭素を住民の数で割った分だけ立ち上がる。平均では、1970年に1人あたり${p.then}トン、いまは${p.now}トン。|だが平均はすべてを覆い隠す。高さを見てほしい。`,
     gulf: (p: { a: string; av: string; b: string; bv: string }) => `ペルシャ湾の塔。${p.a}：1年に1人あたり${p.av}トンで、目盛りの上端を超えている。${p.b}：${p.bv}トン。`,
     west: (p: { a: string; then: string; now: string }) => `${p.a}：1人あたり${p.now}トン。1970年には${p.then}トンだった。`,
     east: (p: { a: string; a0: string; a1: string; b: string; b0: string; b1: string }) => `${p.a}：1970年の1人あたり${p.a0}トンから、いまは${p.a1}トンへ。${p.b}：${p.b0}トンから${p.b1}トンへ。`,
@@ -1049,7 +1048,7 @@ const ja: Dict = {
   },
   esilio: {
     title: '故郷を遠く離れて', kicker: '出身国別の難民、2024年',
-    narrate: (p: { top: string; per: string }) => `それぞれの国は、難民として国外で暮らす人の数、国に残った住民1,000人あたりの分だけ立ち上がる。世界のほとんどは平らなままだ。そこに、塔がある。最も高いのは${p.top}で、1,000人あたり${p.per}人。`,
+    narrate: (p: { top: string; per: string }) => `それぞれの国は、難民として国外で暮らす人の数、国に残った住民1,000人あたりの分だけ立ち上がる。世界のほとんどは平らなままだ。|そこに、塔がある。最も高いのは${p.top}で、1,000人あたり${p.per}人。`,
     pair: (p: { a: string; av: string; an: string; b: string; bv: string; bn: string }) => `${p.a}：住民1,000人あたり${p.av}人の難民、およそ${people(value(p.an) * 1e6)}。${p.b}：1,000人あたり${p.bv}人、およそ${people(value(p.bn) * 1e6)}。`,
     one: (p: { a: string; av: string; an: string }) => `${p.a}：住民1,000人あたり${p.av}人の難民、およそ${people(value(p.an) * 1e6)}。`,
     badge: (per: string, millions: string) => `1,000人あたり${per}人 · およそ${people(value(millions) * 1e6)}`,
@@ -1078,7 +1077,7 @@ const ja: Dict = {
 
   sole: {
     title: '太陽', kicker: '地球と同じ縮尺で',
-    narrate: 'これが太陽だ。端から端まで、地球が109個並ぶ。そばの小さな点が、私たちの惑星だ。こちらを向いた面は本物で、SDO衛星が見た直近の24時間だ。それが数秒で流れていく。縮尺が合っているのは大きさで、距離ではない。実際の太陽は、これより80倍も遠い。',
+    narrate: 'これが太陽だ。端から端まで、地球が109個並ぶ。そばの小さな点が、私たちの惑星だ。|こちらを向いた面は本物で、SDO衛星が見た直近の24時間だ。それが数秒で流れていく。縮尺が合っているのは大きさで、距離ではない。実際の太陽は、これより80倍も遠い。',
     earth: '地球',
     earthSub: '太陽と同じ縮尺',
     taken: (day: string) => `画像の撮影時刻、${day}`,
@@ -1089,7 +1088,7 @@ const ja: Dict = {
   },
   aurora: {
     title: 'オーロラ', kicker: 'この先30分の予報',
-    narrate: (p: { pole: string; kp: string | null }) => `太陽の風が地球の磁場にぶつかり、${p.pole}空が光りだす。この先30分のあいだにオーロラが見える場所はここだ${p.kp ? `。Kp指数は${p.kp}` : ''}。高度100キロメートルで、酸素が放つ緑の光。`,
+    narrate: (p: { pole: string; kp: string | null }) => `太陽の風が地球の磁場にぶつかり、${p.pole}空が光りだす。|この先30分のあいだにオーロラが見える場所はここだ${p.kp ? `。Kp指数は${p.kp}` : ''}。高度100キロメートルで、酸素が放つ緑の光。`,
     north: '北極のまわりで',
     south: '南極のまわりで',
     kp: 'いまのKp指数（0は静穏、9は嵐）',
@@ -1100,7 +1099,7 @@ const ja: Dict = {
   },
   satelliti: {
     title: '人工衛星', kicker: 'すべて、いま',
-    narrate: (p: { count: string; starlink: string }) => `地球のまわりを、${p.count}機の運用中の衛星がめぐっている。そのすべてが、いまこの瞬間にいる場所に見える。そのうち${p.starlink}機がStarlinkだ。遠く高度36,000キロメートルでは、静止衛星の環が赤道の上にとどまっている。`,
+    narrate: (p: { count: string; starlink: string }) => `地球のまわりを、${p.count}機の運用中の衛星がめぐっている。そのすべてが、いまこの瞬間にいる場所に見える。そのうち${p.starlink}機がStarlinkだ。|遠く高度36,000キロメートルでは、静止衛星の環が赤道の上にとどまっている。`,
     count: '運用中の人工衛星',
     starlink: 'Starlinkコンステレーション',
     geo: '静止衛星、高度35,786 km',
@@ -1111,7 +1110,7 @@ const ja: Dict = {
   },
   partenze: {
     title: '旅立ち', kicker: '近ごろ、そして丸1年',
-    narrate: (p: { flown: number; coming: number; year: string }) => `${p.flown + p.coming === 0 ? 'これが最近の打ち上げだ' : `${p.flown ? (p.flown === 1 ? '昨日からロケットが1機飛び立った' : `昨日から${p.flown}機のロケットが飛び立った`) : '昨日からの打ち上げはない'}${p.coming ? (p.coming === 1 ? '。さらに1機が、3日以内に飛び立つ' : `。さらに${p.coming}機が、3日以内に飛び立つ`) : ''}`}。それぞれの上昇の軌跡と、その行き先。続いて過去1年をいちどに見せる。${p.year}回の打ち上げが、それぞれの発射台で、同じ瞬間に光る。`,
+    narrate: (p: { flown: number; coming: number; year: string }) => `${p.flown + p.coming === 0 ? 'これが最近の打ち上げだ' : `${p.flown ? (p.flown === 1 ? '昨日からロケットが1機飛び立った' : `昨日から${p.flown}機のロケットが飛び立った`) : '昨日からの打ち上げはない'}${p.coming ? (p.coming === 1 ? '。さらに1機が、3日以内に飛び立つ' : `。さらに${p.coming}機が、3日以内に飛び立つ`) : ''}`}。それぞれの上昇の軌跡と、その行き先。|続いて過去1年をいちどに見せる。${p.year}回の打ち上げが、それぞれの発射台で、同じ瞬間に光る。`,
     yearCount: '過去12か月の打ち上げ',
     done: (year: number) => `${year}年のこれまでの打ち上げ`,
     next: 'この先45日間に予定されている打ち上げ',
@@ -1121,7 +1120,7 @@ const ja: Dict = {
   },
   bolidi: {
     title: '流れ星', kicker: '1988年以降の火球',
-    narrate: (p: { count: string; year: string; kt: string; topYear: string; falls: string }) => `点のひとつひとつが、宇宙から来て大気中で爆発した岩だ。${p.year}年から政府のセンサーがとらえてきたもので、全部で${p.count}個、あらゆる場所に散らばっている。そのうち${p.falls}個は、向きがわかっている。その落下を、爆発した地点まで追っていく。最大のものは${p.topYear}年、${p.kt}キロトンのエネルギーを放った。`,
+    narrate: (p: { count: string; year: string; kt: string; topYear: string; falls: string }) => `点のひとつひとつが、宇宙から来て大気中で爆発した岩だ。${p.year}年から政府のセンサーがとらえてきたもので、全部で${p.count}個、あらゆる場所に散らばっている。|そのうち${p.falls}個は、向きがわかっている。その落下を、爆発した地点まで追っていく。最大のものは${p.topYear}年、${p.kt}キロトンのエネルギーを放った。`,
     count: (year: string) => `${year}年以降に記録された火球`,
     biggest: (day: string) => `最大の火球のエネルギー、${day}`,
     latest: '最後に記録されたもの',
@@ -1130,7 +1129,7 @@ const ja: Dict = {
   },
   passaggi: {
     title: '通りすがり', kicker: 'この先60日間の小惑星',
-    narrate: (p: { name: string; day: string; km: string; ld: string }) => `${p.day}、小惑星${p.name}が、私たちから約${p.km}kmのところを通過する。月までの距離の${p.ld}倍だ。オレンジの線は本当の通り道で、6日間を数秒に縮めている。淡い線は月の軌道、真ん中の小さな点が地球だ。衝突はしない。`,
+    narrate: (p: { name: string; day: string; km: string; ld: string }) => `${p.day}、小惑星${p.name}が、私たちから約${p.km}kmのところを通過する。月までの距離の${p.ld}倍だ。|オレンジの線は本当の通り道で、6日間を数秒に縮めている。淡い線は月の軌道、真ん中の小さな点が地球だ。衝突はしない。`,
     moon: '月',
     moonSub: '今いる場所',
     closest: (day: string, km: string) => `最接近点、${day} · ${km}km`,
@@ -1146,7 +1145,7 @@ const ja: Dict = {
     modelPioneer: 'パイオニア10号、1972年：木星を最初に通過し、星々へ向かう最初の探査機となった。2003年から沈黙 · NASAの3Dモデル',
     modelHint: 'クリックで次の探査機へ、ドラッグで回転',
     title: '1光日', kicker: '果てを行くボイジャー',
-    narrate: (p: { hours: string; day: string | null }) => `1977年に旅立った2機のボイジャーは、太陽風の届く境界を越えた。ボイジャー1号まで、光は${p.hours}時間かかる${p.day ? `。${p.day}には24時間、つまり1光日になる` : ''}。人類がつくったもののなかで、最も遠くにある物体だ。`,
+    narrate: (p: { hours: string; day: string | null }) => `1977年に旅立った2機のボイジャーは、太陽風の届く境界を越えた。|ボイジャー1号まで、光は${p.hours}時間かかる${p.day ? `。${p.day}には24時間、つまり1光日になる` : ''}。人類がつくったもののなかで、最も遠くにある物体だ。`,
     v1: '今日の地球からボイジャー1号までの距離',
     v2: '地球からボイジャー2号までの距離',
     launched: '旅立った年',
@@ -1156,7 +1155,7 @@ const ja: Dict = {
   },
   forma: {
     title: '地球の形', kicker: '水のない地球',
-    narrate: '水と雲を取り去ると、地球は本来の形を見せる。ここでは起伏を45倍に誇張している。実際の縮尺では、ほとんど見えない。海の下には、地球で最も長い山脈が6万5,000キロメートルにわたって続いている。線はプレートの境界だ。プレートが離れていく場所、ぶつかる場所、すれ違う場所を示している。',
+    narrate: '水と雲を取り去ると、地球は本来の形を見せる。ここでは起伏を45倍に誇張している。実際の縮尺では、ほとんど見えない。|海の下には、地球で最も長い山脈が6万5,000キロメートルにわたって続いている。|線はプレートの境界だ。プレートが離れていく場所、ぶつかる場所、すれ違う場所を示している。',
     /** Spreading, converging, sliding past. */
     kinds: ['離れる', 'ぶつかる', 'すれ違う'],
     everest: 'エベレスト、最も高い地点',
@@ -1168,7 +1167,7 @@ const ja: Dict = {
   },
   centrali: {
     title: '発電所', kicker: '電気の出どころ',
-    narrate: (p: { total: string; gw: string; fossil: string }) => `${p.total}の発電所が、台帳に1つずつ載っている。燃料の種類ごとに順に光る。最初は石炭、次にガス、石油、原子力。そのあと水力、風力、太陽光。すべて合わせると、${p.gw}ギガワットを発電できる。その${p.fossil}%は、石炭、ガス、石油を燃やす電力だ。`,
+    narrate: (p: { total: string; gw: string; fossil: string }) => `${p.total}の発電所が、台帳に1つずつ載っている。燃料の種類ごとに順に光る。最初は石炭、次にガス、石油、原子力。そのあと水力、風力、太陽光。|すべて合わせると、${p.gw}ギガワットを発電できる。その${p.fossil}%は、石炭、ガス、石油を燃やす電力だ。`,
     total: '台帳に載っている発電所',
     capacity: '設備容量の合計',
     fossil: 'の電力が石炭、ガス、石油を燃やすもの',
@@ -1180,7 +1179,7 @@ const ja: Dict = {
   },
   rotteaeree: {
     title: '空の道', kicker: '定期便のネットワーク',
-    narrate: (p: { routes: string; airports: string; month: string }) => `${p.routes}の定期路線が、${p.airports}の空港を結んでいる。はじめに短い路線が描かれ、次に大陸や海を越える便が続く。どれも球面上の最短経路をたどる。これは${p.month}のネットワークで、OpenFlightsがオープンライセンスで公開した最後の完全な姿だ。`,
+    narrate: (p: { routes: string; airports: string; month: string }) => `${p.routes}の定期路線が、${p.airports}の空港を結んでいる。はじめに短い路線が描かれ、次に大陸や海を越える便が続く。どれも球面上の最短経路をたどる。|これは${p.month}のネットワークで、OpenFlightsがオープンライセンスで公開した最後の完全な姿だ。`,
     routes: '2つの空港を結ぶ路線',
     airports: '路線が1本以上ある空港',
     hub: (n: string) => `就航先が最も多い空港：${n}`,
@@ -1196,7 +1195,7 @@ const ja: Dict = {
   },
   rottemare: {
     title: '海の道', kicker: '世界の貨物が通る道',
-    narrate: '金色の糸の1本1本が、船の通った跡だ。貨物船、タンカー、漁船、フェリーが安全のために発信した、6年分の位置である。世界の貨物の5分の4以上が、こうして運ばれる。そしてそのほとんどが、遅かれ早かれ、どこかの狭い通り道をくぐり抜けなければならない。',
+    narrate: '金色の糸の1本1本が、船の通った跡だ。貨物船、タンカー、漁船、フェリーが安全のために発信した、6年分の位置である。|世界の貨物の5分の4以上が、こうして運ばれる。そしてそのほとんどが、遅かれ早かれ、どこかの狭い通り道をくぐり抜けなければならない。',
     straits: {
       malacca: { name: 'マラッカ海峡', sub: 'マレーシアとスマトラのあいだ', say: 'マラッカ：インド洋と太平洋のあいだで、最短の道はマレーシアとスマトラのあいだを通る。最も狭いところでは、船が通れる水路は3キロメートルに満たない。' },
       bab: { name: 'バブ・エル・マンデブ海峡', sub: 'イエメンとジブチのあいだ', say: 'バブ・エル・マンデブ、紅海の門。アフリカを回らずにアジアからヨーロッパへ向かう船は、ここを通る。' },
@@ -1210,7 +1209,7 @@ const ja: Dict = {
   },
   merci: {
     title: '品物', kicker: '売り手から買い手へ',
-    narrate: (p: { total: string; year: number }) => `${p.year}年、世界の国々は、あわせて${p.total}兆ドルの品物を互いに売り買いした。ここでは、そのうち毎日の暮らしにある6つを追う。コーヒー、カカオ、小麦、石油、半導体チップ、スマートフォン。糸の1本1本が2つの国を結ぶルートで、火花は売り手から買い手へと走っていく。`,
+    narrate: (p: { total: string; year: number }) => `${p.year}年、世界の国々は、あわせて${p.total}兆ドルの品物を互いに売り買いした。|ここでは、そのうち毎日の暮らしにある6つを追う。コーヒー、カカオ、小麦、石油、半導体チップ、スマートフォン。糸の1本1本が2つの国を結ぶルートで、火花は売り手から買い手へと走っていく。`,
     goods: {
       coffee: {
         name: 'コーヒー',
@@ -1251,7 +1250,7 @@ const ja: Dict = {
   },
   rete: {
     title: 'ネット', kicker: '海の底の糸',
-    narrate: (p: { count: string; km: string; before: string }) => `大陸のあいだを行き来するもののほとんど、電話も、メッセージも、このページも、庭の水まきホースほどの太さのケーブルの中を通っている。ケーブルは海の底に敷かれている。世界が年ごとにつながっていくのを見てほしい。いま使われているのは${p.count}本、全長${p.km}キロメートル。1990年にすでに海底にあったのは、そのうち${p.before}本だけだ。`,
+    narrate: (p: { count: string; km: string; before: string }) => `大陸のあいだを行き来するもののほとんど、電話も、メッセージも、このページも、庭の水まきホースほどの太さのケーブルの中を通っている。ケーブルは海の底に敷かれている。|世界が年ごとにつながっていくのを見てほしい。いま使われているのは${p.count}本、全長${p.km}キロメートル。1990年にすでに海底にあったのは、そのうち${p.before}本だけだ。`,
     longest: (p: { name: string; km: string; landings: string; year: number }) => `最も長いのは${p.name}。${p.km}キロメートルで、陸揚げ地点は${p.landings}か所。${p.year}年から使われている。`,
     narrow: (p: { n: string }) => `アジアとヨーロッパのあいだを行き来するもののほとんどは、紅海とエジプトに沿って、ここを通る。狭い海の帯に、${p.n}本のケーブル。誰かが1本を断ち切れば、世界の半分が遅くなる。`,
     suez: 'エジプトの通り道',
@@ -1270,7 +1269,7 @@ const ja: Dict = {
   },
   guerra: {
     title: '見えない戦争', kicker: '国家間の攻撃、2000–2020年',
-    narrate: (p: { count: string; spy: string }) => `音も立てず、がれきも残さない。それでも本物の攻撃だ。ある国家が、別の国家のネットワークに入り込む。20年のあいだに、研究者たちは公開された情報から、敵対する国どうしの攻撃を${p.count}件再構成した。弧はそれぞれ攻撃した側から出て、攻撃された側に落ちる。100件のうち${p.spy}件は、スパイ活動のためだった。`,
+    narrate: (p: { count: string; spy: string }) => `音も立てず、がれきも残さない。それでも本物の攻撃だ。ある国家が、別の国家のネットワークに入り込む。20年のあいだに、研究者たちは公開された情報から、敵対する国どうしの攻撃を${p.count}件再構成した。|弧はそれぞれ攻撃した側から出て、攻撃された側に落ちる。100件のうち${p.spy}件は、スパイ活動のためだった。`,
     cases: {
       stuxnet: { name: 'Stuxnet', sub: 'イラン、ナタンズ、2009–2010年', say: 'Stuxnet、2009年：初めて、プログラムが現実の機械を壊した。イランのナタンズでウランを濃縮していた遠心分離機は、壊れるまで回り続けた。そのあいだ、画面はすべて順調だと示していた。データセットは、これをアメリカとイスラエルによるものとしている。' },
       shamoon: { name: 'Shamoon', sub: 'サウジアラムコ、2012年8月', say: 'Shamoon、2012年：わずか1日で、サウジアラビアの石油会社サウジアラムコの、数万台のコンピューターのディスクが消去された。イランによるものとされる。' },
@@ -1291,7 +1290,7 @@ const ja: Dict = {
   },
   sonde: {
     title: '攻撃にさらされて', kicker: '毎日、侵入を試みる者',
-    narrate: (p: { day: string; records: string; sources: string; shown: string }) => `インターネットにつながったコンピューターには、1日中、誰も頼んでいない接続が届く。プログラムが扉を1つずつ試し、開いているものを探しているのだ。${p.day}、DShieldのボランティアのセンサーは、その${p.records}百万件を数えた。アドレスは${p.sources}個。ここでは、過去30日間に最も多くのセンサーに届いた${p.shown}個のアドレスを、登録されている都市に示す。`,
+    narrate: (p: { day: string; records: string; sources: string; shown: string }) => `インターネットにつながったコンピューターには、1日中、誰も頼んでいない接続が届く。プログラムが扉を1つずつ試し、開いているものを探しているのだ。|${p.day}、DShieldのボランティアのセンサーは、その${p.records}百万件を数えた。アドレスは${p.sources}個。ここでは、過去30日間に最も多くのセンサーに届いた${p.shown}個のアドレスを、登録されている都市に示す。`,
     millions: (n: string) => `${n}百万`,
     records: (day: string) => `${day}にセンサーが記録した試行`,
     sources: '送信元のアドレス',
@@ -1307,7 +1306,7 @@ const ja: Dict = {
   },
   ricchezza: {
     title: '富', kicker: '各国が1人あたりに生み出すもの',
-    narrate: (p: { then: string; now: string; year: number }) => `それぞれの国は、1年に生み出す価値を人口で割り、どこでも同じ物価で測った分だけ立ち上がる。1990年、世界の平均は1人あたり${p.then}ドルだった。${p.year}年には${p.now}ドルだ。側面の刻み目は1つごとに2倍を表し、光の線は世界の平均を示す。誰がそれを越え、誰が下にとどまり、どれほど離れているかを見てほしい。`,
+    narrate: (p: { then: string; now: string; year: number }) => `それぞれの国は、1年に生み出す価値を人口で割り、どこでも同じ物価で測った分だけ立ち上がる。1990年、世界の平均は1人あたり${p.then}ドルだった。${p.year}年には${p.now}ドルだ。|側面の刻み目は1つごとに2倍を表し、光の線は世界の平均を示す。誰がそれを越え、誰が下にとどまり、どれほど離れているかを見てほしい。`,
     world: (year: number) => `世界の平均（${year}年）`,
     highest: (v: string) => `最も高い国：${v}`,
     lowest: (v: string) => `最も低い国：${v}`,
@@ -1317,7 +1316,7 @@ const ja: Dict = {
   },
   prezzi: {
     title: '物価', kicker: 'かつて100だったもの',
-    narrate: (p: { world: string; year: number; base: number }) => `${p.base}年に、ある家庭が100で買っていたものすべてを思い浮かべてほしい。食料品、家賃、電気、バス。それぞれの国は、その支払いが上がった分だけ立ち上がり、側面の刻み目は1つごとに2倍を表す。順位の真ん中の国では、${p.year}年、同じ支払いが${p.world}になる。世界のほとんどは低いままだ。ほんの数か所で、物価は塔になった。`,
+    narrate: (p: { world: string; year: number; base: number }) => `${p.base}年に、ある家庭が100で買っていたものすべてを思い浮かべてほしい。食料品、家賃、電気、バス。それぞれの国は、その支払いが上がった分だけ立ち上がり、側面の刻み目は1つごとに2倍を表す。|順位の真ん中の国では、${p.year}年、同じ支払いが${p.world}になる。世界のほとんどは低いままだ。ほんの数か所で、物価は塔になった。`,
     first: (p: { country: string; value: string; year: number; base: number; times: string }) => `${p.country}。${p.base}年に100だったものが、${p.year}年には${p.value}になった。${p.times}倍だ。同じ歩みで上がらない給料は、かつての価値のほんの一部しか持たない。`,
     tower: (p: { country: string; value: string; year: number }) => `${p.country}：100から${p.value}へ、${p.year}年。`,
     steady: (p: { a: string; av: string; b: string; bv: string }) => `反対の端には${p.a}と${p.b}。100から${p.av}へ、そして${p.bv}へ。ここでは、ポケットのお金が当時とほとんど変わらない価値を持っている。`,
@@ -1329,7 +1328,7 @@ const ja: Dict = {
   },
   poverta: {
     title: '貧困', kicker: '1日3ドル未満',
-    narrate: (p: { then: string; thenYear: number; now: string; year: number; poor: string }) => `光の点の1つ1つが、25万人を表す。温かい色の点は、1日3ドル未満で暮らす人々だ。いまは${people(value(p.poor) * 1e6)}、人類の${p.now}%。${p.thenYear}年には${p.then}%だった。かすかに灯るほかの点は、それ以外のすべての人だ。`,
+    narrate: (p: { then: string; thenYear: number; now: string; year: number; poor: string }) => `光の点の1つ1つが、25万人を表す。温かい色の点は、1日3ドル未満で暮らす人々だ。いまは${people(value(p.poor) * 1e6)}、人類の${p.now}%。${p.thenYear}年には${p.then}%だった。|かすかに灯るほかの点は、それ以外のすべての人だ。`,
     asia: (p: { cn: string; in: string; cnThen: string; cnThenYear: number; cnNow: string; cnYear: number; inThen: string; inThenYear: number; inNow: string; inYear: number }) => `ほとんどすべては、ここで起きた。${p.cn}では${p.cnThenYear}年、${people(value(p.cnThen) * 1e6)}が貧困線の下で暮らしていた。${p.cnYear}年には${people(value(p.cnNow) * 1e6)}。${p.in}では、${p.inThenYear}年の${people(value(p.inThen) * 1e6)}から、${p.inYear}年の${people(value(p.inNow) * 1e6)}へ。`,
     most: (p: { a: string; an: string; b: string; bn: string; c: string; cn: string }) => `いま、温かい点はここに集まっている。${p.a}：${people(value(p.an) * 1e6)}。${p.b}：${people(value(p.bn) * 1e6)}。${p.c}：${people(value(p.cn) * 1e6)}。若い国々で、人口が富よりも速く増えている。`,
     dots: '調査でわかるのは、貧困線の下で暮らす人が何人いるかであって、どこにいるかではない。温かい点は、各国で人々が暮らす場所に散らしてある。調査のない国では、どの点も温まらない。',
@@ -1342,7 +1341,7 @@ const ja: Dict = {
   },
   divario: {
     title: '格差', kicker: 'それぞれの国の内側で',
-    narrate: (p: { count: number; hi: string; hv: string; lo: string; lv: string }) => `どの国にも、多く持つ人と少なく持つ人がいる。ここでは高さが、その差を表す。最も豊かな10%の人々が、最も貧しい10%の何倍を受け取っているか。${p.lo}の${p.lv}倍から、${p.hi}の${p.hv}倍まで。2014年以降の調査がある${p.count}か国だ。`,
+    narrate: (p: { count: number; hi: string; hv: string; lo: string; lv: string }) => `どの国にも、多く持つ人と少なく持つ人がいる。ここでは高さが、その差を表す。最も豊かな10%の人々が、最も貧しい10%の何倍を受け取っているか。|${p.lo}の${p.lv}倍から、${p.hi}の${p.hv}倍まで。2014年以降の調査がある${p.count}か国だ。`,
     africa: (p: { a: string; av: string; b: string; bv: string }) => `最も高い塔は、ここアフリカ南部にある。${p.a}では、最も豊かな10%が、最も貧しい10%の${p.av}倍を受け取っている。${p.b}では${p.bv}倍だ。`,
     americas: (p: { a: string; av: string; b: string; bv: string }) => `そして、ここラテンアメリカ。${p.a}：${p.av}倍。${p.b}：${p.bv}倍。`,
     europe: (p: { a: string; av: string; b: string; bv: string }) => `ヨーロッパでは、立体は低いままだ。${p.a}：${p.av}倍。${p.b}：${p.bv}倍。そこに貧しい人がいないということではない。隔たりが短いということだ。`,
@@ -1357,7 +1356,7 @@ const ja: Dict = {
   },
   detriti: {
     title: '破片', kicker: '砕けた4つの衛星',
-    narrate: (p: { count: string }) => `この${p.count}個の点は衛星ではない。壊れた4つの衛星の破片で、いまも軌道上にある。2つは2009年に、シベリアの上空で衝突した。あとの2つは、2007年と2021年に、試験としてミサイルで意図的に破壊された。破片はどれも秒速7キロメートルを超える速さで飛んでいて、ほかの衛星に同じことをしかねない。`,
+    narrate: (p: { count: string }) => `この${p.count}個の点は衛星ではない。壊れた4つの衛星の破片で、いまも軌道上にある。|2つは2009年に、シベリアの上空で衝突した。あとの2つは、2007年と2021年に、試験としてミサイルで意図的に破壊された。|破片はどれも秒速7キロメートルを超える速さで飛んでいて、ほかの衛星に同じことをしかねない。`,
     pieces: (name: string) => `追跡されている${name}の破片`,
     text: '2007年、中国は気象衛星Fengyun-1Cを高度865 kmでミサイルにより破壊した。これまでに作られた最大の破片の雲だ。2009年2月10日には、機能を失ったロシアの衛星Cosmos 2251と、稼働中の衛星Iridium 33が高度789 kmで衝突した。完全な形の2つの衛星どうしの、最初の衝突だった。2021年には、ロシアがCosmos 1408を試験で破壊した。軌道はもっと低く、破片のほとんどはすでに落下して燃え尽きている。ここにあるのは、レーダーで追えるほど大きな破片だけ、約10センチメートル以上で、それぞれ軌道要素から求めたいまの位置に置いてある。誰も追っていない小さなものは、ずっと多い。ESAの推計では、1センチメートルより大きいものが100万個を超える。',
     unavailable: '今日は破片の軌道が届きませんでした。CelesTrakが応答しなかったためです。明日もう一度試みます。',

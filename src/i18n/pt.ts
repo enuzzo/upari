@@ -483,7 +483,6 @@ const pt: Dict = {
   } as Record<string, string>,
 
   charts: {
-    temperature: (day: string, anomaly: string) => `Temperatura média do ar em todo o planeta, dia a dia: cada linha é um ano. Em ${day}: ${anomaly} °C em relação a 1991–2020.`,
     co2: (day: string) => `Dióxido de carbono no ar de Mauna Loa (Havaí), média mensal desde 1958. Última medição: ${day}.`,
     sun: (day: string, time: string) => `O Sol em ${day}, às ${time} UTC, a 171 ångström: a luz do ferro a cerca de um milhão de graus.`,
     neo: (name: string, day: string, ld: string) => `Os próximos asteroides mais próximos, em distâncias lunares. ${name} vai passar em ${day} a ${ld} vezes a distância da Lua.`,
@@ -622,7 +621,7 @@ const pt: Dict = {
 
   pianeta: {
     title: 'O planeta', kicker: 'Agora',
-    narrate: 'Esta é a Terra, neste exato instante. Metade no dia, metade na noite. A linha da sombra desliza sobre o equador a 1.670 quilômetros por hora.',
+    narrate: 'Esta é a Terra, neste exato instante.|Metade no dia, metade na noite. A linha da sombra desliza sobre o equador a 1.670 quilômetros por hora.',
     facts: [
       ['1.670 km/h', 'a velocidade da rotação no equador'],
       ['8′ 20″', 'o tempo que a luz do Sol leva para chegar até aqui'],
@@ -633,7 +632,7 @@ const pt: Dict = {
   },
   termometro: {
     title: 'O termômetro', kicker: 'Todos os dias desde 1940',
-    narrate: (p: { value: string; anomaly: string }) => `Cada linha é um ano, de 1940 até hoje: a temperatura média do ar em todo o planeta, dia após dia. A última medição, de poucos dias atrás, diz ${p.value} graus, ${p.anomaly} em relação à média de 1991–2020. As linhas mais quentes são as mais recentes.`,
+    narrate: (p: { value: string; anomaly: string }) => `Cada linha é um ano, de 1940 até hoje: a temperatura média do ar em todo o planeta, dia após dia.|A última medição, de poucos dias atrás, diz ${p.value} graus, ${p.anomaly} em relação à média de 1991–2020. As linhas mais quentes são as mais recentes.`,
     anomaly: (day: string, preliminary: boolean) => `em relação a 1991–2020, em ${day}${preliminary ? ' (dado provisório)' : ''}`,
     record: (day: string) => `o dia mais quente já medido, em ${day}`,
     sea: (day: string) => `o mar entre 60° S e 60° N em relação a 1991–2020, em ${day}`,
@@ -642,7 +641,7 @@ const pt: Dict = {
   },
   respiro: {
     title: 'O sopro', kicker: 'Os ventos de hoje',
-    narrate: (p: { where: string; kmh: string }) => `O ar nunca fica parado. Estes são os ventos de hoje: rios invisíveis que levam o calor dos trópicos rumo aos polos. O mais forte, agora, sopra ${p.where} a ${p.kmh} km/h.`,
+    narrate: (p: { where: string; kmh: string }) => `O ar nunca fica parado. Estes são os ventos de hoje: rios invisíveis que levam o calor dos trópicos rumo aos polos.|O mais forte, agora, sopra ${p.where} a ${p.kmh} km/h.`,
     strongest: (coords: string) => `o vento mais forte do momento, ${coords}`,
     facts: [
       ['10 m', 'a altura acima do solo em que é medido'],
@@ -654,7 +653,7 @@ const pt: Dict = {
   },
   tempeste: {
     title: 'As tempestades', kicker: 'Ciclones dos últimos dez dias e onde são esperados',
-    narrate: (p: { count: number; name: string; kmh: string }) => `${p.count === 1 ? 'Um ciclone tropical' : `${p.count} ciclones tropicais`} nos últimos dez dias: aqui estão as suas trajetórias, hora a hora. O mais forte, ${p.name}, soprou até ${p.kmh} km/h.`,
+    narrate: (p: { count: number; name: string; kmh: string }) => `${p.count === 1 ? 'Um ciclone tropical' : `${p.count} ciclones tropicais`} nos últimos dez dias: aqui estão as suas trajetórias, hora a hora.|O mais forte, ${p.name}, soprou até ${p.kmh} km/h.`,
     none: 'Nenhum ciclone tropical nos últimos dez dias: uma pausa que não acontece com frequência. Ficam os ventos de hoje.',
     count: 'ciclones tropicais nos últimos 10 dias',
     strongest: (name: string) => `o vento mais forte, ${name}`,
@@ -664,7 +663,7 @@ const pt: Dict = {
   },
   fulmini: {
     title: 'Os raios', kicker: 'A última meia hora, e vinte anos',
-    narrate: (p: { count: string }) => `Na última meia hora registrada, os satélites GOES contaram ${p.count} raios sobre as Américas e os oceanos ao redor: aqui estão eles, um depois do outro. Abaixo, o mapa de vinte anos de raios vistos do espaço: eles caem sobretudo nas terras quentes dos trópicos, na África central, no Lago Maracaibo.`,
+    narrate: (p: { count: string }) => `Na última meia hora registrada, os satélites GOES contaram ${p.count} raios sobre as Américas e os oceanos ao redor: aqui estão eles, um depois do outro.|Abaixo, o mapa de vinte anos de raios vistos do espaço: eles caem sobretudo nas terras quentes dos trópicos, na África central, no Lago Maracaibo.`,
     halfHour: (day: string, from: string, to: string) => `raios sobre as Américas em ${day}, entre ${from} e ${to}`,
     facts: [
       ['≈ 44', 'raios por segundo em toda a Terra, em média'],
@@ -683,7 +682,7 @@ const pt: Dict = {
   },
   correnti: {
     title: 'As correntes', kicker: 'Rios no mar',
-    narrate: 'Sob as ondas, o mar tem os seus próprios rios. A Corrente do Golfo transporta dezenas de vezes a água de todos os rios da Terra juntos, e leva um pouco dos trópicos até a Europa.',
+    narrate: 'Sob as ondas, o mar tem os seus próprios rios.|A Corrente do Golfo transporta dezenas de vezes a água de todos os rios da Terra juntos, e leva um pouco dos trópicos até a Europa.',
     facts: [
       ['30 milhões', 'de metros cúbicos por segundo na Corrente do Golfo, ao largo da Flórida'],
       ['1,2 milhão', 'de metros cúbicos por segundo: todos os rios do mundo juntos'],
@@ -694,7 +693,7 @@ const pt: Dict = {
   },
   calore: {
     title: 'O calor do mar', kicker: 'Um ano de temperatura do mar',
-    narrate: (p: { when: string; today: boolean; where: string; temp: string | null }) => `O mar é o grande aquecedor do planeta. O ponto mais quente, ${p.when}, ${p.today ? 'está' : 'estava'} ${p.where}: ${p.temp ? `${p.temp} graus` : 'mais de 32 graus'}. Veja a água quente subir para o norte no verão e voltar para o sul no inverno: um ano em poucos segundos.`,
+    narrate: (p: { when: string; today: boolean; where: string; temp: string | null }) => `O mar é o grande aquecedor do planeta. O ponto mais quente, ${p.when}, ${p.today ? 'está' : 'estava'} ${p.where}: ${p.temp ? `${p.temp} graus` : 'mais de 32 graus'}.|Veja a água quente subir para o norte no verão e voltar para o sul no inverno: um ano em poucos segundos.`,
     hottest: (when: string, coords: string) => `o mar mais quente ${when}, ${coords}`,
     facts: [
       ['−1,8 °C', 'a temperatura em que a água do mar congela'],
@@ -713,7 +712,7 @@ const pt: Dict = {
   },
   febbre: {
     title: 'A febre', kicker: 'Um ano, comparado com o normal',
-    narrate: (p: { when: string; today: boolean; pct: string }) => `Em vermelho, o mar mais quente que o normal; em azul, o mais frio; mês após mês, durante um ano. ${cap(p.when)}, ${p.pct}% dos oceanos ${p.today ? 'estão' : 'estavam'} mais quentes que a média.`,
+    narrate: (p: { when: string; today: boolean; pct: string }) => `Em vermelho, o mar mais quente que o normal; em azul, o mais frio; mês após mês, durante um ano.|${cap(p.when)}, ${p.pct}% dos oceanos ${p.today ? 'estão' : 'estavam'} mais quentes que a média.`,
     share: 'da superfície do mar acima da média',
     strongest: (where: string) => `a anomalia mais forte, ${where}`,
     over3: 'acima de +3',
@@ -724,7 +723,7 @@ const pt: Dict = {
   },
   fioritura: {
     title: 'O mar em flor', kicker: 'Um ano de fitoplâncton',
-    narrate: 'Cada brilho verde é uma pradaria invisível: bilhões de algas microscópicas, o fitoplâncton. Elas produzem cerca de metade do oxigênio que respiramos, e florescem onde chega a primavera, primeiro num hemisfério, depois no outro.',
+    narrate: 'Cada brilho verde é uma pradaria invisível: bilhões de algas microscópicas, o fitoplâncton.|Elas produzem cerca de metade do oxigênio que respiramos, e florescem onde chega a primavera, primeiro num hemisfério, depois no outro.',
     oxygen: ['≈ 50%', 'do oxigênio do planeta vem do mar'],
     days: (n: number) => `${n} ${n === 1 ? 'dia' : 'dias'}`,
     daysLabel: 'de observações combinadas para tirar as nuvens',
@@ -733,7 +732,7 @@ const pt: Dict = {
   },
   pioggia: {
     title: 'A chuva', kicker: 'Vinte e quatro horas',
-    narrate: 'Um dia inteiro de chuva, em poucos segundos. Ao longo do equador, o ar quente sobe, esfria e devolve ao mar a água que o Sol lhe tinha tirado.',
+    narrate: 'Um dia inteiro de chuva, em poucos segundos.|Ao longo do equador, o ar quente sobe, esfria e devolve ao mar a água que o Sol lhe tinha tirado.',
     interval: ['30 min', 'entre uma imagem e a seguinte da constelação GPM'],
     hours: '24 horas',
     since: (time: string) => `desde ${time} UTC`,
@@ -742,7 +741,7 @@ const pt: Dict = {
   },
   fuoco: {
     title: 'O fogo', kicker: 'Últimos sete dias',
-    narrate: (p: { thousands: string; approx: string }) => `Cada centelha é um incêndio visto do espaço. Em sete dias, os satélites contaram mais de ${p.thousands} mil. Quase todos são acesos por nós: para limpar os campos, para abrir espaço para o pasto.`,
+    narrate: (p: { thousands: string; approx: string }) => `Cada centelha é um incêndio visto do espaço. Em sete dias, os satélites contaram mais de ${p.thousands} mil.|Quase todos são acesos por nós: para limpar os campos, para abrir espaço para o pasto.`,
     count: 'focos de calor detectados em 7 dias',
     facts: [
       ['375 m', 'o tamanho do pixel que enxerga o fogo'],
@@ -753,7 +752,7 @@ const pt: Dict = {
   },
   terremoti: {
     title: 'A Terra treme', kicker: 'Últimos sete dias',
-    narrate: (p: { count: string; mag: string; where: string }) => `Em sete dias, a Terra tremeu ${p.count} vezes com magnitude 2,5 ou mais: a semana passa em poucos segundos. O mais forte, de magnitude ${p.mag}, foi ${p.where}. Juntos, eles desenham as bordas das placas.`,
+    narrate: (p: { count: string; mag: string; where: string }) => `Em sete dias, a Terra tremeu ${p.count} vezes com magnitude 2,5 ou mais: a semana passa em poucos segundos.|O mais forte, de magnitude ${p.mag}, foi ${p.where}. Juntos, eles desenham as bordas das placas.`,
     count: 'terremotos de magnitude 2,5 ou mais nos últimos 7 dias',
     strong: 'de magnitude 5 ou mais',
     deepest: (where: string) => `o mais profundo, ${where}`,
@@ -766,7 +765,7 @@ const pt: Dict = {
   },
   ghiaccio: {
     title: 'O gelo', kicker: 'Um ano nos polos',
-    narrate: (p: { when: string; today: boolean; area: string }) => `No topo do mundo, o mar congela. ${cap(p.when)}, o gelo do Ártico ${p.today ? 'cobre' : 'cobria'} ${p.area} ${milhoes(p.area)} de quilômetros quadrados, e a cada inverno se expande por uma área maior que a Europa. Aqui passa um ano: o Ártico derrete enquanto a Antártida congela.`,
+    narrate: (p: { when: string; today: boolean; area: string }) => `No topo do mundo, o mar congela. ${cap(p.when)}, o gelo do Ártico ${p.today ? 'cobre' : 'cobria'} ${p.area} ${milhoes(p.area)} de quilômetros quadrados, e a cada inverno se expande por uma área maior que a Europa.|Aqui passa um ano: o Ártico derrete enquanto a Antártida congela.`,
     area: (mkm2: string) => `${mkm2} ${milhoes(mkm2)} de km²`,
     arctic: (when: string) => `gelo marinho do Ártico, ${when}`,
     antarctic: 'gelo ao redor da Antártida',
@@ -779,7 +778,7 @@ const pt: Dict = {
   },
   luci: {
     title: 'As luzes', kicker: 'A noite, agora',
-    narrate: 'Quando a noite cai, o planeta se acende. Estas luzes são o retrato mais fiel de onde vivemos: ao longo das costas, dos rios, das estradas.',
+    narrate: 'Quando a noite cai, o planeta se acende.|Estas luzes são o retrato mais fiel de onde vivemos: ao longo das costas, dos rios, das estradas.',
     facts: [
       ['≈ 57%', 'da humanidade vive em cidades'],
       ['742 m', 'o pixel com que um satélite fotografa as luzes'],
@@ -790,7 +789,7 @@ const pt: Dict = {
   },
   lassu: {
     title: 'Lá em cima', kicker: 'A Estação Espacial, agora',
-    narrate: (p: { alt: string; speed: string }) => `E lá em cima, a ${p.alt} quilômetros de altitude, a Estação Espacial gira em torno de tudo isto a ${p.speed} km/h. Uma volta completa a cada 92 minutos: dezesseis amanheceres por dia.`,
+    narrate: (p: { alt: string; speed: string }) => `E lá em cima, a ${p.alt} quilômetros de altitude, a Estação Espacial gira em torno de tudo isto a ${p.speed} km/h.|Uma volta completa a cada 92 minutos: dezesseis amanheceres por dia.`,
     arrive: (p: { below: string; day: boolean | null; minutes: string }) => {
       const min = p.minutes === '1' ? 'minuto' : 'minutos';
       return `Isto é o que a tripulação vê agora pela janela: abaixo dela, ${p.below}.${p.day === null ? '' : p.day ? ` A bordo é dia: o próximo pôr do sol é daqui a ${p.minutes} ${min}.` : ` A bordo é noite: o próximo nascer do sol é daqui a ${p.minutes} ${min}.`}`;
@@ -802,8 +801,8 @@ const pt: Dict = {
     source: 'Elementos orbitais NORAD 25544 · CelesTrak · propagação SGP4 · modelo 3D da NASA',
   },
   giorno: {
-    title: 'Um dia na Terra', kicker: 'Vinte e quatro horas em um minuto',
-    narrate: 'As próximas vinte e quatro horas em um minuto. A noite desliza de leste para oeste e, por onde passa, as cidades se acendem; a Estação Espacial dá dezesseis voltas ao mundo. Amanhã, a esta hora, o Sol estará de novo aqui.',
+    title: 'Um dia na Terra', kicker: 'Vinte e quatro horas em meio minuto',
+    narrate: 'As próximas vinte e quatro horas em meio minuto. A noite desliza de leste para oeste e, por onde passa, as cidades se acendem; a Estação Espacial dá dezesseis voltas ao mundo.|Amanhã, a esta hora, o Sol estará de novo aqui.',
     facts: [
       ['1.670 km/h', 'a velocidade da linha entre o dia e a noite no equador'],
       ['16', 'órbitas da Estação Espacial em um dia'],
@@ -817,7 +816,7 @@ const pt: Dict = {
 
   verde: {
     title: 'A respiração verde', kicker: 'Um ano de vegetação',
-    narrate: (p: { hi: string; hiMonth: string; lo: string; loMonth: string }) => `A Terra respira com as estações. Entre 30 e 65 graus norte, as folhas cobrem ${p.hi}% das terras em ${p.hiMonth}, e apenas ${p.lo}% em ${p.loMonth}. Depois, o verde passa para o outro hemisfério.`,
+    narrate: (p: { hi: string; hiMonth: string; lo: string; loMonth: string }) => `A Terra respira com as estações. Entre 30 e 65 graus norte, as folhas cobrem ${p.hi}% das terras em ${p.hiMonth}, e apenas ${p.lo}% em ${p.loMonth}.|Depois, o verde passa para o outro hemisfério.`,
     dense: (month: string) => `das terras entre 30° e 65° norte com vegetação densa (NDVI acima de 0,5), em ${month}`,
     sparse: (month: string) => `em ${month}`,
     months: (n: number) => `${n} ${n === 1 ? 'mês' : 'meses'}`,
@@ -827,7 +826,7 @@ const pt: Dict = {
   },
   carbonio: {
     title: 'A respiração do carbono', kicker: 'Mauna Loa, desde 1958',
-    narrate: (p: { then: string; now: string }) => `A respiração verde também se vê no ar: a cada primavera, as florestas do norte absorvem dióxido de carbono; a cada outono, devolvem. Mas a cada ano tudo recomeça de mais alto: ${p.then} partes por milhão em 1958, ${p.now} hoje.`,
+    narrate: (p: { then: string; now: string }) => `A respiração verde também se vê no ar: a cada primavera, as florestas do norte absorvem dióxido de carbono; a cada outono, devolvem.|Mas a cada ano tudo recomeça de mais alto: ${p.then} partes por milhão em 1958, ${p.now} hoje.`,
     now: (day: string) => `de CO₂ no ar de Mauna Loa, em ${day}`,
     year: 'a mais do que um ano atrás',
     preindustrial: 'antes da Revolução Industrial',
@@ -837,7 +836,7 @@ const pt: Dict = {
   },
   foreste: {
     title: 'As florestas perdidas', kicker: 'Cobertura arbórea perdida, 2001 – 2024',
-    narrate: (peak: number) => `Cada ponto é um pedaço de floresta que já não existe: cortado, queimado, transformado em lavoura. Brilha no ano em que desapareceu, depois vira cicatriz. O pior ano de toda a série foi ${peak}.`,
+    narrate: (peak: number) => `Cada ponto é um pedaço de floresta que já não existe: cortado, queimado, transformado em lavoura. Brilha no ano em que desapareceu, depois vira cicatriz.|O pior ano de toda a série foi ${peak}.`,
     peak: 'o ano com a maior perda desde 2001',
     recent: (from: number, to: number) => `da perda de toda a série ocorreu nos últimos cinco anos (${from}–${to})`,
     early: (from: number, to: number) => `nos cinco primeiros (${from}–${to})`,
@@ -846,7 +845,7 @@ const pt: Dict = {
   },
   mangrovie: {
     title: 'Os manguezais', kicker: 'Florestas entre a terra e o mar, 1996 – 2020',
-    narrate: (p: { then: string; now: string; lost: string }) => `Os manguezais crescem onde o mar entra na terra, com as raízes na água salgada. Em 1996 cobriam ${p.then} quilômetros quadrados; em 2020, ${p.now}. Em vinte e quatro anos perderam-se ${p.lost}, quase tudo antes de 2010.`,
+    narrate: (p: { then: string; now: string; lost: string }) => `Os manguezais crescem onde o mar entra na terra, com as raízes na água salgada.|Em 1996 cobriam ${p.then} quilômetros quadrados; em 2020, ${p.now}. Em vinte e quatro anos perderam-se ${p.lost}, quase tudo antes de 2010.`,
     in: (year: number) => `de manguezais em ${year}`,
     lost: (from: number, to: number) => `a perda de ${from} a ${to}`,
     text: 'Extensão dos manguezais mapeada pelo Global Mangrove Watch a partir de radar e imagens ópticas de satélites japoneses, a 25 metros. O mapa mostra a raiz quadrada da parcela coberta em cada célula de cerca de 5 km, para que as franjas finas ao longo das costas continuem visíveis; as áreas são somadas na resolução total. Os manguezais amortecem as ondas das tempestades e guardam muito carbono no lodo.',
@@ -854,14 +853,14 @@ const pt: Dict = {
   },
   integrita: {
     title: 'Quanta natureza resta', kicker: 'Integridade da biodiversidade, 2017 – 2020',
-    narrate: (mean: string) => `Quanto da vida selvagem original resta em cada lugar da terra firme: ${mean}% em média, segundo um modelo. O verde-escuro é quase intacto; onde o mapa vira âmbar, lavouras, pastos e cidades ocuparam o lugar das espécies que viviam ali.`,
+    narrate: (mean: string) => `Quanto da vida selvagem original resta em cada lugar da terra firme: ${mean}% em média, segundo um modelo.|O verde-escuro é quase intacto; onde o mapa vira âmbar, lavouras, pastos e cidades ocuparam o lugar das espécies que viviam ali.`,
     mean: (year: number) => `natureza que resta, média das terras em ${year}`,
     text: 'O Biodiversity Intactness Index estima quanto da abundância original das espécies sobrevive em um lugar, de 100% (intacto) para baixo. É um modelo, não uma medição: combina o uso do solo visto por satélites com milhares de estudos de campo. Aqui é a média de células de cerca de 5 km; dois anos tão próximos não bastam para ler uma tendência.',
     source: 'Impact Observatory, Vizzuality · Biodiversity Intactness · Microsoft Planetary Computer · CC BY 4.0',
   },
   neve: {
     title: 'A neve', kicker: 'Um ano de neve',
-    narrate: (p: { hi: string; hiMonth: string; now: string }) => `Em ${p.hiMonth}, a neve cobria ${p.hi} ${milhoes(p.hi)} de quilômetros quadrados das terras do norte; no último mês, os satélites a viram em ${p.now}. Veja o inverno descer do norte, recuar e voltar.`,
+    narrate: (p: { hi: string; hiMonth: string; now: string }) => `Em ${p.hiMonth}, a neve cobria ${p.hi} ${milhoes(p.hi)} de quilômetros quadrados das terras do norte; no último mês, os satélites a viram em ${p.now}.|Veja o inverno descer do norte, recuar e voltar.`,
     area: (m: string) => `${m} ${milhoes(m)} de km²`,
     most: (month: string) => `das terras entre 30° e 75° norte com neve, em ${month}`,
     latest: (month: string) => `no último quadro, ${month}`,
@@ -870,7 +869,7 @@ const pt: Dict = {
   },
   aria: {
     title: 'O ar', kicker: 'Um ano de poeira e fumaça',
-    narrate: (p: { where: string; month: string; worst: string }) => `Areia do Saara sobre o Atlântico, fumaça dos incêndios, smog das cidades: o ar carrega tudo. No último ano, o véu mais espesso esteve sobre ${art(p.where)}, em ${p.month}; o mês mais turvo do planeta foi ${p.worst}.`,
+    narrate: (p: { where: string; month: string; worst: string }) => `Areia do Saara sobre o Atlântico, fumaça dos incêndios, smog das cidades: o ar carrega tudo.|No último ano, o véu mais espesso esteve sobre ${art(p.where)}, em ${p.month}; o mês mais turvo do planeta foi ${p.worst}.`,
     thickest: (where: string, month: string) => `a maior espessura óptica do ano: ${where}, ${month}`,
     worst: 'o mês com o ar mais carregado, em média no planeta',
     wavelength: ['550 nm', 'o comprimento de onda da luz verde em que é medida'],
@@ -879,7 +878,7 @@ const pt: Dict = {
   },
   smog: {
     title: 'O ar das cidades', kicker: 'Um ano de dióxido de nitrogênio',
-    narrate: (where: string) => `Motores, usinas, chaminés: visto do espaço, o dióxido de nitrogênio desenha o mapa de onde queimamos combustíveis. Ele dura poucas horas no ar, por isso fica perto de quem o produz. No último mês, estava mais denso sobre ${art(where)}.`,
+    narrate: (where: string) => `Motores, usinas, chaminés: visto do espaço, o dióxido de nitrogênio desenha o mapa de onde queimamos combustíveis. Ele dura poucas horas no ar, por isso fica perto de quem o produz.|No último mês, estava mais denso sobre ${art(where)}.`,
     highest: (where: string) => `moléculas por cm², o valor mais alto do último mês: ${where}`,
     pixel: 'o lado do pixel do Sentinel-5P',
     days: '6 dias',
@@ -889,7 +888,7 @@ const pt: Dict = {
   },
   ozono: {
     title: 'O escudo', kicker: 'Um ano de ozônio',
-    narrate: (p: { now: string; peak: string; peakMonth: string | null }) => `O ozônio barra o ultravioleta do Sol. A cada primavera austral, abre-se um buraco sobre a Antártida: ${p.peakMonth ? `no último ano, ele chegou a ${p.peak} ${milhoes(p.peak)} de quilômetros quadrados em ${p.peakMonth}, hoje mede ${p.now}` : `hoje mede ${p.now} ${milhoes(p.now)} de quilômetros quadrados, o maior do ano`}. Ele está se recuperando, devagar, desde que o mundo parou de usar os CFCs.`,
+    narrate: (p: { now: string; peak: string; peakMonth: string | null }) => `O ozônio barra o ultravioleta do Sol. A cada primavera austral, abre-se um buraco sobre a Antártida: ${p.peakMonth ? `no último ano, ele chegou a ${p.peak} ${milhoes(p.peak)} de quilômetros quadrados em ${p.peakMonth}, hoje mede ${p.now}` : `hoje mede ${p.now} ${milhoes(p.now)} de quilômetros quadrados, o maior do ano`}.|Ele está se recuperando, devagar, desde que o mundo parou de usar os CFCs.`,
     area: (m: string) => `${m} ${milhoes(m)} de km²`,
     hole: (month: string) => `o buraco na camada de ozônio (abaixo de 220 unidades Dobson), ${month}`,
     thinnest: 'o ponto mais fino da camada, agora',
@@ -899,7 +898,7 @@ const pt: Dict = {
   },
   petrolio: {
     title: 'O mar ferido', kicker: 'Manchas de petróleo, últimos 30 dias',
-    narrate: (p: { count: string; km2: string; top: string }) => `O radar do Sentinel-1 enxerga o petróleo porque ele alisa as ondas. Em trinta dias, a máquina da SkyTruth encontrou ${p.count} manchas, ${p.km2} quilômetros quadrados de mar, a maioria ${p.top}. Muitas vêm de navios que lavam os tanques em alto-mar.`,
+    narrate: (p: { count: string; km2: string; top: string }) => `O radar do Sentinel-1 enxerga o petróleo porque ele alisa as ondas.|Em trinta dias, a máquina da SkyTruth encontrou ${p.count} manchas, ${p.km2} quilômetros quadrados de mar, a maioria ${p.top}. Muitas vêm de navios que lavam os tanques em alto-mar.`,
     count: 'manchas encontradas com alta confiança em 30 dias',
     area: 'de mar coberto, no total',
     top: (sea: string) => `manchas ${sea}`,
@@ -908,7 +907,7 @@ const pt: Dict = {
   },
   coralli: {
     title: 'Os recifes de coral', kicker: 'Um ano de calor no mar',
-    narrate: (p: { now: string; peakMonth: string | null; peak: string }) => `Quando o mar fica quente demais por semanas, os corais expulsam as algas que os alimentam e ficam brancos. Hoje, ${p.now}% dos mares tropicais estão acima do limiar: ${p.peakMonth ? `no último ano, o pico foi em ${p.peakMonth}, com ${p.peak}%` : 'é o valor mais alto do último ano'}.`,
+    narrate: (p: { now: string; peakMonth: string | null; peak: string }) => `Quando o mar fica quente demais por semanas, os corais expulsam as algas que os alimentam e ficam brancos.|Hoje, ${p.now}% dos mares tropicais estão acima do limiar: ${p.peakMonth ? `no último ano, o pico foi em ${p.peakMonth}, com ${p.peak}%` : 'é o valor mais alto do último ano'}.`,
     alert: 'dos mares tropicais (30° N – 30° S) acima de 4 °C-semanas, onde o branqueamento é provável',
     severe: 'acima de 8, onde muitos corais morrem',
     worst: (pct: string) => `o mês mais crítico do último ano (${pct}%)`,
@@ -917,7 +916,7 @@ const pt: Dict = {
   },
   acido: {
     title: 'O mar que se acidifica', kicker: 'O pH da superfície, 1982 – 2024',
-    narrate: (p: { from: number; to: number; then: string; now: string; more: string }) => `O mar absorve cerca de um quarto do dióxido de carbono que emitimos e, por isso, fica mais ácido. Em ${p.from}, o pH médio da sua superfície era ${p.then}; em ${p.to}, é ${p.now}. Parece pouco, mas a escala é logarítmica: os íons de hidrogênio que tornam a água ácida aumentaram ${p.more}%.`,
+    narrate: (p: { from: number; to: number; then: string; now: string; more: string }) => `O mar absorve cerca de um quarto do dióxido de carbono que emitimos e, por isso, fica mais ácido. Em ${p.from}, o pH médio da sua superfície era ${p.then}; em ${p.to}, é ${p.now}.|Parece pouco, mas a escala é logarítmica: os íons de hidrogênio que tornam a água ácida aumentaram ${p.more}%.`,
     ph: (year: number) => `pH médio da superfície do mar em ${year}`,
     more: 'de íons de hidrogênio: a acidez de verdade, não o pH',
     text: 'O OceanSODA-ETHZ reconstrói a química da superfície do mar, mês a mês e grau a grau, a partir das medições de dióxido de carbono feitas por navios (SOCAT) e da temperatura, da salinidade e da clorofila vistas por satélites: é um modelo guiado por observações, não uma medição direta, e onde os navios passam pouco a incerteza é maior. A cor é a média de um ano, um a cada quatro. O mar continua básico, acima de 7, mas se aproxima do neutro: isso dificulta que corais, moluscos e plâncton construam suas conchas.',
@@ -925,7 +924,7 @@ const pt: Dict = {
   },
   migrazioni: {
     title: 'As migrações', kicker: 'Um ano na vida de quem parte',
-    narrate: (p: { animals: string; days: number }) => `Cada fio de luz é a viagem de um animal que leva consigo um pequeno transmissor: ${p.animals} animais de seis espécies, acompanhados pelos pesquisadores. Todos partem juntos, a partir do seu primeiro dia: veja aonde os levam os seus primeiros ${p.days} dias.`,
+    narrate: (p: { animals: string; days: number }) => `Cada fio de luz é a viagem de um animal que leva consigo um pequeno transmissor: ${p.animals} animais de seis espécies, acompanhados pelos pesquisadores.|Todos partem juntos, a partir do seu primeiro dia: veja aonde os levam os seus primeiros ${p.days} dias.`,
     species: {
       tern: { name: 'Trinta-réis-ártico', from: 'Groenlândia', to: 'Oceano Antártico', say: (p: { km: string; days: string; hours: string; when: string }) => `O trinta-réis-ártico pesa pouco mais de cem gramas. Este partiu da Groenlândia: ${p.days} dias depois, estava nos mares da Antártida, a ${p.km} quilômetros em linha reta. Depois voltou: é a viagem mais longa que um animal faz todos os anos.` },
       hudsonian: { name: 'Maçarico-de-bico-virado', from: 'Chiloé, Chile', to: 'Golfo do México', say: (p: { km: string; days: string; hours: string; when: string }) => `O maçarico-de-bico-virado. Este deixou a ilha de Chiloé, no Chile, em ${p.when}, e tocou terra na costa do golfo do México ${p.hours} horas depois: ${p.km} quilômetros sem parar nem uma vez.` },
@@ -949,7 +948,7 @@ const pt: Dict = {
   wdiNote: WDI_NOTE,
   popolazione: {
     title: 'Oito bilhões', kicker: 'População, 1960 – 2025',
-    narrate: (p: { then: string; now: string }) => `Em 1960, éramos ${p.then} ${bilhoes(p.then)}. Em 2025, somos ${p.now}. Cada ponto de luz é um quarto de milhão de pessoas: ele se acende onde elas vivem, ano após ano.`,
+    narrate: (p: { then: string; now: string }) => `Em 1960, éramos ${p.then} ${bilhoes(p.then)}. Em 2025, somos ${p.now}.|Cada ponto de luz é um quarto de milhão de pessoas: ele se acende onde elas vivem, ano após ano.`,
     billions: (b: string) => `${b} ${bilhoes(b)}`,
     total: 'habitantes em 2025, soma dos 217 territórios',
     dot: ['250.000', 'pessoas para cada ponto de luz'],
@@ -959,7 +958,7 @@ const pt: Dict = {
   },
   citta: {
     title: 'As cidades crescem', kicker: 'Terra construída, 1975 – 2030',
-    narrate: (p: { then: string; now: string; future: string }) => `Em 1975, os edifícios cobriam ${p.then} mil quilômetros quadrados da Terra; em 2020, ${p.now} mil. As projeções indicam ${p.future} mil em 2030. Cada ponto de luz é solo coberto por construções: veja as cidades se espalharem, de cinco em cinco anos.`,
+    narrate: (p: { then: string; now: string; future: string }) => `Em 1975, os edifícios cobriam ${p.then} mil quilômetros quadrados da Terra; em 2020, ${p.now} mil. As projeções indicam ${p.future} mil em 2030.|Cada ponto de luz é solo coberto por construções: veja as cidades se espalharem, de cinco em cinco anos.`,
     thousand: (n: string) => `${n} mil km²`,
     in: (year: number) => `de terra construída em ${year}`,
     projected: (year: number) => `a projeção para ${year}`,
@@ -968,7 +967,7 @@ const pt: Dict = {
   },
   dighe: {
     title: 'As barragens', kicker: 'Rios represados, de 1900 até hoje',
-    narrate: (p: { total: string; dated: string; peak: number }) => `${p.total} barragens, recenseadas uma a uma. De ${p.dated} sabe-se o ano: veja-as acender na ordem em que foram concluídas. A década que mais barragens concluiu começou em ${p.peak}. As que não têm data aparecem no fim, mais tênues.`,
+    narrate: (p: { total: string; dated: string; peak: number }) => `${p.total} barragens, recenseadas uma a uma. De ${p.dated} sabe-se o ano: veja-as acender na ordem em que foram concluídas.|A década que mais barragens concluiu começou em ${p.peak}. As que não têm data aparecem no fim, mais tênues.`,
     total: 'barragens e represas no inventário',
     peak: (n: string) => `a década com mais barragens concluídas: ${n}`,
     storage: 'de água que podem reter, todos os reservatórios somados',
@@ -987,7 +986,7 @@ const pt: Dict = {
   },
   rotte: {
     title: 'As rotas', kicker: 'O tráfego dos navios, 2015 – 2021',
-    narrate: 'Cada fio de ouro é uma rota: bilhões de posições transmitidas pelos navios em seis anos. As mercadorias do mundo se apertam em poucas passagens, Malaca, Suez, Gibraltar, Panamá, e dali se espalham por todos os oceanos.',
+    narrate: 'Cada fio de ouro é uma rota: bilhões de posições transmitidas pelos navios em seis anos.|As mercadorias do mundo se apertam em poucas passagens, Malaca, Suez, Gibraltar, Panamá, e dali se espalham por todos os oceanos.',
     facts: [
       ['> 80%', 'das mercadorias do mundo, em volume, viajam por mar (UNCTAD)'],
       ['6 anos', 'de posições AIS, de janeiro de 2015 a fevereiro de 2021'],
@@ -997,7 +996,7 @@ const pt: Dict = {
   },
   nascite: {
     title: 'Menos nascimentos', kicker: 'Natalidade, 1960 – 2024',
-    narrate: (p: { then: string; now: string }) => `Cada país se ergue o quanto de crianças nasce ali em um ano, a cada mil habitantes. Em 1960 o mundo era um planalto: ${p.then} nascimentos a cada mil pessoas. Veja os anos: quase tudo abaixa. Em 2024 são ${p.now}.`,
+    narrate: (p: { then: string; now: string }) => `Cada país se ergue o quanto de crianças nasce ali em um ano, a cada mil habitantes. Em 1960 o mundo era um planalto: ${p.then} nascimentos a cada mil pessoas.|Veja os anos: quase tudo abaixa. Em 2024 são ${p.now}.`,
     high: (p: { a: string; av: string; b: string; bv: string }) => `Resta de pé um só planalto: a África ao sul do Saara. ${p.a}: ${p.av} nascimentos a cada mil habitantes. ${p.b}: ${p.bv}.`,
     low: (p: { a: string; av: string; then: string; b: string; bv: string }) => `E aqui, o fundo. ${p.a}: ${p.av} nascimentos a cada mil habitantes; em 1960 eram ${p.then}. ${p.b}: ${p.bv}.`,
     end: (p: { millions: string; perSecond: string }) => `E no entanto, no mundo inteiro, em 2024 nasceram ${p.millions} ${milhoes(p.millions)} de crianças: ${p.perSecond} a cada segundo.`,
@@ -1008,7 +1007,7 @@ const pt: Dict = {
   },
   vita: {
     title: 'Vidas mais longas', kicker: 'Expectativa de vida, 1960 – 2024',
-    narrate: (p: { then: string; now: string }) => `Cada país se ergue o quanto de vida pode esperar quem nasce ali. Em 1960, em média, ${p.then} anos; hoje, ${p.now}. Veja os anos: o mundo inteiro se levanta. Mas nem sempre, e não todos juntos.`,
+    narrate: (p: { then: string; now: string }) => `Cada país se ergue o quanto de vida pode esperar quem nasce ali. Em 1960, em média, ${p.then} anos; hoje, ${p.now}.|Veja os anos: o mundo inteiro se levanta. Mas nem sempre, e não todos juntos.`,
     falls: (p: { a: string; ay: number; av: string; b: string; by: number; bv: string }) => `As quedas são guerras, fomes, epidemias. ${p.a}, ${p.ay}: com as mortes daquele ano, uma expectativa de vida de ${p.av} anos. ${p.b}, ${p.by}: ${p.bv}.`,
     fell: (year: number, then: string, now: string) => `${year}: ${then} anos · hoje ${now}`,
     aids: (p: { count: number; a: string; a0: string; a1: string; a2: string; b: string; b0: string; b1: string; b2: string }) => `Entre 1990 e 2002, a expectativa de vida encurtou em ${p.count} países. Aqui, na África Austral, eram os anos da aids sem tratamento. ${p.a}: de ${p.a0} para ${p.a1} anos; hoje, ${p.a2}. ${p.b}: de ${p.b0} para ${p.b1}; hoje, ${p.b2}.`,
@@ -1021,7 +1020,7 @@ const pt: Dict = {
   },
   bambini: {
     title: 'As crianças', kicker: 'Mortalidade de menores de cinco anos, 1990 – 2024',
-    narrate: (p: { then: string; now: string }) => `Cada país se ergue o quanto de crianças não chega aos cinco anos, a cada mil nascidos. Em 1990, em ${p.then} países, morria mais de uma em cada dez. Veja os anos: as torres descem em quase toda parte. Em 2024 esses países são ${p.now}.`,
+    narrate: (p: { then: string; now: string }) => `Cada país se ergue o quanto de crianças não chega aos cinco anos, a cada mil nascidos. Em 1990, em ${p.then} países, morria mais de uma em cada dez.|Veja os anos: as torres descem em quase toda parte. Em 2024 esses países são ${p.now}.`,
     falls: (p: { a: string; a0: string; a1: string; b: string; b0: string; b1: string }) => `As descidas mais longas. ${p.a}: de ${p.a0} para ${p.a1} crianças por mil. ${p.b}: de ${p.b0} para ${p.b1}.`,
     badge: (then: string, now: string) => `1990: ${then} · 2024: ${now} por mil`,
     high: (p: { a: string; av: string; b: string; bv: string }) => `As torres que restam estão aqui. ${p.a}: ${p.av} crianças em cada mil não chegam aos cinco anos. ${p.b}: ${p.bv}.`,
@@ -1033,7 +1032,7 @@ const pt: Dict = {
   },
   saldo: {
     title: 'O saldo', kicker: 'Nascimentos e óbitos, no ritmo de 2024',
-    narrate: (p: { b: string; d: string }) => `Cada clarão quente é uma criança que nasce. Cada luz fria que se apaga é uma pessoa que morre. Nada está acelerado: é o ritmo real de 2024, ${p.b} nascimentos e ${p.d} óbitos a cada segundo. No alto, a conta desde que você começou a olhar.`,
+    narrate: (p: { b: string; d: string }) => `Cada clarão quente é uma criança que nasce. Cada luz fria que se apaga é uma pessoa que morre.|Nada está acelerado: é o ritmo real de 2024, ${p.b} nascimentos e ${p.d} óbitos a cada segundo. No alto, a conta desde que você começou a olhar.`,
     pace: (p: { a: string; as: string; b: string; bs: string }) => `Aqui os clarões não param. ${p.a}: uma criança a cada ${p.as} segundos. ${p.b}: uma a cada ${p.bs}.`,
     every: (seconds: string) => `uma criança a cada ${seconds} segundos`,
     cold: (p: { count: number; a: string; ab: string; ad: string }) => `Aqui as luzes frias são mais do que os clarões. ${p.a}: um nascimento a cada ${p.ab} segundos, uma morte a cada ${p.ad}. Em 2024, em ${p.count} países morreu mais gente do que nasceu.`,
@@ -1048,7 +1047,7 @@ const pt: Dict = {
   },
   luce: {
     title: 'A luz elétrica', kicker: 'Acesso à eletricidade, 2000 – 2024',
-    narrate: (p: { then: string; now: string; without: string }) => `Cada ponto é um quarto de milhão de pessoas. Os acesos têm eletricidade; os apagados, mal visíveis, não. Em 2000, estavam acesos ${p.then}% dos pontos. Veja os anos: hoje, ${p.now}%. No escuro continuam ${p.without} ${milhoes(p.without)} de pessoas.`,
+    narrate: (p: { then: string; now: string; without: string }) => `Cada ponto é um quarto de milhão de pessoas. Os acesos têm eletricidade; os apagados, mal visíveis, não.|Em 2000, estavam acesos ${p.then}% dos pontos. Veja os anos: hoje, ${p.now}%. No escuro continuam ${p.without} ${milhoes(p.without)} de pessoas.`,
     lit: (p: { a: string; then: string; now: string }) => `${p.a}: em 2000, ${p.then} ${milhoes(p.then)} de pessoas sem eletricidade. Hoje, ${p.now}.`,
     dark: (p: { a: string; an: string; b: string; bn: string; c: string; cn: string }) => `O escuro que resta está aqui. ${p.a}: ${p.an} ${milhoes(p.an)} de pessoas sem eletricidade. ${p.b}: ${p.bn}. ${p.c}: ${p.cn}.`,
     badge: (n: string) => `${n} ${milhoes(n)} sem eletricidade`,
@@ -1061,7 +1060,7 @@ const pt: Dict = {
   },
   accendersi: {
     title: 'O mundo se acende', kicker: 'Luzes da noite, 1992 – 2024',
-    narrate: (p: { from: number; to: number; then: string; now: string }) => `Em ${p.from}, as luzes fortes de vilas e cidades cobriam à noite ${p.then} ${milhoes(p.then)} de quilômetros quadrados; em ${p.to}, ${p.now} ${milhoes(p.now)}. Veja as luzes se espalharem, de quatro em quatro anos.`,
+    narrate: (p: { from: number; to: number; then: string; now: string }) => `Em ${p.from}, as luzes fortes de vilas e cidades cobriam à noite ${p.then} ${milhoes(p.then)} de quilômetros quadrados; em ${p.to}, ${p.now} ${milhoes(p.now)}.|Veja as luzes se espalharem, de quatro em quatro anos.`,
     million: (n: string) => `${n} ${milhoes(n)} de km²`,
     lit: (year: number) => `de terra muito iluminada à noite, em ${year}`,
     growth: 'quanto cresceu do primeiro ao último ano',
@@ -1070,7 +1069,7 @@ const pt: Dict = {
   },
   fumo: {
     title: 'Onde se queima', kicker: 'CO₂ dos combustíveis fósseis, 2024',
-    narrate: (gt: string) => `Em 2024, o carvão, o petróleo e o gás queimados em terra firme liberaram cerca de ${gt} ${bilhoes(gt)} de toneladas de dióxido de carbono. Aqui se vê onde: as cidades, as usinas, as estradas que as unem.`,
+    narrate: (gt: string) => `Em 2024, o carvão, o petróleo e o gás queimados em terra firme liberaram cerca de ${gt} ${bilhoes(gt)} de toneladas de dióxido de carbono.|Aqui se vê onde: as cidades, as usinas, as estradas que as unem.`,
     total: 'de CO₂ fóssil emitido em terra firme em 2024',
     facts: [] as [string, string][],
     text: 'O ODIAC distribui o total de cada país numa grade de 1 km: as usinas elétricas onde estão, o resto conforme as luzes da noite vistas pelos satélites. É uma estimativa construída, não uma medição ponto a ponto; deixa de fora os voos e a navegação internacionais, e 2023 e 2024 são projeções a partir das estatísticas de energia. Aqui está somado em células de cerca de 5 km.',
@@ -1078,7 +1077,7 @@ const pt: Dict = {
   },
   impronta: {
     title: 'A pegada', kicker: 'CO₂ por pessoa, 1970 – 2024',
-    narrate: (p: { then: string; now: string }) => `Cada país se ergue o quanto de dióxido de carbono produz em um ano, dividido pelos seus habitantes. Em média, ${p.then} toneladas por pessoa em 1970 e ${p.now} hoje. Mas a média esconde tudo: veja as alturas.`,
+    narrate: (p: { then: string; now: string }) => `Cada país se ergue o quanto de dióxido de carbono produz em um ano, dividido pelos seus habitantes. Em média, ${p.then} toneladas por pessoa em 1970 e ${p.now} hoje.|Mas a média esconde tudo: veja as alturas.`,
     gulf: (p: { a: string; av: string; b: string; bv: string }) => `As torres do Golfo Pérsico. ${p.a}: ${p.av} toneladas por pessoa em um ano, além do topo da escala. ${p.b}: ${p.bv}.`,
     west: (p: { a: string; then: string; now: string }) => `${p.a}: ${p.now} toneladas por pessoa. Em 1970 eram ${p.then}.`,
     east: (p: { a: string; a0: string; a1: string; b: string; b0: string; b1: string }) => `${p.a}: de ${p.a0} toneladas por pessoa em 1970 para ${p.a1} hoje. ${p.b}: de ${p.b0} para ${p.b1}.`,
@@ -1090,7 +1089,7 @@ const pt: Dict = {
   },
   esilio: {
     title: 'Longe de casa', kicker: 'Refugiados por país de origem, 2024',
-    narrate: (p: { top: string; per: string }) => `Cada país se ergue o quanto da sua gente vive como refugiada em outro lugar, a cada mil habitantes que ficaram. Quase o mundo inteiro fica rente ao chão. Depois há as torres. A mais alta: ${p.top}, ${p.per} por mil.`,
+    narrate: (p: { top: string; per: string }) => `Cada país se ergue o quanto da sua gente vive como refugiada em outro lugar, a cada mil habitantes que ficaram. Quase o mundo inteiro fica rente ao chão.|Depois há as torres. A mais alta: ${p.top}, ${p.per} por mil.`,
     pair: (p: { a: string; av: string; an: string; b: string; bv: string; bn: string }) => `${p.a}: ${p.av} refugiados a cada mil habitantes, cerca de ${p.an} ${milhoes(p.an)} de pessoas. ${p.b}: ${p.bv} por mil, cerca de ${p.bn} ${milhoes(p.bn)}.`,
     one: (p: { a: string; av: string; an: string }) => `${p.a}: ${p.av} refugiados a cada mil habitantes, cerca de ${p.an} ${milhoes(p.an)} de pessoas.`,
     badge: (per: string, millions: string) => `${per} por mil · cerca de ${millions} ${milhoes(millions)}`,
@@ -1119,7 +1118,7 @@ const pt: Dict = {
 
   sole: {
     title: 'O Sol', kicker: 'Em escala com a Terra',
-    narrate: 'Este é o Sol: cento e nove Terras enfileiradas de uma borda à outra. Aquele pontinho ao lado é o nosso planeta. A face voltada para nós é a verdadeira: as suas últimas vinte e quatro horas vistas pelo satélite SDO, passando em poucos segundos. Em escala de tamanho, não de distância: na verdade, ele está oitenta vezes mais longe do que isso.',
+    narrate: 'Este é o Sol: cento e nove Terras enfileiradas de uma borda à outra. Aquele pontinho ao lado é o nosso planeta.|A face voltada para nós é a verdadeira: as suas últimas vinte e quatro horas vistas pelo satélite SDO, passando em poucos segundos. Em escala de tamanho, não de distância: na verdade, ele está oitenta vezes mais longe do que isso.',
     earth: 'a Terra',
     earthSub: 'em escala com o Sol',
     taken: (day: string) => `a hora da imagem, em ${day}`,
@@ -1130,7 +1129,7 @@ const pt: Dict = {
   },
   aurora: {
     title: 'A aurora', kicker: 'Previsão para a próxima meia hora',
-    narrate: (p: { pole: string; kp: string | null }) => `O vento do Sol atinge o campo magnético da Terra e, ${p.pole}, o céu se acende. Aqui está onde a aurora pode ser vista na próxima meia hora${p.kp ? `, com um índice Kp de ${p.kp}` : ''}: o verde do oxigênio, a cem quilômetros de altitude.`,
+    narrate: (p: { pole: string; kp: string | null }) => `O vento do Sol atinge o campo magnético da Terra e, ${p.pole}, o céu se acende.|Aqui está onde a aurora pode ser vista na próxima meia hora${p.kp ? `, com um índice Kp de ${p.kp}` : ''}: o verde do oxigênio, a cem quilômetros de altitude.`,
     north: 'ao redor do polo norte',
     south: 'ao redor do polo sul',
     kp: 'índice Kp agora (0 calmaria, 9 tempestade)',
@@ -1141,7 +1140,7 @@ const pt: Dict = {
   },
   satelliti: {
     title: 'Os satélites', kicker: 'Todos, agora',
-    narrate: (p: { count: string; starlink: string }) => `Ao redor da Terra giram ${p.count} satélites ativos, e você vê todos eles, cada um onde está neste instante. ${p.starlink} são Starlink. Lá longe, a 36.000 quilômetros, o anel dos geoestacionários fica parado sobre o equador.`,
+    narrate: (p: { count: string; starlink: string }) => `Ao redor da Terra giram ${p.count} satélites ativos, e você vê todos eles, cada um onde está neste instante. ${p.starlink} são Starlink.|Lá longe, a 36.000 quilômetros, o anel dos geoestacionários fica parado sobre o equador.`,
     count: 'satélites ativos',
     starlink: 'da constelação Starlink',
     geo: 'geoestacionários, a 35.786 km',
@@ -1152,7 +1151,7 @@ const pt: Dict = {
   },
   partenze: {
     title: 'Partidas', kicker: 'Estes dias, e um ano inteiro',
-    narrate: (p: { flown: number; coming: number; year: string }) => `${p.flown + p.coming === 0 ? 'Aqui estão os últimos lançamentos' : `${p.flown ? (p.flown === 1 ? 'Desde ontem partiu um foguete' : `Desde ontem partiram ${p.flown} foguetes`) : 'Desde ontem não partiu nenhum foguete'}${p.coming ? (p.coming === 1 ? ', e outro parte nos próximos três dias' : `, e outros ${p.coming} partem nos próximos três dias`) : ''}`}: aqui estão as suas subidas, cada uma com o seu destino. Depois, todo o último ano de uma vez: ${p.year} lançamentos, cada um na sua plataforma, todos no mesmo instante.`,
+    narrate: (p: { flown: number; coming: number; year: string }) => `${p.flown + p.coming === 0 ? 'Aqui estão os últimos lançamentos' : `${p.flown ? (p.flown === 1 ? 'Desde ontem partiu um foguete' : `Desde ontem partiram ${p.flown} foguetes`) : 'Desde ontem não partiu nenhum foguete'}${p.coming ? (p.coming === 1 ? ', e outro parte nos próximos três dias' : `, e outros ${p.coming} partem nos próximos três dias`) : ''}`}: aqui estão as suas subidas, cada uma com o seu destino.|Depois, todo o último ano de uma vez: ${p.year} lançamentos, cada um na sua plataforma, todos no mesmo instante.`,
     yearCount: 'lançamentos nos últimos doze meses',
     done: (year: number) => `lançamentos em ${year}, até agora`,
     next: 'lançamentos previstos nos próximos 45 dias',
@@ -1162,7 +1161,7 @@ const pt: Dict = {
   },
   bolidi: {
     title: 'Estrelas cadentes', kicker: 'Bólidos desde 1988',
-    narrate: (p: { count: string; year: string; kt: string; topYear: string; falls: string }) => `Cada ponto é uma rocha vinda do espaço que explodiu na atmosfera, vista por sensores de governos desde ${p.year}: ${p.count} no total, espalhados por toda parte. Sabe-se a direção de ${p.falls} deles: aqui está a sua queda, até o ponto onde explodiram. O maior, em ${p.topYear}, liberou a energia de ${p.kt} quilotons.`,
+    narrate: (p: { count: string; year: string; kt: string; topYear: string; falls: string }) => `Cada ponto é uma rocha vinda do espaço que explodiu na atmosfera, vista por sensores de governos desde ${p.year}: ${p.count} no total, espalhados por toda parte.|Sabe-se a direção de ${p.falls} deles: aqui está a sua queda, até o ponto onde explodiram. O maior, em ${p.topYear}, liberou a energia de ${p.kt} quilotons.`,
     count: (year: string) => `bólidos registrados desde ${year}`,
     biggest: (day: string) => `a energia do maior, em ${day}`,
     latest: 'o último registrado',
@@ -1171,7 +1170,7 @@ const pt: Dict = {
   },
   passaggi: {
     title: 'De passagem', kicker: 'Asteroides nos próximos 60 dias',
-    narrate: (p: { name: string; day: string; km: string; ld: string }) => `Em ${p.day}, o asteroide ${p.name} vai passar a cerca de ${p.km} quilômetros de nós: ${p.ld} vezes a distância da Lua. A linha laranja é o seu caminho real, seis dias em poucos segundos; a clara é a órbita da Lua; o pontinho no centro é a Terra. Ele não vai nos atingir.`,
+    narrate: (p: { name: string; day: string; km: string; ld: string }) => `Em ${p.day}, o asteroide ${p.name} vai passar a cerca de ${p.km} quilômetros de nós: ${p.ld} vezes a distância da Lua.|A linha laranja é o seu caminho real, seis dias em poucos segundos; a clara é a órbita da Lua; o pontinho no centro é a Terra. Ele não vai nos atingir.`,
     moon: 'a Lua',
     moonSub: 'onde ela está agora',
     closest: (day: string, km: string) => `o ponto mais próximo, ${day} · ${km} km`,
@@ -1187,7 +1186,7 @@ const pt: Dict = {
     modelPioneer: 'Pioneer 10, 1972: a primeira a passar por Júpiter e a seguir rumo às estrelas; em silêncio desde 2003 · modelo 3D da NASA',
     modelHint: 'clique para a próxima sonda, arraste para girá-la',
     title: 'Um dia-luz', kicker: 'As Voyager, nos confins',
-    narrate: (p: { hours: string; day: string | null }) => `Lançadas em 1977, as duas Voyager já cruzaram a fronteira do vento do Sol. A luz leva ${p.hours} horas para chegar à Voyager 1${p.day ? `; em ${p.day}, vai levar vinte e quatro: um dia-luz` : ''}. É o objeto mais distante já construído.`,
+    narrate: (p: { hours: string; day: string | null }) => `Lançadas em 1977, as duas Voyager já cruzaram a fronteira do vento do Sol.|A luz leva ${p.hours} horas para chegar à Voyager 1${p.day ? `; em ${p.day}, vai levar vinte e quatro: um dia-luz` : ''}. É o objeto mais distante já construído.`,
     v1: 'da Terra à Voyager 1, hoje',
     v2: 'da Terra à Voyager 2',
     launched: 'o ano da partida',
@@ -1197,7 +1196,7 @@ const pt: Dict = {
   },
   forma: {
     title: 'A forma', kicker: 'A Terra sem água',
-    narrate: 'Tire a água e as nuvens, e a Terra mostra a sua forma. O relevo aqui está exagerado quarenta e cinco vezes: em escala real não se veria. Sob os oceanos corre a maior cordilheira do planeta, com 65.000 quilômetros. As linhas são as bordas das placas: onde se afastam, onde colidem, onde deslizam uma ao lado da outra.',
+    narrate: 'Tire a água e as nuvens, e a Terra mostra a sua forma. O relevo aqui está exagerado quarenta e cinco vezes: em escala real não se veria.|Sob os oceanos corre a maior cordilheira do planeta, com 65.000 quilômetros.|As linhas são as bordas das placas: onde se afastam, onde colidem, onde deslizam uma ao lado da outra.',
     /** Spreading, converging, sliding past. */
     kinds: ['se afastam', 'colidem', 'deslizam'],
     everest: 'o Everest, o ponto mais alto',
@@ -1209,7 +1208,7 @@ const pt: Dict = {
   },
   centrali: {
     title: 'As usinas elétricas', kicker: 'De onde vem a corrente',
-    narrate: (p: { total: string; gw: string; fossil: string }) => `${p.total} usinas elétricas, registradas uma por uma, se acendem um tipo de cada vez: primeiro o carvão, depois o gás, o petróleo, o nuclear; em seguida a água, o vento e o sol. Juntas podem produzir ${p.gw} gigawatts. ${p.fossil} por cento dessa potência queima carvão, gás ou petróleo.`,
+    narrate: (p: { total: string; gw: string; fossil: string }) => `${p.total} usinas elétricas, registradas uma por uma, se acendem um tipo de cada vez: primeiro o carvão, depois o gás, o petróleo, o nuclear; em seguida a água, o vento e o sol.|Juntas podem produzir ${p.gw} gigawatts. ${p.fossil} por cento dessa potência queima carvão, gás ou petróleo.`,
     total: 'usinas elétricas no censo',
     capacity: 'de potência instalada, todas juntas',
     fossil: 'da potência queima carvão, gás ou petróleo',
@@ -1221,7 +1220,7 @@ const pt: Dict = {
   },
   rotteaeree: {
     title: 'As rotas do céu', kicker: 'A rede de voos regulares',
-    narrate: (p: { routes: string; airports: string; month: string }) => `${p.routes} rotas regulares ligam ${p.airports} aeroportos. Desenham-se primeiro os saltos curtos, depois os voos que atravessam continentes e oceanos, sempre pelo caminho mais curto sobre a esfera. É a rede como era em ${p.month}: o último retrato completo que a OpenFlights publicou com uma licença aberta.`,
+    narrate: (p: { routes: string; airports: string; month: string }) => `${p.routes} rotas regulares ligam ${p.airports} aeroportos. Desenham-se primeiro os saltos curtos, depois os voos que atravessam continentes e oceanos, sempre pelo caminho mais curto sobre a esfera.|É a rede como era em ${p.month}: o último retrato completo que a OpenFlights publicou com uma licença aberta.`,
     routes: 'ligações entre dois aeroportos',
     airports: 'aeroportos com pelo menos uma rota',
     hub: (n: string) => `o aeroporto com mais destinos: ${n}`,
@@ -1237,7 +1236,7 @@ const pt: Dict = {
   },
   rottemare: {
     title: 'As rotas do mar', kicker: 'Por onde passam as mercadorias do mundo',
-    narrate: 'Cada fio de ouro é a passagem de um navio: seis anos de posições, transmitidas por segurança por cargueiros, petroleiros, pesqueiros e balsas. Mais de quatro quintos das mercadorias do mundo viajam assim. E quase todas, mais cedo ou mais tarde, precisam se espremer por alguma passagem estreita.',
+    narrate: 'Cada fio de ouro é a passagem de um navio: seis anos de posições, transmitidas por segurança por cargueiros, petroleiros, pesqueiros e balsas.|Mais de quatro quintos das mercadorias do mundo viajam assim. E quase todas, mais cedo ou mais tarde, precisam se espremer por alguma passagem estreita.',
     straits: {
       malacca: { name: 'O estreito de Malaca', sub: 'entre a Malásia e Sumatra', say: 'Malaca: entre o oceano Índico e o Pacífico, o caminho mais curto passa entre a Malásia e Sumatra. No ponto mais estreito, menos de três quilômetros de canal navegável.' },
       bab: { name: 'Bab el-Mandeb', sub: 'entre o Iêmen e o Djibuti', say: 'Bab el-Mandeb, a porta do mar Vermelho: quem vai da Ásia para a Europa sem contornar a África passa por aqui.' },
@@ -1251,7 +1250,7 @@ const pt: Dict = {
   },
   merci: {
     title: 'As mercadorias', kicker: 'De quem vende para quem compra',
-    narrate: (p: { total: string; year: number }) => `Em ${p.year}, os países do mundo trocaram entre si ${p.total} ${below2(p.total) ? 'trilhão' : 'trilhões'} de dólares em mercadorias. Aqui você acompanha seis delas, das de todo dia: o café, o cacau, o trigo, o petróleo, os chips e os smartphones. Cada fio é uma rota entre dois países, e as faíscas correm de quem vende para quem compra.`,
+    narrate: (p: { total: string; year: number }) => `Em ${p.year}, os países do mundo trocaram entre si ${p.total} ${below2(p.total) ? 'trilhão' : 'trilhões'} de dólares em mercadorias.|Aqui você acompanha seis delas, das de todo dia: o café, o cacau, o trigo, o petróleo, os chips e os smartphones. Cada fio é uma rota entre dois países, e as faíscas correm de quem vende para quem compra.`,
     goods: {
       coffee: {
         name: 'café',
@@ -1292,7 +1291,7 @@ const pt: Dict = {
   },
   rete: {
     title: 'Online', kicker: 'Os fios sob o mar',
-    narrate: (p: { count: string; km: string; before: string }) => `Quase tudo o que viaja entre os continentes, uma ligação, uma mensagem, esta página, passa por dentro de cabos da grossura de uma mangueira de jardim, assentados no fundo do mar. Veja o mundo se ligar por cabos, ano após ano: hoje há ${p.count} em operação, ${p.km} quilômetros ao todo. Só ${p.before} deles já estavam no fundo do mar em 1990.`,
+    narrate: (p: { count: string; km: string; before: string }) => `Quase tudo o que viaja entre os continentes, uma ligação, uma mensagem, esta página, passa por dentro de cabos da grossura de uma mangueira de jardim, assentados no fundo do mar.|Veja o mundo se ligar por cabos, ano após ano: hoje há ${p.count} em operação, ${p.km} quilômetros ao todo. Só ${p.before} deles já estavam no fundo do mar em 1990.`,
     longest: (p: { name: string; km: string; landings: string; year: number }) => `O mais longo é o ${p.name}: ${p.km} quilômetros, com ${p.landings} pontos de aterrissagem. Em operação desde ${p.year}.`,
     narrow: (p: { n: string }) => `Entre a Ásia e a Europa quase tudo passa por aqui, ao longo do mar Vermelho e do Egito: ${p.n} cabos numa faixa estreita de mar. Quando alguém corta um, meio mundo fica mais lento.`,
     suez: 'A passagem egípcia',
@@ -1312,7 +1311,7 @@ const pt: Dict = {
 
   guerra: {
     title: 'A guerra invisível', kicker: 'Os ataques entre Estados, 2000–2020',
-    narrate: (p: { count: string; spy: string }) => `Não fazem barulho e não deixam escombros, mas são ataques de verdade: um Estado que entra nas redes de outro. Em vinte anos, os pesquisadores reconstruíram ${p.count} entre países rivais, a partir de fontes públicas. Cada arco parte de quem atacou e cai sobre quem foi atingido. ${p.spy} em cada cem serviam para espionar.`,
+    narrate: (p: { count: string; spy: string }) => `Não fazem barulho e não deixam escombros, mas são ataques de verdade: um Estado que entra nas redes de outro. Em vinte anos, os pesquisadores reconstruíram ${p.count} entre países rivais, a partir de fontes públicas.|Cada arco parte de quem atacou e cai sobre quem foi atingido. ${p.spy} em cada cem serviam para espionar.`,
     cases: {
       stuxnet: { name: 'Stuxnet', sub: 'Natanz, Irã, 2009–2010', say: 'Stuxnet, 2009: pela primeira vez um programa quebra máquinas de verdade. As centrífugas que enriqueciam urânio em Natanz, no Irã, giravam até pifar, enquanto as telas diziam que estava tudo bem. O arquivo o atribui aos Estados Unidos e a Israel.' },
       shamoon: { name: 'Shamoon', sub: 'Saudi Aramco, agosto de 2012', say: 'Shamoon, 2012: em um único dia são apagados os discos de dezenas de milhares de computadores da Saudi Aramco, a petrolífera saudita. Atribuído ao Irã.' },
@@ -1333,7 +1332,7 @@ const pt: Dict = {
   },
   sonde: {
     title: 'Sob ataque', kicker: 'Quem tenta entrar, todos os dias',
-    narrate: (p: { day: string; records: string; sources: string; shown: string }) => `Todo computador ligado à Internet recebe, o dia inteiro, conexões que ninguém pediu: programas que testam as portas uma a uma, à procura de uma aberta. Em ${p.day} os sensores dos voluntários do DShield contaram ${p.records} milhões delas, vindas de ${p.sources} endereços. Aqui estão os ${p.shown} endereços que alcançaram mais sensores nos últimos trinta dias, na cidade onde estão registrados.`,
+    narrate: (p: { day: string; records: string; sources: string; shown: string }) => `Todo computador ligado à Internet recebe, o dia inteiro, conexões que ninguém pediu: programas que testam as portas uma a uma, à procura de uma aberta.|Em ${p.day} os sensores dos voluntários do DShield contaram ${p.records} milhões delas, vindas de ${p.sources} endereços. Aqui estão os ${p.shown} endereços que alcançaram mais sensores nos últimos trinta dias, na cidade onde estão registrados.`,
     millions: (n: string) => `${n} milhões`,
     records: (day: string) => `tentativas registradas pelos sensores em ${day}`,
     sources: 'endereços de onde vieram',
@@ -1349,7 +1348,7 @@ const pt: Dict = {
   },
   ricchezza: {
     title: 'Riqueza', kicker: 'O que cada país produz, por pessoa',
-    narrate: (p: { then: string; now: string; year: number }) => `Cada país se ergue conforme o valor do que produz em um ano, dividido pelos seus habitantes e medido com os mesmos preços em toda parte. Em 1990 a média do mundo era de ${p.then} dólares por pessoa; em ${p.year}, de ${p.now}. Cada marca nas paredes é uma duplicação; a linha de luz é a média do mundo. Veja quem a ultrapassa, quem fica abaixo e quanto os separa.`,
+    narrate: (p: { then: string; now: string; year: number }) => `Cada país se ergue conforme o valor do que produz em um ano, dividido pelos seus habitantes e medido com os mesmos preços em toda parte. Em 1990 a média do mundo era de ${p.then} dólares por pessoa; em ${p.year}, de ${p.now}.|Cada marca nas paredes é uma duplicação; a linha de luz é a média do mundo. Veja quem a ultrapassa, quem fica abaixo e quanto os separa.`,
     world: (year: number) => `a média do mundo (${year})`,
     highest: (v: string) => `o mais alto: ${v}`,
     lowest: (v: string) => `o mais baixo: ${v}`,
@@ -1359,7 +1358,7 @@ const pt: Dict = {
   },
   prezzi: {
     title: 'Preços', kicker: 'O que custava cem',
-    narrate: (p: { world: string; year: number; base: number }) => `Pegue tudo o que uma família comprava em ${p.base} por cem: o supermercado, o aluguel, a luz, o ônibus. Cada país se ergue o quanto essa conta subiu, e cada marca nas paredes é uma duplicação. No país do meio da classificação, em ${p.year} a mesma conta dá ${p.world}. Quase o mundo inteiro fica baixo. Em poucos lugares, os preços viraram torres.`,
+    narrate: (p: { world: string; year: number; base: number }) => `Pegue tudo o que uma família comprava em ${p.base} por cem: o supermercado, o aluguel, a luz, o ônibus. Cada país se ergue o quanto essa conta subiu, e cada marca nas paredes é uma duplicação.|No país do meio da classificação, em ${p.year} a mesma conta dá ${p.world}. Quase o mundo inteiro fica baixo. Em poucos lugares, os preços viraram torres.`,
     first: (p: { country: string; value: string; year: number; base: number; times: string }) => `${p.country}. O que em ${p.base} custava 100, em ${p.year} custava ${p.value}: ${p.times} vezes mais. Um salário que não sobe no mesmo ritmo vale uma fração do que valia.`,
     tower: (p: { country: string; value: string; year: number }) => `${p.country}: de 100 a ${p.value}, em ${p.year}.`,
     steady: (p: { a: string; av: string; b: string; bv: string }) => `No outro extremo, ${p.a} e ${p.b}: de 100 a ${p.av} e a ${p.bv}. Aqui o dinheiro no bolso vale quase o mesmo que naquela época.`,
@@ -1372,7 +1371,7 @@ const pt: Dict = {
 
   poverta: {
     title: 'Pobreza', kicker: 'Menos de três dólares por dia',
-    narrate: (p: { then: string; thenYear: number; now: string; year: number; poor: string }) => `Cada ponto de luz é um quarto de milhão de pessoas. Os quentes vivem com menos de três dólares por dia: hoje são ${p.poor} milhões, ${p.now} por cento da humanidade. Em ${p.thenYear} eram ${p.then} por cento. Os outros pontos, mal acesos, são todos os demais.`,
+    narrate: (p: { then: string; thenYear: number; now: string; year: number; poor: string }) => `Cada ponto de luz é um quarto de milhão de pessoas. Os quentes vivem com menos de três dólares por dia: hoje são ${p.poor} milhões, ${p.now} por cento da humanidade. Em ${p.thenYear} eram ${p.then} por cento.|Os outros pontos, mal acesos, são todos os demais.`,
     asia: (p: { cn: string; in: string; cnThen: string; cnThenYear: number; cnNow: string; cnYear: number; inThen: string; inThenYear: number; inNow: string; inYear: number }) => `Aqui aconteceu quase tudo. Na ${p.cn}, em ${p.cnThenYear}, viviam abaixo da linha ${p.cnThen} milhões de pessoas; em ${p.cnYear}, ${p.cnNow}. Na ${p.in}, de ${p.inThen} milhões em ${p.inThenYear} para ${p.inNow} em ${p.inYear}.`,
     most: (p: { a: string; an: string; b: string; bn: string; c: string; cn: string }) => `Hoje os pontos quentes se concentram aqui. ${p.a}: ${p.an} milhões. ${p.b}: ${p.bn}. ${p.c}: ${p.cn}. Países jovens, onde a população cresce mais depressa do que a riqueza.`,
     dots: 'As pesquisas dizem quantas pessoas vivem abaixo da linha, não onde: os pontos quentes estão espalhados por onde vive a população de cada país. Onde não há pesquisas, nenhum ponto se aquece.',
@@ -1385,7 +1384,7 @@ const pt: Dict = {
   },
   divario: {
     title: 'A distância', kicker: 'Dentro de cada país',
-    narrate: (p: { count: number; hi: string; hv: string; lo: string; lv: string }) => `Em todo país há quem tem mais e quem tem menos. Aqui a altura diz quanto: quantas vezes o décimo mais rico da população recebe o que recebe o décimo mais pobre. A menor distância: ${p.lo}, ${p.lv} vezes. A maior: ${p.hi}, ${p.hv} vezes. São ${p.count} países com uma pesquisa de 2014 em diante.`,
+    narrate: (p: { count: number; hi: string; hv: string; lo: string; lv: string }) => `Em todo país há quem tem mais e quem tem menos. Aqui a altura diz quanto: quantas vezes o décimo mais rico da população recebe o que recebe o décimo mais pobre.|A menor distância: ${p.lo}, ${p.lv} vezes. A maior: ${p.hi}, ${p.hv} vezes. São ${p.count} países com uma pesquisa de 2014 em diante.`,
     africa: (p: { a: string; av: string; b: string; bv: string }) => `As torres mais altas estão aqui, na África Austral. ${p.a}: o décimo mais rico recebe ${p.av} vezes o que recebe o décimo mais pobre. ${p.b}: ${p.bv} vezes.`,
     americas: (p: { a: string; av: string; b: string; bv: string }) => `E aqui, na América Latina. ${p.a}: ${p.av} vezes. ${p.b}: ${p.bv} vezes.`,
     europe: (p: { a: string; av: string; b: string; bv: string }) => `Na Europa, os sólidos ficam baixos. ${p.a}: ${p.av} vezes. ${p.b}: ${p.bv} vezes. Não quer dizer que ali ninguém seja pobre: quer dizer que a distância é mais curta.`,
@@ -1400,7 +1399,7 @@ const pt: Dict = {
   },
   detriti: {
     title: 'Os destroços', kicker: 'Quatro satélites em pedaços',
-    narrate: (p: { count: string }) => `Estes ${p.count} pontos não são satélites: são os pedaços, ainda em órbita, de quatro satélites que se partiram. Dois colidiram em 2009, sobre a Sibéria. Dois foram destruídos de propósito por um míssil, como teste, em 2007 e em 2021. Cada fragmento viaja a mais de sete quilômetros por segundo, e pode fazer o mesmo a outro satélite.`,
+    narrate: (p: { count: string }) => `Estes ${p.count} pontos não são satélites: são os pedaços, ainda em órbita, de quatro satélites que se partiram.|Dois colidiram em 2009, sobre a Sibéria. Dois foram destruídos de propósito por um míssil, como teste, em 2007 e em 2021.|Cada fragmento viaja a mais de sete quilômetros por segundo, e pode fazer o mesmo a outro satélite.`,
     pieces: (name: string) => `fragmentos rastreados de ${name}`,
     text: 'Em 2007 a China destruiu com um míssil o seu satélite meteorológico Fengyun-1C, a 865 km de altura: é a maior nuvem de destroços já criada. Em 10 de fevereiro de 2009 o satélite russo inativo Cosmos 2251 e o satélite em operação Iridium 33 colidiram a 789 km: a primeira colisão entre dois satélites inteiros. Em 2021 a Rússia destruiu o Cosmos 1408 como teste: estava mais baixo, e quase todos os seus pedaços já caíram e se queimaram. Aqui estão só os fragmentos grandes o bastante para serem seguidos pelo radar, de cerca de dez centímetros ou mais, cada um onde está agora segundo os seus elementos orbitais. Os menores, que ninguém segue, são muito mais numerosos: mais de um milhão maiores que um centímetro, segundo as estimativas da ESA.',
     unavailable: 'As órbitas dos destroços não chegaram hoje: a CelesTrak não respondeu. Tentaremos de novo amanhã.',

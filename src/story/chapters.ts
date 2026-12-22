@@ -14,9 +14,15 @@ import { PLATE_COLORS } from '../engine/lines';
 import { t } from '../i18n';
 import { num, dayMonth, dayMonthTime, dayShort, timeLocal, timeUtc } from '../i18n/format';
 import { fresh } from '../engine/fresh';
+import { ringRadius } from '../engine/rings';
 
 export interface Beat {
   shot: Shot;
+  /** Cut to this place and fall from it into the shot, instead of flying there from the last one. */
+  from?: Shot;
+  /** Which scene of the chapter's narration is said here (0 is the first, said at the opening);
+   *  scenes that no shot claims follow one another on the first shot. */
+  part?: number;
   seconds?: number;
   drift?: number;
   /** Seconds to stay on this shot before the next one. */
@@ -86,8 +92,14 @@ export interface Chapter {
   credit: readonly HolderId[];
   mood?: Mood;
   sound?: Ambience;
+  /** How the cut to this chapter strikes: `none` where people suffer, a plain dip to black. */
+  impact?: 'none' | 'soft' | 'full';
+  /** The wave of light that uncovers the data (default: on the maps, where the light is the studio's). */
+  wave?: boolean;
+  /** Which of the chapter's facts is set large under its title (an index; negative from the end). */
+  hero?: number;
   /** `pulse`: the births and deaths counted while the chapter plays. */
-  clock?: 'data' | 'year' | 'replay' | 'lapse' | 'pulse';
+  clock?: 'data' | 'year' | 'replay' | 'lapse' | 'pulse' | 'rings';
   /** The years a replay of spots runs through, for the clock. */
   replay?: [number, number];
   /** A chart beside the planet. */
@@ -167,6 +179,20 @@ function terminatorShot(g: Globe, dist: number): Shot {
   return { lon, lat: 22, dist };
 }
 
+/** Low over the night, looking straight at the place where the Sun is about to come up.
+ *  `before`: how many degrees of orbit are left before it does. */
+export function sunriseShot(g: Globe, before = 0, dist = 0.6): Shot {
+  const s = vecToLonLat(sunDirection(g.now)), rad = Math.PI / 180, tilt = 62;
+  // The shot aims at a point on the ground; the camera leans back from it, away from the Sun, and
+  // from its height it sees the edge of the Earth well below the horizontal.
+  const x = dist * Math.sin(tilt * rad), y = 1 + dist * Math.cos(tilt * rad);
+  const behind = Math.atan2(x, y) / rad, dip = Math.acos(1 / Math.hypot(x, y)) / rad;
+  const lon = s.lon - (90 + dip + before - behind), lat = Math.max(-14, Math.min(24, -s.lat));
+  const d = (s.lon - lon) * rad, a = lat * rad, b = s.lat * rad;
+  const heading = Math.atan2(Math.sin(d) * Math.cos(b), Math.cos(a) * Math.sin(b) - Math.sin(a) * Math.cos(b) * Math.cos(d)) / rad;
+  return { lon: ((lon + 540) % 360) - 180, lat, dist, tilt, heading };
+}
+
 function nightSide(g: Globe): Shot {
   const sun = sunDirection(g.now);
   const cities: [number, number][] = [[10, 47], [31, 27], [78, 23], [113, 31], [-82, 38], [-46, -20], [135, 35], [-100, 30], [2, 45]];
@@ -185,68 +211,19 @@ export const CHAPTERS: Chapter[] = titled([
     kind: 'observed',
     mood: 'calm',
     look: { sun: 'real', clouds: 1, night: 1 },
-    duration: 19,
+    duration: 13,
     narrate: async () => t.pianeta.narrate,
     detail: async (g) => ({
       facts: [...facts(t.pianeta.facts), { value: timeLocal(g.now), label: t.pianeta.hour }],
       text: t.pianeta.text,
       source: t.pianeta.source,
     }),
-    beats: async (g) => [{ shot: terminatorShot(g, 3.6), drift: 1.2 }],
-  },
-  {
-    id: 'termometro',
-    credit: ['c3s'],
-    kind: 'reanalysis',
-    mood: 'curious',
-    look: { sun: 'real', clouds: 0.7, night: 0.7, dim: 0.6, desat: 0.35 },
-    duration: 24, chart: 'temperature',
-    narrate: async () => {
-      const d = await climate.temperature();
-      return t.termometro.narrate({ value: num(d.last.value, 1), anomaly: signed(d.last.anomaly, 2) });
-    },
-    detail: async () => {
-      const [d, s] = await Promise.all([climate.temperature(), climate.sst()]);
-      return {
-        facts: [
-          { value: `${signed(d.last.anomaly, 2)} °C`, label: t.termometro.anomaly(dayMonth(d.last.date), d.last.status === 'PRELIMINARY') },
-          { value: `${num(d.record.value, 2)} °C`, label: t.termometro.record(dayShort(d.record.date)) },
-          { value: `${signed(s.last.anomaly, 2)} °C`, label: t.termometro.sea(dayMonth(s.last.date)) },
-        ],
-        text: t.termometro.text,
-        source: t.termometro.source,
-      };
-    },
-    beats: async (g) => [{ shot: terminatorShot(g, 4.6), drift: 0.8 }],
-  },
-  {
-    id: 'respiro',
-    credit: ['gfs', 'pacioos'],
-    kind: 'model',
-    mood: 'curious', sound: 'wind',
-    look: { sun: 'studio', clouds: 0.12, cloudFlow: 1, dim: 0.62, desat: 0.5, night: 0, flow: 'wind', atmo: 0.8 },
-    duration: 22,
-    legend: legend([[0, '#3a5a9a'], [0.25, '#9cc7ff'], [0.5, '#ffffff'], [0.75, '#ffd37a'], [1, '#ff7a4a']], 'wind'),
-    narrate: async (g) => {
-      const w = await stats.windiest(g);
-      return t.respiro.narrate({ where: seaName(w.lon, w.lat), kmh: num(w.value) });
-    },
-    detail: async (g) => {
-      const w = await stats.windiest(g);
-      const m = await (await fetch(fresh('fields/wind.json'))).json();
-      return {
-        facts: [{ value: `${num(w.value)} ${t.units.kmh}`, label: t.respiro.strongest(formatLonLat(w.lon, w.lat)) }, ...facts(t.respiro.facts)],
-        text: t.respiro.text,
-        source: t.respiro.source(dayMonthTime(m.time)),
-      };
-    },
     beats: async (g) => {
-      const w = await stats.windiest(g);
-      return [{ shot: { lon: w.lon - 14, lat: w.lat * 0.7, dist: 3.4 }, drift: 0.6 }];
-    },
-    pin: async (g) => {
-      const w = await stats.windiest(g);
-      return { lon: w.lon, lat: w.lat, label: `${num(w.value)} ${t.units.kmh}`, sub: t.respiro.pin };
+      // The Sun breaks over the edge of the night; then the whole planet, half in the light.
+      return [
+        { from: sunriseShot(g, -3), shot: sunriseShot(g, -13), seconds: 5.4, hold: 0.2, frameShift: 0.1 },
+        { shot: terminatorShot(g, 3.5), seconds: 5, drift: 1.6, part: 1 },
+      ];
     },
   },
   {
@@ -254,8 +231,8 @@ export const CHAPTERS: Chapter[] = titled([
     credit: ['ibtracs', 'gdacs', 'gfs'],
     kind: 'observed',
     mood: 'grave', sound: 'wind',
-    look: { sun: 'studio', clouds: 0.3, cloudFlow: 1, dim: 0.6, desat: 0.5, night: 0, flow: 'wind', atmo: 0.8, spots: 'cyclones', spotReplay: 12 },
-    duration: 22,
+    look: { sun: 'studio', clouds: 0.3, cloudFlow: 1, dim: 0.6, desat: 0.5, night: 0, flow: 'wind', atmo: 0.8, spots: 'cyclones', spotReplay: 6 },
+    duration: 12, hero: 1,
     legend: legend([[0, '#7fe0ff'], [0.35, '#b7a6ff'], [0.7, '#ff7ad9'], [1, '#ff3fa4']], 'cyclones'),
     narrate: async () => {
       const s = await storms();
@@ -276,7 +253,12 @@ export const CHAPTERS: Chapter[] = titled([
     beats: async () => {
       const s = await storms();
       const p = s.top?.track.at(-1);
-      return [{ shot: p ? { lon: p[2] - 10, lat: p[1] * 0.8, dist: 2.6 } : { lon: 140, lat: 15, dist: 3.2 }, drift: 0.8 }];
+      if (!p) return [{ shot: { lon: 140, lat: 15, dist: 3.2 }, drift: 1.2 }];
+      // A dive onto the strongest one, down to the turn of its winds.
+      return [
+        { from: { lon: p[2] - 46, lat: p[1] * 0.2, dist: 5.4 }, shot: { lon: p[2] - 9, lat: p[1] * 0.8, dist: 2.5 }, seconds: 3.8, drift: 0.8, hold: 1.4 },
+        { shot: { lon: p[2] - 2, lat: p[1] - 7, dist: 0.95, tilt: 38 }, seconds: 3.8, drift: 0.9, part: 1 },
+      ];
     },
   },
   {
@@ -285,8 +267,8 @@ export const CHAPTERS: Chapter[] = titled([
     kind: 'observed',
     mood: 'curious', sound: 'wind',
     // Where lightning strikes in a year, and the last half hour of it over the Americas.
-    look: { sun: 'studio', clouds: 0.25, night: 0, dim: 0.78, desat: 0.85, atmo: 0.7, data: 'lightning', spots: 'glm', spotReplay: 16, bloom: 1.4 },
-    duration: 26,
+    look: { sun: 'studio', clouds: 0.25, night: 0, dim: 0.78, desat: 0.85, atmo: 0.7, data: 'lightning', spots: 'glm', spotReplay: 7, bloom: 1.5 },
+    duration: 15, hero: 0,
     legend: legend(PALETTES.lightning, 'lightning'),
     narrate: async () => {
       const g = (await loadSpots('glm')).data as { count: number; from: string; to: string };
@@ -305,11 +287,44 @@ export const CHAPTERS: Chapter[] = titled([
     },
     beats: async () => [
       // The Americas: the half hour of flashes, replayed.
-      { shot: { lon: -72, lat: 8, dist: 2.7 }, drift: 0.5, hold: 15 },
+      { from: { lon: -102, lat: -14, dist: 3.9 }, shot: { lon: -74, lat: 8, dist: 2.3 }, seconds: 3.6, drift: 1.2, hold: 3.6 },
       // Then the map of the years: Africa and the Congo basin, the stormiest land.
-      { shot: { lon: 22, lat: 2, dist: 2.8 }, seconds: 5, drift: 0.6 },
+      { from: { lon: -4, lat: -6, dist: 3.4 }, shot: { lon: 20, lat: 1, dist: 2.2 }, seconds: 3.4, drift: 1.2, part: 1 },
     ],
     badges: async () => [{ lon: -71.6, lat: 9.8, altKm: 0, title: t.fulmini.maracaibo, sub: t.fulmini.maracaiboSub }],
+  },
+  {
+    id: 'respiro',
+    credit: ['gfs', 'pacioos'],
+    kind: 'model',
+    mood: 'curious', sound: 'wind',
+    look: { sun: 'studio', clouds: 0.12, cloudFlow: 1, dim: 0.62, desat: 0.5, night: 0, flow: 'wind', atmo: 0.8 },
+    duration: 12, hero: 0,
+    legend: legend([[0, '#3a5a9a'], [0.25, '#9cc7ff'], [0.5, '#ffffff'], [0.75, '#ffd37a'], [1, '#ff7a4a']], 'wind'),
+    narrate: async (g) => {
+      const w = await stats.windiest(g);
+      return t.respiro.narrate({ where: seaName(w.lon, w.lat), kmh: num(w.value) });
+    },
+    detail: async (g) => {
+      const w = await stats.windiest(g);
+      const m = await (await fetch(fresh('fields/wind.json'))).json();
+      return {
+        facts: [{ value: `${num(w.value)} ${t.units.kmh}`, label: t.respiro.strongest(formatLonLat(w.lon, w.lat)) }, ...facts(t.respiro.facts)],
+        text: t.respiro.text,
+        source: t.respiro.source(dayMonthTime(m.time)),
+      };
+    },
+    beats: async (g) => {
+      const w = await stats.windiest(g);
+      return [
+        { from: { lon: w.lon - 70, lat: w.lat * 0.25, dist: 4.6 }, shot: { lon: w.lon - 26, lat: w.lat * 0.55, dist: 3.1 }, seconds: 4.4, drift: 1.6, hold: 1.2 },
+        { shot: { lon: w.lon - 5, lat: w.lat * 0.94, dist: 1.7 }, seconds: 3.6, drift: 0.8, part: 1 },
+      ];
+    },
+    pin: async (g) => {
+      const w = await stats.windiest(g);
+      return { lon: w.lon, lat: w.lat, label: `${num(w.value)} ${t.units.kmh}`, sub: t.respiro.pin };
+    },
   },
   {
     id: 'correnti',
@@ -317,12 +332,42 @@ export const CHAPTERS: Chapter[] = titled([
     kind: 'estimate',
     mood: 'curious', sound: 'ocean',
     look: { sun: 'studio', clouds: 0, dim: 0.62, desat: 0.5, night: 0, flow: 'currents', atmo: 0.75 },
-    duration: 21,
+    duration: 11, hero: 0,
     legend: legend([[0, '#1f5f7a'], [0.3, '#4ad1d1'], [0.6, '#b8fff0'], [1, '#ffffff']], 'currents'),
     narrate: async () => t.correnti.narrate,
     detail: async () => ({ facts: facts(t.correnti.facts), text: t.correnti.text, source: t.correnti.source }),
     beats: async () => [
-      { shot: { lon: -58, lat: 30, dist: 1.9 }, drift: 0.8 },
+      { from: { lon: -30, lat: 4, dist: 3.4 }, shot: { lon: -68, lat: 24, dist: 1.5 }, seconds: 4.2, drift: 0.8, hold: 0.4 },
+      // Down on the Gulf Stream, looking along it towards Europe.
+      { shot: { lon: -72, lat: 32, dist: 0.62, tilt: 52, heading: 48 }, seconds: 4, drift: 1.6, part: 1 },
+    ],
+  },
+  {
+    id: 'pioggia',
+    credit: ['imerg', 'gibs'],
+    kind: 'estimate',
+    mood: 'calm', sound: 'rain',
+    look: { sun: 'studio', data: 'rain', clouds: 0.18, dim: 0.62, desat: 0.55, night: 0, atmo: 0.8, bloom: 0.8 },
+    duration: 11,
+    clock: 'data',
+    legend: legend(PALETTES.rain, 'rain'),
+    narrate: async () => t.pioggia.narrate,
+    detail: async (g) => {
+      const m = await meta(g, 'rain');
+      const first = m.frames![0].time, last = m.frames!.at(-1)!.time;
+      return {
+        facts: [
+          ...facts([t.pioggia.interval]),
+          { value: t.pioggia.hours, label: t.pioggia.since(dayMonthTime(first)) },
+          ...facts([t.pioggia.yearly]),
+        ],
+        text: t.pioggia.text(timeUtc(last)),
+        source: 'NASA GPM IMERG · Early Run',
+      };
+    },
+    beats: async () => [
+      { from: { lon: 70, lat: 24, dist: 4 }, shot: { lon: 108, lat: 6, dist: 2.2 }, seconds: 4, drift: 3, hold: 0.4 },
+      { shot: { lon: 150, lat: 0, dist: 3.1 }, seconds: 4, drift: 4, part: 1 },
     ],
   },
   {
@@ -331,7 +376,7 @@ export const CHAPTERS: Chapter[] = titled([
     kind: 'observed',
     mood: 'calm', sound: 'waves',
     look: { sun: 'studio', data: 'sst', clouds: 0.06, dim: 0.3, desat: 0.4, night: 0, atmo: 0.85 },
-    duration: 22, clock: 'data',
+    duration: 13, hero: 0, clock: 'data',
     legend: legend(PALETTES.sst, 'sst'),
     narrate: async (g) => {
       const h = await stats.hottestSea(g), day = when((await meta(g, 'sst')).dates?.[0]);
@@ -350,7 +395,10 @@ export const CHAPTERS: Chapter[] = titled([
     },
     beats: async (g) => {
       const h = await stats.hottestSea(g);
-      return [{ shot: { lon: h.lon - 12, lat: h.lat * 0.6, dist: 3.3 }, drift: 0.8 }];
+      return [
+        { from: { lon: h.lon + 40, lat: h.lat * 0.4, dist: 4.4 }, shot: { lon: h.lon - 4, lat: h.lat * 0.8, dist: 2.1 }, seconds: 4, drift: 0.8, hold: 1.4 },
+        { shot: { lon: h.lon - 30, lat: 4, dist: 3.2 }, seconds: 4, drift: 3, part: 1 },
+      ];
     },
     pin: async (g) => {
       const h = await stats.hottestSea(g);
@@ -363,7 +411,7 @@ export const CHAPTERS: Chapter[] = titled([
     kind: 'observed',
     mood: 'grave', sound: 'waves',
     look: { sun: 'studio', data: 'mhw', clouds: 0.04, dim: 0.6, desat: 0.8, night: 0, atmo: 0.85, bloom: 1.2 },
-    duration: 23,
+    duration: 11, impact: 'soft', hero: 0,
     legend: legend(PALETTES.mhw.filter((_, i) => i % 2 === 0), 'mhw'),
     narrate: async (g) => {
       const m = (await g.layers.get('mhw')).meta as unknown as { share: number; dates: string[] };
@@ -380,7 +428,34 @@ export const CHAPTERS: Chapter[] = titled([
         source: t.ondate.source,
       };
     },
-    beats: async () => [{ shot: { lon: -150, lat: 15, dist: 2.9 }, drift: 2.4 }],
+    beats: async () => [{ shot: { lon: -165, lat: 18, dist: 2.7 }, drift: 4 }],
+  },
+  {
+    id: 'fioritura',
+    credit: ['pace', 'gibs'],
+    kind: 'observed',
+    mood: 'open', sound: 'reef',
+    look: { sun: 'studio', data: 'chlorophyll', clouds: 0.04, dim: 0.66, desat: 0.5, night: 0, atmo: 0.8, bloom: 1.3 },
+    duration: 12, clock: 'data',
+    legend: legend(PALETTES.chlorophyll, 'chlorophyll'),
+    narrate: async () => t.fioritura.narrate,
+    detail: async (g) => {
+      const m = await meta(g, 'chlorophyll');
+      return {
+        facts: [
+          ...facts([t.fioritura.oxygen]),
+          { value: t.fioritura.days(m.dates!.length), label: t.fioritura.daysLabel },
+          { value: `${num(0.01, 2)} → 20`, label: t.fioritura.range },
+        ],
+        text: t.fioritura.text,
+        source: `NASA PACE OCI · ${dayMonth(m.dates!.at(-1)!)} – ${dayMonth(m.dates![0])}`,
+      };
+    },
+    beats: async () => [
+      { from: { lon: -74, lat: -14, dist: 3.8 }, shot: { lon: -50, lat: -38, dist: 1.6 }, seconds: 4.4, drift: 1.2, hold: 0.6 },
+      // The spring of the other half of the world: the North Atlantic.
+      { shot: { lon: -28, lat: 34, dist: 2.7 }, seconds: 4.2, drift: 2, part: 1 },
+    ],
   },
   {
     id: 'febbre',
@@ -388,7 +463,7 @@ export const CHAPTERS: Chapter[] = titled([
     kind: 'observed',
     mood: 'grave', sound: 'waves',
     look: { sun: 'studio', data: 'anomaly', clouds: 0.06, dim: 0.55, desat: 0.75, night: 0, atmo: 0.85 },
-    duration: 22, clock: 'data',
+    duration: 12, impact: 'soft', hero: 0, clock: 'data',
     legend: legend(PALETTES.anomaly, 'anomaly'),
     narrate: async (g) => {
       const { share } = await stats.warmShare(g);
@@ -409,7 +484,11 @@ export const CHAPTERS: Chapter[] = titled([
     },
     beats: async (g) => {
       const { hottest } = await stats.warmShare(g);
-      return [{ shot: { lon: hottest.lon - 10, lat: Math.max(-50, Math.min(50, hottest.lat)), dist: 3.3 }, drift: 0.8 }];
+      const lat = Math.max(-50, Math.min(50, hottest.lat));
+      return [
+        { shot: { lon: hottest.lon - 24, lat: lat * 0.6, dist: 3.2 }, drift: 2, hold: 1.6 },
+        { shot: { lon: hottest.lon - 5, lat, dist: 2.1 }, seconds: 4, drift: 1, part: 1 },
+      ];
     },
     pin: async (g) => {
       const { hottest } = await stats.warmShare(g);
@@ -417,52 +496,47 @@ export const CHAPTERS: Chapter[] = titled([
     },
   },
   {
-    id: 'fioritura',
-    credit: ['pace', 'gibs'],
-    kind: 'observed',
-    mood: 'open', sound: 'reef',
-    look: { sun: 'studio', data: 'chlorophyll', clouds: 0.04, dim: 0.66, desat: 0.5, night: 0, atmo: 0.8, bloom: 1.3 },
-    duration: 23, clock: 'data',
-    legend: legend(PALETTES.chlorophyll, 'chlorophyll'),
-    narrate: async () => t.fioritura.narrate,
-    detail: async (g) => {
-      const m = await meta(g, 'chlorophyll');
+    id: 'termometro',
+    credit: ['c3s'],
+    kind: 'reanalysis',
+    mood: 'curious',
+    // Every year a ring of light around the planet: the warmer, the farther out.
+    look: { sun: 'studio', clouds: 0.5, night: 0, dim: 0.62, desat: 0.5, atmo: 0.9, rings: 1, ringReplay: 8.5, bloom: 1.1 },
+    duration: 15, clock: 'rings', hero: 0, wave: false, chart: 'temperature', chartAfter: 5,
+    legend: {
+      stops: [[0, '#0838f2'], [0.25, '#4f79dc'], [0.5, '#9eb3c7'], [0.75, '#e0705a'], [1, '#ff1a05']],
+      get left() { return `${signed(-1.5)} °C`; }, get right() { return `${signed(1.5)} °C`; }, get title() { return t.legends.anomaly.title; },
+    },
+    narrate: async () => {
+      const d = await climate.temperature();
+      return t.termometro.narrate({ value: num(d.last.value, 1), anomaly: signed(d.last.anomaly, 2) });
+    },
+    detail: async () => {
+      const [d, s] = await Promise.all([climate.temperature(), climate.sst()]);
       return {
         facts: [
-          ...facts([t.fioritura.oxygen]),
-          { value: t.fioritura.days(m.dates!.length), label: t.fioritura.daysLabel },
-          { value: `${num(0.01, 2)} → 20`, label: t.fioritura.range },
+          { value: `${signed(d.last.anomaly, 2)} °C`, label: t.termometro.anomaly(dayMonth(d.last.date), d.last.status === 'PRELIMINARY') },
+          { value: `${num(d.record.value, 2)} °C`, label: t.termometro.record(dayShort(d.record.date)) },
+          { value: `${signed(s.last.anomaly, 2)} °C`, label: t.termometro.sea(dayMonth(s.last.date)) },
         ],
-        text: t.fioritura.text,
-        source: `NASA PACE OCI · ${dayMonth(m.dates!.at(-1)!)} – ${dayMonth(m.dates![0])}`,
+        text: t.termometro.text,
+        source: t.termometro.source,
       };
     },
-    beats: async () => [{ shot: { lon: -42, lat: -34, dist: 2.9 }, drift: 1.0 }],
-  },
-  {
-    id: 'pioggia',
-    credit: ['imerg', 'gibs'],
-    kind: 'estimate',
-    mood: 'calm', sound: 'rain',
-    look: { sun: 'studio', data: 'rain', clouds: 0.18, dim: 0.62, desat: 0.55, night: 0, atmo: 0.8, bloom: 0.8 },
-    duration: 22,
-    clock: 'data',
-    legend: legend(PALETTES.rain, 'rain'),
-    narrate: async () => t.pioggia.narrate,
-    detail: async (g) => {
-      const m = await meta(g, 'rain');
-      const first = m.frames![0].time, last = m.frames!.at(-1)!.time;
-      return {
-        facts: [
-          ...facts([t.pioggia.interval]),
-          { value: t.pioggia.hours, label: t.pioggia.since(dayMonthTime(first)) },
-          ...facts([t.pioggia.yearly]),
-        ],
-        text: t.pioggia.text(timeUtc(last)),
-        source: 'NASA GPM IMERG · Early Run',
-      };
+    beats: async () => [
+      { from: { lon: -60, lat: 78, dist: 7.6 }, shot: { lon: 10, lat: 40, dist: 6 }, seconds: 7, drift: 2.4, hold: 1 },
+      { shot: { lon: 34, lat: 17, dist: 5.4 }, seconds: 5, drift: 1.6, part: 1 },
+    ],
+    badges: async () => {
+      // Where the average runs, and where the latest day is against it.
+      const d = await climate.temperature();
+      const at = (iso: string) => (Date.parse(iso) - Date.UTC(Number(iso.slice(0, 4)), 0, 1)) / 86400e3 / 365 * 360;
+      const height = (anomaly: number) => (ringRadius(anomaly) - 1) * 6371;
+      return [
+        { lon: at(d.last.date), lat: 0, altKm: height(d.last.anomaly), title: `${signed(d.last.anomaly, 2)} °C`, sub: dayMonth(d.last.date) },
+        { lon: at(d.last.date) - 95, lat: 0, altKm: height(0), title: '0 °C', sub: '1991–2020' },
+      ];
     },
-    beats: async () => [{ shot: { lon: 120, lat: 6, dist: 3.4 }, drift: 1.6 }],
   },
   {
     id: 'fuoco',
@@ -470,7 +544,7 @@ export const CHAPTERS: Chapter[] = titled([
     kind: 'observed',
     mood: 'grave', sound: 'fire',
     look: { sun: 'studio', clouds: 0, dim: 0.78, desat: 0.75, night: 0.35, fires: 1, atmo: 0.6, bloom: 1.4 },
-    duration: 20,
+    duration: 12, impact: 'soft', hero: 0,
     narrate: async () => {
       const f = await (await fetch(fresh('layers/fires.json'))).json();
       const k = Math.round(f.detections / 1000);
@@ -484,7 +558,11 @@ export const CHAPTERS: Chapter[] = titled([
         source: t.fuoco.source(dayMonth(f.newest)),
       };
     },
-    beats: async () => [{ shot: { lon: 14, lat: -6, dist: 3.2 }, drift: 1.2 }],
+    beats: async () => [
+      { from: { lon: -24, lat: 14, dist: 4.2 }, shot: { lon: 14, lat: -4, dist: 2.3 }, seconds: 4, drift: 1.4, hold: 1.4 },
+      // Low over the savannah: every spark a fire.
+      { shot: { lon: 23, lat: -15, dist: 0.7, tilt: 46 }, seconds: 4, drift: 1.4, part: 1 },
+    ],
   },
   {
     id: 'forma',
@@ -492,7 +570,7 @@ export const CHAPTERS: Chapter[] = titled([
     kind: 'observed',
     mood: 'curious', sound: 'wind',
     look: { style: 'relief', exag: 45, sun: 'studio', clouds: 0, night: 0, atmo: 0.75, plates: 0.9, bloom: 0.9 },
-    duration: 27,
+    duration: 17,
     legend: {
       stops: [], get left() { return ''; }, get right() { return ''; }, get title() { return t.keys.plates; },
       classes: () => PLATE_COLORS.map((c, i) => [c, t.forma.kinds[i]] as [string, string]),
@@ -513,10 +591,10 @@ export const CHAPTERS: Chapter[] = titled([
       };
     },
     beats: async () => [
-      // The Mid-Atlantic Ridge, the roof of Asia, the trenches of the western Pacific.
-      { shot: { lon: -32, lat: 14, dist: 3.0 }, drift: 1.4, hold: 8 },
-      { shot: { lon: 86, lat: 24, dist: 2.5 }, seconds: 6, drift: 0.7, hold: 5 },
-      { shot: { lon: 148, lat: 16, dist: 2.7 }, seconds: 6, drift: 0.8 },
+      // The roof of Asia, the Mid-Atlantic Ridge, the trenches of the western Pacific.
+      { from: { lon: 118, lat: 10, dist: 4 }, shot: { lon: 84, lat: 21, dist: 1.5, tilt: 30 }, seconds: 4.4, drift: 1.2, hold: 1 },
+      { from: { lon: -10, lat: -26, dist: 3.4 }, shot: { lon: -34, lat: 10, dist: 2.3 }, seconds: 4, drift: 2, hold: 0.8, part: 1 },
+      { from: { lon: 168, lat: 34, dist: 3.4 }, shot: { lon: 146, lat: 14, dist: 2.2 }, seconds: 4, drift: 1.6, part: 2 },
     ],
   },
   {
@@ -524,8 +602,8 @@ export const CHAPTERS: Chapter[] = titled([
     credit: ['usgs', 'gvp', 'pb2002'],
     kind: 'observed',
     mood: 'grave', sound: 'quake',
-    look: { sun: 'studio', clouds: 0, dim: 0.74, desat: 0.75, night: 0, atmo: 0.65, quakes: 1, quakeReplay: 14, bloom: 1.3, spots: 'volcanoes', plates: 0.5 },
-    duration: 24,
+    look: { sun: 'studio', clouds: 0, dim: 0.74, desat: 0.75, night: 0, atmo: 0.65, quakes: 1, quakeReplay: 7, bloom: 1.3, spots: 'volcanoes', plates: 0.5 },
+    duration: 14, impact: 'soft', hero: 0,
     legend: legend([[0, '#ffc76b'], [0.25, '#ff6b8c'], [1, '#8c73ff']], 'quakes'),
     narrate: async (g) => {
       await g.loadQuakes();
@@ -553,8 +631,8 @@ export const CHAPTERS: Chapter[] = titled([
       const top = g.strongestQuake!;
       return [
         // The Ring of Fire while the week replays, then the strongest quake.
-        { shot: { lon: 165, lat: 8, dist: 3.3 }, drift: 1.2, hold: 10 },
-        { shot: { lon: top[0], lat: top[1] - 4, dist: 2.2 }, seconds: 4, drift: 0.4 },
+        { from: { lon: 128, lat: 26, dist: 4.4 }, shot: { lon: 160, lat: 8, dist: 3.0 }, drift: 2.6, hold: 3.4 },
+        { shot: { lon: top[0], lat: top[1] - 5, dist: 1.3, tilt: 24 }, seconds: 4, drift: 0.8, part: 1 },
       ];
     },
     pin: async (g) => {
@@ -569,7 +647,7 @@ export const CHAPTERS: Chapter[] = titled([
     kind: 'observed',
     mood: 'curious', sound: 'ice',
     look: { sun: 'studio', data: 'ice', clouds: 0.08, dim: 0.5, desat: 0.5, night: 0, atmo: 0.9, spots: 'icebergs' },
-    duration: 22, clock: 'data',
+    duration: 14, hero: 0, clock: 'data',
     legend: legend(PALETTES.ice, 'ice'),
     narrate: async (g) => {
       const { north } = await stats.arcticIce(g), day = when((await meta(g, 'ice')).dates?.[0]);
@@ -589,7 +667,10 @@ export const CHAPTERS: Chapter[] = titled([
         source: `${t.ghiaccio.source} · ${dayMonth(m.dates![0])}`,
       };
     },
-    beats: async () => [{ shot: { lon: -20, lat: 68, dist: 3.2 }, drift: 2 }],
+    beats: async () => [
+      { from: { lon: -70, lat: 30, dist: 4 }, shot: { lon: -30, lat: 74, dist: 2.3 }, seconds: 4.4, drift: 5, hold: 2 },
+      { shot: { lon: 10, lat: 66, dist: 3 }, seconds: 3.4, drift: 5, part: 1 },
+    ],
   },
   {
     id: 'luci',
@@ -597,10 +678,16 @@ export const CHAPTERS: Chapter[] = titled([
     kind: 'observed',
     mood: 'open', sound: 'night',
     look: { sun: 'real', clouds: 0.45, night: 0.85, atmo: 1, bloom: 0.9 },
-    duration: 19,
+    duration: 11,
     narrate: async () => t.luci.narrate,
     detail: async () => ({ facts: facts(t.luci.facts), text: t.luci.text, source: t.luci.source }),
-    beats: async (g) => [{ shot: nightSide(g), drift: 0.5 }],
+    beats: async (g) => {
+      const n = nightSide(g);
+      return [
+        { from: { lon: n.lon - 30, lat: n.lat - 16, dist: 2.8 }, shot: { ...n, dist: 0.8, tilt: 34 }, seconds: 5, drift: 1.4, hold: 0.4 },
+        { shot: { lon: n.lon + 7, lat: n.lat + 1, dist: 0.42, tilt: 56, heading: 40 }, seconds: 5, drift: 2, part: 1 },
+      ];
+    },
   },
   {
     id: 'lassu',
@@ -608,7 +695,7 @@ export const CHAPTERS: Chapter[] = titled([
     kind: 'computed',
     mood: 'open', sound: 'station',
     look: { sun: 'real', clouds: 1, night: 1.1, iss: 1, atmo: 1 },
-    duration: 62,
+    duration: 27,
     follow: 'iss',
     approach: 'iss',
     telemetry: 'iss',
@@ -637,9 +724,9 @@ export const CHAPTERS: Chapter[] = titled([
       const s = g.station;
       return [
         // The whole planet, the orbit as a thread of light and the station running along it.
-        { shot: { lon: s.lon - 12, lat: Math.max(-35, Math.min(35, s.lat * 0.7)), dist: 3.7 }, seconds: 4.5, hold: 7 },
+        { shot: { lon: s.lon - 12, lat: Math.max(-35, Math.min(35, s.lat * 0.7)), dist: 3.4 }, seconds: 3, hold: 1.6 },
         // Riding along, high up, to see where it is going.
-        { shot: { lon: s.lon, lat: s.lat, dist: 0.5, tilt: 30 }, seconds: 6, hold: 9, follow: true },
+        { shot: { lon: s.lon, lat: s.lat, dist: 0.5, tilt: 30 }, seconds: 4, hold: 2, follow: true, part: 1 },
       ];
     },
   },
@@ -648,14 +735,17 @@ export const CHAPTERS: Chapter[] = titled([
     credit: ['blackMarble', 'celestrak'],
     kind: 'computed',
     mood: 'calm', sound: 'night',
-    // 0.4 hours a second: the next twenty-four hours in a minute.
-    look: { sun: 'real', clouds: 1, night: 1.15, iss: 1, atmo: 1, lapse: 0.4 },
-    duration: 62, clock: 'lapse',
+    // 0.8 hours a second: the next twenty-four hours in half a minute.
+    look: { sun: 'real', clouds: 1, night: 1.15, iss: 1, atmo: 1, lapse: 0.8 },
+    duration: 31, clock: 'lapse',
     narrate: async () => t.giorno.narrate,
     detail: async () => ({ facts: facts(t.giorno.facts), text: t.giorno.text, source: t.giorno.source }),
     beats: async (g) => {
       const s = g.station;
-      return [{ shot: { lon: s.lon + 40, lat: 18, dist: 3.5 }, seconds: 4, drift: 0.4 }];
+      return [
+        { from: { lon: s.lon + 10, lat: 6, dist: 6 }, shot: { lon: s.lon + 40, lat: 18, dist: 3.4 }, seconds: 4.5, drift: 0.6, hold: 10 },
+        { shot: { lon: s.lon + 58, lat: 26, dist: 2.7 }, seconds: 9, drift: 0.6, part: 1 },
+      ];
     },
   },
 ]);

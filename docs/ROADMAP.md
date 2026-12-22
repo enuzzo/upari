@@ -1,6 +1,7 @@
 # Upari: where to go
 
-Upari today is a story of eleven chapters about the planet at this moment. It can become a
+Upari began as a story of eleven chapters about the planet at this moment; today it is six
+stories and a free exploration, published at https://upari.earth. This is the plan it grew by: a
 small living atlas of the Earth: more stories, a complete free exploration, the data of
 humanity next to the physical ones. The same eye everywhere: few words, real light, no
 invented data, every image with its source.
@@ -50,7 +51,7 @@ snapshots (World Bank WDI CC BY 4.0, UN IGME, UNHCR CC BY 4.0, Natural Earth pub
 
 The current story becomes the first of a series. On opening, you choose which one to see.
 
-- **The planet, right now.** Today's eleven chapters.
+- **The planet, right now.** The first eleven chapters (eighteen today).
 - **People.** Eight billion; Fewer births; Longer lives; The children; Electric light;
   Fleeing; Work; The balance.
 - **Your place.** After a search: the place right now, with solar time, sunrise and sunset,
@@ -83,7 +84,7 @@ The current story becomes the first of a series. On opening, you choose which on
 - Tablet and phone: touch, compact panels, adaptive quality.
 - Accessibility: reduced motion, full keyboard, alternative texts.
 - English next to Italian.
-- Domain upari.netmilk.dev on GitHub Pages (needs the DNS record).
+- [x] Its own domain, upari.earth (published by the workflow over FTPS).
 - Automated tests of the data transformations.
 
 ## Status
@@ -184,7 +185,7 @@ that needs an account or a key the user has not given.
 - [x] Your place, first part: a searched place shows solar time, sunrise and sunset, wind
   and sea around it. [x] The year-of-birth part: an optional field in the search panel
   (device only); the place then says what changed in its country and on the planet since.
-- [x] `?kiosk` mode (the four stories in a loop, cursor hidden) and `?embed` (a quiet frame
+- [x] `?kiosk` mode (the stories in a loop, cursor hidden) and `?embed` (a quiet frame
   with the link to the site).
 - [x] The sea turning acidic (OceanSODA-ETHZ v2025 on NCEI, public access with a citation
   but no explicit licence): chapter "The sea turning acidic", published on the user's
@@ -268,7 +269,7 @@ Done on 5 December 2026 (version 1.3.0, published that evening):
   in the workflow; a local copy is only for testing).
 - Legends with classes (fuels, kinds of boundary, breakups) next to the continuous ones.
 
-Second round, the same evening (not yet published when this was written):
+Second round, the same evening (published in 1.4.0):
 
 - Raised countries drawn as volumes: walls lit from the side and coloured by their height, a
   notch at every tenth of the scale, shade on the sea and on lower neighbours, a finer mesh on
@@ -287,7 +288,7 @@ Second round, the same evening (not yet published when this was written):
 - abuse.ch exports (malware hosts, botnet servers) need a personal Auth-Key since 21 October
   2026: the maintainer's to ask for, if wanted.
 
-Third round, 6 December 2026 (local, not yet published), after the maintainer's review of the
+Third round, 6 December 2026 (published in 1.4.0), after the maintainer's review of the
 live site ("every view must move people, or it has no reason to be"):
 
 - Raised countries are real solids now (`src/engine/blocks.ts`): flat walls, real shadows on
@@ -329,7 +330,26 @@ Fourth round, 7 December 2026 (published as 1.5.0):
   and KNOMAD has closed); public debt (no open series complete enough). abuse.ch left out: its
   servers would mostly mark where data centres are, not who attacks.
 
-Left open by that round:
+Sixth round, 22 December 2026 (1.7.0), after visitors said that the first story was slow and left
+it halfway ("start with a bang, and every scene must land"):
+
+- Every chapter opens with a cut: the picture rushes into the dark and the new scene bursts out of
+  it already moving, its data uncovered by a wave of light, with a low blow in the sound. Chapters
+  about people who suffer have a plain dip instead (`impact` in `src/story/chapters.ts`).
+- The narrations are told in scenes: a bar in the dictionaries divides them, each shot says its
+  own part, and a shot never leaves before its words can be read, in any language.
+- The stories last about half as long. "The planet, right now" opens on the Sun rising over the
+  sleeping cities and goes straight to the storms and the lightning.
+- "The thermometer" is no longer a chart: every year since 1940 is a ring of light around the
+  planet, farther out the warmer it was (`src/engine/rings.ts`).
+- Each chapter's figure is set large under its title.
+- Few scenes, the strongest ones: a chapter lasts from ten to about forty seconds. What lost its
+  scene (the other goods, straits, animals and cyber attacks, the notes on method) is told in the
+  panel, in paragraphs (`more` in `src/story/words.ts`).
+- The Sun is a round disc with its own glare, and the title screen opens as it rises. Light can now
+  also come from behind the planet (`sun: 'night'`): flights and city air are always seen at night.
+
+Left open by the fourth round:
 
 - Done the same evening: "Who knocks" is daily. The workflow runs
   `scripts/prepare-machine.mjs scans` and keeps the monthly DB-IP City Lite file in its
@@ -349,7 +369,7 @@ Left open by that round:
    1960 for the indicator in view and the other numbers, each with the year of the
    measurement.
 3. [x] **A day on Earth**: the last chapter of "The planet, right now", the next twenty-four
-   hours in a minute with the real Sun, the lights and the Station.
+   hours in half a minute with the real Sun, the lights and the Station.
 4. [x] **Postcard**: the view saved as an image with title, date and sources (icon next to
    the caption, item in Explore, P key).
 5. **Graphics**: [x] clouds 10 km up with parallax and offset shadows; [x] a sea glint that

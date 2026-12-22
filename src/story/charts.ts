@@ -4,7 +4,7 @@ import { fresh } from '../engine/fresh';
 import { BORN_KEY } from './place';
 
 // Panels drawn beside the planet when a number needs its history to be understood:
-// the temperature of every day since 1940, the carbon dioxide of Mauna Loa, the Sun of
+// the year you were born among those of the air's temperature, the carbon dioxide of Mauna Loa, the Sun of
 // this morning, how close the next asteroid passes, how far the Voyagers are, how many die in
 // wars every year.
 // Lines draw themselves year after year, so the chart is read as time passing.
@@ -46,59 +46,19 @@ const text = (parent: Element, x: number, y: number, s: string, cls = '', anchor
   return e;
 };
 
-/** From cold blue (1940) to ember (the last years): a decade can be told by its colour. */
-function yearColor(k: number): string {
-  const stops: [number, [number, number, number]][] = [[0, [43, 74, 122]], [0.45, [79, 134, 198]], [0.7, [201, 164, 107]], [0.88, [240, 138, 60]], [1, [255, 84, 60]]];
-  let i = 0;
-  while (i < stops.length - 2 && k > stops[i + 1][0]) i++;
-  const [p0, c0] = stops[i], [p1, c1] = stops[i + 1];
-  const f = Math.min(1, Math.max(0, (k - p0) / (p1 - p0)));
-  return `rgb(${c0.map((c, j) => Math.round(c + (c1[j] - c) * f)).join(',')})`;
-}
-
-const monthLabels = () => Array.from({ length: 12 }, (_, m) => new Date(Date.UTC(2026, m, 1)).toLocaleString(t.lang.locale, { month: 'short', timeZone: 'UTC' }));
-
 function frame(svg: SVGElement, W: number, H: number) {
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   svg.innerHTML = '';
 }
 
-/** Every day of every year, one line per year; this year on top, in light. */
+/** The years themselves are the rings around the planet (engine/rings.ts): beside them, only the
+ *  year the reader was born, whose ring lights up. */
 async function temperature(svg: SVGElement, cap: HTMLElement) {
   const d = await climate.temperature();
-  const W = 640, H = 360, L = 44, R = 18, T = 18, B = 30;
-  frame(svg, W, H);
+  svg.innerHTML = '';
   const years = Object.keys(d.years).map(Number).sort((a, b) => a - b);
-  let lo = Infinity, hi = -Infinity;
-  for (const y of years) for (const v of d.years[y]) if (v != null) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
-  lo = Math.floor(lo * 2) / 2; hi = Math.ceil(hi * 2) / 2;
-  const X = (i: number) => L + (i / 364) * (W - L - R), Y = (v: number) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
-  const grid = el('g', { class: 'ch-grid' }, svg);
-  for (let v = Math.ceil(lo); v <= hi; v++) { el('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v) }, grid); text(grid, L - 8, Y(v) + 4, `${num(v)}°`, 'ch-tick', 'end'); }
-  monthLabels().forEach((m, k) => text(grid, X((k + 0.5) * 30.4), H - 10, m, 'ch-tick', 'middle'));
-  const path = (vals: (number | null)[]) => {
-    let s = '', pen = false;
-    vals.forEach((v, i) => { if (v == null) { pen = false; return; } s += `${pen ? 'L' : 'M'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`; pen = true; });
-    return s;
-  };
-  const now = years.at(-1)!;
-  const lines = el('g', {}, svg);
-  years.forEach((y, k) => {
-    if (y === now) return;
-    const p = el('path', { d: path(d.years[y]), class: 'ch-year', stroke: yearColor((y - years[0]) / (now - years[0])), 'data-year': y }, lines);
-    (p as SVGElement).style.animationDelay = `${(k / years.length) * 7}s`;
-  });
-  el('path', { d: path(d.clim), class: 'ch-clim' }, svg);
-  const cur = el('path', { d: path(d.years[now]), class: 'ch-now' }, svg) as SVGElement;
-  cur.style.animationDelay = '7.2s';
-  const lastI = d.years[now].findLastIndex((v: number | null) => v != null);
-  const dot = el('circle', { cx: X(lastI), cy: Y(d.years[now][lastI]), r: 4, class: 'ch-dot' }, svg) as SVGElement;
-  dot.style.animationDelay = '8.4s';
-  const lab = text(svg, X(lastI) - 8, Y(d.years[now][lastI]) - 12, `${now}`, 'ch-label', 'end') as SVGElement;
-  lab.style.animationDelay = '8.4s';
   cap.innerHTML = '';
-  cap.append(swatch(years[0], now), t.charts.temperature(dayMonth(d.last.date), `${d.last.anomaly > 0 ? '+' : '−'}${num(Math.abs(d.last.anomaly), 2)}`));
-  cap.append(bornField(svg, d, years[0], now));
+  cap.append(bornField(d, years[0], years.at(-1)!));
 }
 
 /** Mean of the 365 days of a year, or of the last 365 days measured. */
@@ -111,8 +71,11 @@ export function yearMean(d: { years: Record<string, (number | null)[]> }, y: num
   return vals.length >= 300 ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
 }
 
-/** An optional field: the year you were born, its line lit, its mean against the last twelve months. */
-function bornField(svg: SVGElement, d: any, first: number, now: number) {
+/** The ring of a year stands out from the others (null: none does). */
+const markYear = (year: number | null) => document.dispatchEvent(new CustomEvent('upari-year', { detail: year }));
+
+/** An optional field: the year you were born, its ring lit, its mean against the last twelve months. */
+function bornField(d: any, first: number, now: number) {
   const KEY = BORN_KEY;
   const box = document.createElement('span');
   box.className = 'ch-born';
@@ -125,20 +88,17 @@ function bornField(svg: SVGElement, d: any, first: number, now: number) {
   box.append(label, line);
   const show = () => {
     const y = Number(input.value);
-    svg.querySelectorAll('.ch-mine').forEach((p) => p.classList.remove('ch-mine'));
-    svg.classList.toggle('ch-has-mine', false);
     line.textContent = '';
+    markYear(null);
     if (!(y >= first && y < now)) return;
     try { localStorage.setItem(KEY, String(y)); } catch { /* private mode */ }
-    const p = svg.querySelector(`[data-year="${y}"]`);
-    p?.classList.add('ch-mine');
-    svg.classList.toggle('ch-has-mine', !!p);
+    markYear(y);
     const then = yearMean(d, y), last = yearMean(d, 'last');
     if (then != null && last != null) line.textContent = t.charts.bornLine(y, num(then, 2), num(last, 2), `${last - then >= 0 ? '+' : '−'}${num(Math.abs(last - then), 2)}`);
   };
   input.addEventListener('input', show);
   input.addEventListener('focus', () => document.dispatchEvent(new CustomEvent('upari-hold')));
-  try { const saved = localStorage.getItem(KEY); if (saved) { input.value = saved; setTimeout(show, 8000); } } catch { /* private mode */ }
+  try { const saved = localStorage.getItem(KEY); if (saved) { input.value = saved; setTimeout(show, 6500); } } catch { /* private mode */ }
   return box;
 }
 
@@ -469,9 +429,3 @@ export function showChart(id: ChartId | null) {
   }, 400);
 }
 
-function swatch(from: number, to: number) {
-  const s = document.createElement('span');
-  s.className = 'ch-swatch';
-  s.innerHTML = `<i>${from}</i><b></b><i>${to}</i>`;
-  return s;
-}

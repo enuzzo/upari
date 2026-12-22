@@ -7,6 +7,7 @@ import { GOOD_COLORS, STRIKE_COLORS } from '../engine/lines';
 import { fresh } from '../engine/fresh';
 import { countryName } from '../i18n/regions';
 import { gc, midpoint } from './nature';
+import { more } from './words';
 import { t } from '../i18n';
 import { num, dayMonth, monthYear } from '../i18n/format';
 
@@ -19,7 +20,7 @@ const legend = (id: AtlasId): Legend => ({
   stops: ATLAS[id].palette,
   get left() { return atlasText(id).left; }, get right() { return atlasText(id).right; }, get title() { return atlasText(id).title; },
 });
-const noted = (text: string) => `${text} ${t.wdiNote}`;
+const noted = (...text: (string | null | false)[]) => more(`${text[0]} ${t.wdiNote}`, ...text.slice(1));
 
 /** The cables in service (not the planned ones), their length, and how many there were in 1990. */
 async function net(g: Globe) {
@@ -187,6 +188,18 @@ function gaps(a: Awaited<ReturnType<typeof atlas>>) {
   return list.sort((x, y) => y.value - x.value);
 }
 
+type Gap = ReturnType<typeof gaps>[number];
+const AFRICA_SOUTH = (c: Gap) => c.lat < -5 && c.lon > 10 && c.lon < 45;
+/** A region's highest towers, or its lowest, apart enough for their names. */
+function gapPick(list: Gap[], inside: (c: Gap) => boolean, n: number, high = true) {
+  const kept: Gap[] = [];
+  for (const c of high ? list : [...list].reverse()) {
+    if (kept.length < n && inside(c) && kept.every((k) => Math.hypot(k.lon - c.lon, k.lat - c.lat) > 9)) kept.push(c);
+  }
+  return kept;
+}
+const gapPair = ([a, b]: Gap[]) => ({ a: a.name, av: num(a.value), b: b.name, bv: num(b.value) });
+
 /** Why each arc was drawn: spying, disrupting, damaging. */
 const strikeLegend: Legend = {
   stops: [], get left() { return ''; }, get right() { return ''; }, get title() { return t.guerra.legend; },
@@ -199,6 +212,19 @@ const fuelLegend: Legend = {
   classes: () => FUEL_COLORS.map((c, i) => [c, t.spots.fuels[i]] as [string, string]),
 };
 
+/** The goods that have a scene of their own; the others are told in the panel. */
+const TOLD = ['coffee', 'oil', 'chips'];
+type Good = Awaited<ReturnType<typeof goods>>['list'][number];
+/** The figures of a good, as its sentence wants them. */
+function goodSay(x: Good, coffee: Good) {
+  const [lead] = x.lead;
+  return {
+    value: bn(x.value), tonnes: mt(x.tonnes), lead: lead.name, share: num(lead.share), from: x.from.name, to: x.to.name, route: bn(x.route),
+    second: x.lead[1]?.name ?? '', third: x.lead[2]?.name ?? '', roasted: x.lead[2]?.iso === 'CHE',
+    times: num(Math.round(x.value / coffee.value)), lighter: num(Math.round(coffee.tonnes / Math.max(1, x.tonnes))),
+  };
+}
+
 /** The threads of the world: energy, routes, networks, and those who try to get in. */
 export const MACHINE: Chapter[] = titled([
   {
@@ -206,8 +232,8 @@ export const MACHINE: Chapter[] = titled([
     credit: ['wri'],
     kind: 'inventory',
     mood: 'curious', sound: 'city',
-    look: { sun: 'studio', clouds: 0, dim: 0.76, desat: 0.75, night: 0, atmo: 0.7, spots: 'plants', spotReplay: 10, bloom: 1.15 },
-    duration: 62,
+    look: { sun: 'studio', clouds: 0, dim: 0.76, desat: 0.75, night: 0, atmo: 0.7, spots: 'plants', spotReplay: 5, bloom: 1.15 },
+    duration: 34, hero: 0,
     legend: fuelLegend,
     narrate: async () => {
       const p = await plants();
@@ -230,17 +256,17 @@ export const MACHINE: Chapter[] = titled([
       const p = await plants();
       const a = await atlas(g).catch(() => null);
       const n = p.d.fuels.length;
-      // All of them first; then one fuel at a time, over its largest plant, the others dimmed.
-      const beats: Beat[] = [{ shot: { lon: 62, lat: 26, dist: 3.5 }, drift: 1.2, hold: 9 }];
+      // All of them first; then three fuels, one at a time, over the largest plant, the others dimmed.
+      const beats: Beat[] = [{ shot: { lon: 62, lat: 26, dist: 3.5 }, drift: 1.2, hold: 3.6 }];
       let first = 0;
       const starts = p.d.count.map((c) => { const at = first; first += c; return at; });
-      for (const f of [0, 1, 3, 4, 5, 6]) {
+      for (const f of [0, 4, 6]) {
         const big = p.d.list[starts[f]], name = p.d.named.find((x) => x[0] === starts[f]);
         const lead = p.d.lead?.[f];
         const fuel = t.spots.fuels[f];
         const Fuel = fuel.charAt(0).toLocaleUpperCase(t.lang.locale) + fuel.slice(1);
         beats.push({
-          shot: { lon: big[0], lat: Math.max(-50, Math.min(58, big[1])), dist: 2.75 }, seconds: 3.6, drift: 0.9, hold: 4.4,
+          shot: { lon: big[0], lat: Math.max(-50, Math.min(58, big[1])), dist: 2.75 }, seconds: 3, drift: 0.9, hold: 1.8,
           look: { spotBand: [f / n * 0.97 - 0.0005, (f + 0.8) / n * 0.97 + 0.0005] }, keep: true,
           say: lead?.[0] ? t.centrali.fuel({
             fuel: Fuel, count: num(p.d.count[f]), gw: num(p.d.gw[f]), share: num(p.d.gw[f] / p.gw * 100),
@@ -249,7 +275,7 @@ export const MACHINE: Chapter[] = titled([
           badges: name ? [{ lon: big[0], lat: big[1], altKm: 0, title: name[1], sub: `${Fuel} · ${num(big[2])} MW` }] : [],
         });
       }
-      beats.push({ shot: { lon: 8, lat: 38, dist: 3.4 }, seconds: 5, drift: 1.3, look: { spotBand: null }, keep: true, say: t.centrali.since, clear: true });
+      beats.push({ shot: { lon: 8, lat: 38, dist: 3.4 }, seconds: 3.6, drift: 1.3, look: { spotBand: null }, keep: true, say: t.centrali.since, clear: true });
       return beats;
     },
   },
@@ -258,8 +284,9 @@ export const MACHINE: Chapter[] = titled([
     credit: ['openflights', 'wdi'],
     kind: 'inventory',
     mood: 'open', sound: 'sky',
-    look: { sun: 'real', clouds: 0.2, night: 1, dim: 0.55, desat: 0.45, airways: 1, airReplay: 13, bloom: 0.9 },
-    duration: 60,
+    // Always at night: over a sunlit ocean the routes would drown in the glare.
+    look: { sun: 'night', clouds: 0.2, night: 1, dim: 0.55, desat: 0.45, airways: 1, airReplay: 6, bloom: 0.9 },
+    duration: 33, hero: 0,
     narrate: async (g) => {
       await g.loadAir();
       const a = g.airways!;
@@ -270,6 +297,7 @@ export const MACHINE: Chapter[] = titled([
       const a = g.airways!;
       const hub = a.airports.reduce((x, y) => (y.routes > x.routes ? y : x));
       const flown = await passengers();
+      const y = flown && flightYears(flown);
       return {
         facts: [
           { value: num(a.count), label: t.rotteaeree.routes },
@@ -278,7 +306,10 @@ export const MACHINE: Chapter[] = titled([
           { value: `${num(a.longest.km)} ${t.units.km}`, label: t.rotteaeree.longest(a.longest.a.city, a.longest.b.city) },
           ...(flown ? [{ value: num(flown.years.at(-1)![1]), label: t.rotteaeree.carried(flown.years.at(-1)![0]) }] : []),
         ],
-        text: t.rotteaeree.text,
+        text: more(t.rotteaeree.text, y && t.rotteaeree.passengers({
+          first: num(y.first[1]), firstYear: y.first[0], peak: num(y.peak[1]), peakYear: y.peak[0],
+          low: num(y.low[1]), lowYear: y.low[0], last: num(y.last[1]), lastYear: y.last[0],
+        })),
         source: `${t.rotteaeree.source(monthYear(`${a.asOf}-01`))}${flown ? ` · ${t.rotteaeree.sourcePassengers}` : ''}`,
       };
     },
@@ -294,34 +325,23 @@ export const MACHINE: Chapter[] = titled([
       const tag = (h: typeof hubs[0]): Badge => ({ lon: h.lon, lat: h.lat, altKm: 0, title: h.city, sub: `${h.iata} · ${num(h.routes)}` });
       const lonely = a.airports.filter((x) => x.routes === 1).length;
       const far = a.longest;
-      const flown = await passengers();
       const beats: Beat[] = [
-        { shot: { lon: 12, lat: 44, dist: 3.15 }, drift: 0.9, hold: 9 },
+        { shot: { lon: 12, lat: 44, dist: 3.15 }, drift: 0.9, hold: 3.6 },
         {
-          shot: { lon: hubs[0].lon, lat: hubs[0].lat, dist: 2.8 }, seconds: 5, drift: 0.8, hold: 6,
+          shot: { lon: hubs[0].lon, lat: hubs[0].lat, dist: 2.8 }, seconds: 3.6, drift: 0.8, hold: 2.4,
           say: t.rotteaeree.hubs({ a: hubs[0].city, b: hubs[1].city, c: hubs[2].city, n: num(hubs[0].routes) }),
           badges: apart.map(tag),
         },
         {
-          shot: { lon: -150, lat: -8, dist: 3.5 }, seconds: 7, drift: 1.2, hold: 5, clear: true,
+          shot: { lon: -150, lat: -8, dist: 3.5 }, seconds: 5, drift: 1.2, hold: 2, clear: true,
           say: t.rotteaeree.lonely({ n: num(lonely), share: num(lonely / a.airports.length * 100) }),
         },
         {
-          shot: { lon: (far.a.lon + far.b.lon) / 2 + (Math.abs(far.a.lon - far.b.lon) > 180 ? 180 : 0), lat: (far.a.lat + far.b.lat) / 2, dist: 3.6 }, seconds: 6, drift: 0.8, hold: 5,
+          shot: { lon: (far.a.lon + far.b.lon) / 2 + (Math.abs(far.a.lon - far.b.lon) > 180 ? 180 : 0), lat: (far.a.lat + far.b.lat) / 2, dist: 3.6 }, seconds: 4.3, drift: 0.8, hold: 2,
           say: t.rotteaeree.far({ a: far.a.city, b: far.b.city, km: num(far.km) }),
           badges: [far.a, far.b].map((x) => ({ lon: x.lon, lat: x.lat, altKm: 0, title: x.city, sub: x.iata })),
         },
       ];
-      if (flown) {
-        const y = flightYears(flown);
-        beats.push({
-          shot: { lon: -38, lat: 40, dist: 3.7 }, seconds: 6, drift: 1.3, clear: true,
-          say: t.rotteaeree.passengers({
-            first: num(y.first[1]), firstYear: y.first[0], peak: num(y.peak[1]), peakYear: y.peak[0],
-            low: num(y.low[1]), lowYear: y.low[0], last: num(y.last[1]), lastYear: y.last[0],
-          }),
-        });
-      }
       return beats;
     },
   },
@@ -332,26 +352,28 @@ export const MACHINE: Chapter[] = titled([
     mood: 'open', sound: 'waves',
     // Six years of ship positions, and the narrow passages the whole world's goods squeeze through.
     look: { sun: 'studio', clouds: 0, dim: 0.86, desat: 0.85, night: 0, atmo: 0.7, data: 'ships', bloom: 1.05 },
-    duration: 50,
+    duration: 34,
     narrate: async () => t.rottemare.narrate,
     detail: async () => ({
       facts: t.rotte.facts.map(([value, label]) => ({ value, label })),
-      text: t.rottemare.text,
+      text: more(t.rottemare.text, t.rottemare.straits.malacca.say, t.rottemare.straits.bab.say, t.rottemare.straits.gibraltar.say),
       source: t.rotte.source,
     }),
     beats: async () => {
       const passages: [number, number, keyof typeof t.rottemare.straits][] = [
-        [101.0, 2.6, 'malacca'], [43.4, 12.6, 'bab'], [32.4, 30.4, 'suez'], [56.4, 26.5, 'hormuz'], [-5.6, 35.95, 'gibraltar'], [-79.7, 9.1, 'panama'],
+        // A war, a ship aground, a drought: the three ways a passage closes, as the last line says.
+        [56.4, 26.5, 'hormuz'], [32.4, 30.4, 'suez'], [-79.7, 9.1, 'panama'],
       ];
-      const beats: Beat[] = [{ shot: { lon: 70, lat: 12, dist: 3.3 }, drift: 1.1, hold: 9 }];
+      const beats: Beat[] = [{ shot: { lon: 70, lat: 12, dist: 3.3 }, drift: 1.1, hold: 3.6 }];
       for (const [lon, lat, key] of passages) {
         const s = t.rottemare.straits[key];
         beats.push({
-          shot: { lon: lon + 4, lat: lat - 3, dist: 2.05 }, seconds: 4, drift: 0.7, hold: 3.6, clear: true,
+          // Close to a passage the traffic of six years piles up into one light: less of it, or it burns out.
+          shot: { lon: lon + 4, lat: lat - 3, dist: 2.05 }, seconds: 3, drift: 0.7, hold: 1.4, clear: true, look: { bloom: 0.25, exposure: 0.62 }, keep: true,
           say: s.say, badges: [{ lon, lat, altKm: 0, title: s.name, sub: s.sub }],
         });
       }
-      beats.push({ shot: { lon: 20, lat: 20, dist: 3.4 }, seconds: 5, drift: 1, clear: true, say: t.rottemare.end });
+      beats.push({ shot: { lon: 20, lat: 20, dist: 3.4 }, seconds: 3.6, drift: 1, clear: true, look: { bloom: 1.05, exposure: 1 }, keep: true, say: t.rottemare.end });
       return beats;
     },
   },
@@ -363,7 +385,7 @@ export const MACHINE: Chapter[] = titled([
     // Six everyday goods, each a colour, from the country that sells to the one that buys:
     // the pulses run the way the goods go. Then one good at a time.
     look: { sun: 'studio', clouds: 0, dim: 0.9, desat: 0.85, night: 0, atmo: 0.65, stars: 0.6, trade: 1, bloom: 1.3 },
-    duration: 84, legend: goodLegend,
+    duration: 42, hero: 0, legend: goodLegend,
     narrate: async (g) => {
       const { d } = await goods(g);
       return t.merci.narrate({ total: num(d.total / 1e9, 1), year: d.year });
@@ -378,33 +400,31 @@ export const MACHINE: Chapter[] = titled([
           { value: `${num(Math.round(chips.value * 1000 / (chips.tonnes * 1000)))} $`, label: t.merci.perKg(t.merci.goods.chips.name) },
           { value: `${num(coffee.value * 1000 / (coffee.tonnes * 1000), 1)} $`, label: t.merci.perKg(t.merci.goods.coffee.name) },
         ],
-        text: t.merci.text,
+        text: more(t.merci.text, ...list.filter((x) => !TOLD.includes(x.key)).map((x) => t.merci.goods[x.key].say(goodSay(x, coffee)))),
         source: t.merci.source(d.year),
       };
     },
     beats: async (g) => {
       const { list } = await goods(g);
-      const beats: Beat[] = [{ shot: { lon: 40, lat: 22, dist: 3.6 }, drift: 1.1, hold: 13 }];
+      const beats: Beat[] = [{ shot: { lon: 40, lat: 22, dist: 3.6 }, drift: 1.1, hold: 5.2 }];
       const coffee = list[0];
+      // All six are on the map; three have a scene, each measured against the first.
       list.forEach((x, i) => {
+        if (!TOLD.includes(x.key)) return;
         const [lead] = x.lead;
         // The camera frames the richest route when the first seller drives it; otherwise the first seller.
         const own = x.from.iso === lead.iso;
         const mid = own ? midpoint([x.from.lon, x.from.lat], [x.to.lon, x.to.lat]) : [lead.at.lon, lead.at.lat];
         const span = own ? gc([x.from.lon, x.from.lat], [x.to.lon, x.to.lat]) : 40;
-        const p = {
-          value: bn(x.value), tonnes: mt(x.tonnes), lead: lead.name, share: num(lead.share), from: x.from.name, to: x.to.name, route: bn(x.route),
-          second: x.lead[1]?.name ?? '', third: x.lead[2]?.name ?? '', roasted: x.lead[2]?.iso === 'CHE',
-          times: num(Math.round(x.value / coffee.value)), lighter: num(Math.round(coffee.tonnes / Math.max(1, x.tonnes))),
-        };
+        const p = goodSay(x, coffee);
         const badges: Badge[] = [{ lon: lead.at.lon, lat: lead.at.lat, altKm: 0, title: lead.name, sub: t.merci.sells(num(lead.share)) }];
         if (own && x.to.iso !== lead.iso) badges.push({ lon: x.to.lon, lat: x.to.lat, altKm: 0, title: x.to.name, sub: t.merci.buys(t.merci.billion(bn(x.route))) });
         beats.push({
-          shot: { lon: mid[0], lat: Math.max(-50, Math.min(55, mid[1] - 4)), dist: 2.9 + Math.min(1, span / 80) }, seconds: 4.5, drift: 0.8, hold: 5.6,
+          shot: { lon: mid[0], lat: Math.max(-50, Math.min(55, mid[1] - 4)), dist: 2.9 + Math.min(1, span / 80) }, seconds: 3.2, drift: 0.8, hold: 2.2,
           look: { cableFocus: i }, keep: true, say: t.merci.goods[x.key].say(p), badges,
         });
       });
-      beats.push({ shot: { lon: 60, lat: 20, dist: 3.7 }, seconds: 5, drift: 1, clear: true, look: { cableFocus: -1 }, say: t.merci.end });
+      beats.push({ shot: { lon: 60, lat: 20, dist: 3.7 }, seconds: 3.6, drift: 1, clear: true, look: { cableFocus: -1 }, say: t.merci.end });
       return beats;
     },
   },
@@ -415,8 +435,8 @@ export const MACHINE: Chapter[] = titled([
     mood: 'curious', sound: 'station',
     // Not shares on a map: the threads themselves. Every cable lights up in the year it went
     // into service, and pulses run along it.
-    look: { sun: 'studio', clouds: 0, dim: 0.9, desat: 0.85, night: 0, atmo: 0.6, cables: 1, years: [1990, 2026], yearSeconds: 16, bloom: 1.3 },
-    duration: 58, clock: 'year',
+    look: { sun: 'studio', clouds: 0, dim: 0.9, desat: 0.85, night: 0, atmo: 0.6, cables: 1, years: [1990, 2026], yearSeconds: 8, bloom: 1.3 },
+    duration: 30, hero: 1, clock: 'year',
     narrate: async (g) => {
       const n = await net(g);
       return t.rete.narrate({ count: num(n.live.length), km: num(Math.round(n.km / 1000) * 1000), before: num(n.by1990) });
@@ -425,6 +445,8 @@ export const MACHINE: Chapter[] = titled([
       const n = await net(g);
       const a = await atlas(g);
       const now = a.worldValue('internet', 2025)!;
+      // The narrow passage between the Red Sea and the Mediterranean.
+      const red = n.live.filter((c) => c.lines.some((l) => l.some(([x, y]) => x > 32 && x < 44 && y > 12 && y < 30))).length;
       return {
         facts: [
           { value: num(n.live.length), label: t.rete.cables },
@@ -432,35 +454,28 @@ export const MACHINE: Chapter[] = titled([
           { value: num(n.c.landings.length), label: t.rete.landings },
           { value: `${num(now.value, 1)}%`, label: t.rete.world(now.year) },
         ],
-        text: t.rete.text,
+        text: more(t.rete.text, t.rete.narrow({ n: num(red) })),
         source: t.rete.source(n.c.retrieved),
       };
     },
     beats: async (g) => {
       const n = await net(g);
       const a = await atlas(g);
-      const beats: Beat[] = [{ shot: { lon: 20, lat: 22, dist: 3.4 }, drift: 1.1, hold: 17 }];
+      const beats: Beat[] = [{ shot: { lon: 20, lat: 22, dist: 3.4 }, drift: 1.1, hold: 6.8 }];
       // The longest cable in service, alone.
       const longest = n.live.reduce((x, y) => ((y.km ?? 0) > (x.km ?? 0) ? y : x));
       const ends = longest.lines.flat();
       const mid = ends[Math.floor(ends.length / 2)];
       beats.push({
-        shot: { lon: mid[0], lat: Math.max(-40, Math.min(40, mid[1])), dist: 3.0 }, seconds: 4, drift: 0.8, hold: 7,
+        shot: { lon: mid[0], lat: Math.max(-40, Math.min(40, mid[1])), dist: 3.0 }, seconds: 3, drift: 0.8, hold: 2.8,
         look: { cableFocus: n.c.list.indexOf(longest) }, keep: true,
         say: t.rete.longest({ name: longest.name, km: num(longest.km!), landings: num(longest.landings), year: longest.year ?? 0 }),
-      });
-      // The narrow passage between the Red Sea and the Mediterranean.
-      const red = n.live.filter((c) => c.lines.some((l) => l.some(([x, y]) => x > 32 && x < 44 && y > 12 && y < 30))).length;
-      beats.push({
-        shot: { lon: 36, lat: 22, dist: 2.3 }, seconds: 4, drift: 0.7, hold: 7, look: { cableFocus: -1 }, keep: true,
-        say: t.rete.narrow({ n: num(red) }),
-        badges: [{ lon: 32.6, lat: 29.9, altKm: 0, title: t.rete.suez, sub: t.rete.suezSub(num(red)) }],
       });
       // Who is still outside.
       const off = offline(a);
       if (off.top.length === 3) {
         beats.push({
-          shot: { lon: 50, lat: 12, dist: 3.3 }, seconds: 4, drift: 0.9, clear: true,
+          shot: { lon: 50, lat: 12, dist: 3.3 }, seconds: 3, drift: 0.9, clear: true,
           say: t.rete.offline({ people: num(off.total / 1e9, 1), a: off.top[0].name, b: off.top[1].name, c: off.top[2].name }),
           badges: off.top.map((x) => ({ lon: x.lon, lat: x.lat, altKm: 0, title: x.name, sub: t.rete.offlineSub(num(x.n / 1e6)) })),
         });
@@ -473,8 +488,8 @@ export const MACHINE: Chapter[] = titled([
     credit: ['dshield', 'dbip', 'cisa'],
     kind: 'observed',
     mood: 'grave', sound: 'station',
-    look: { style: 'blueprint', sun: 'studio', clouds: 0, night: 0, stars: 0.8, atmo: 0.5, spots: 'scans', spotReplay: 11, bloom: 1.35 },
-    duration: 44,
+    look: { style: 'blueprint', sun: 'studio', clouds: 0, night: 0, stars: 0.8, atmo: 0.5, spots: 'scans', spotReplay: 6, bloom: 1.35 },
+    duration: 22, hero: 0,
     narrate: async () => {
       const s = await scans();
       return t.sonde.narrate({
@@ -483,6 +498,7 @@ export const MACHINE: Chapter[] = titled([
     },
     detail: async () => {
       const s = await scans();
+      const ports = (s.d.ports ?? []).slice(0, 3).map((p) => door(p[0]));
       return {
         facts: [
           { value: t.sonde.millions(num(s.d.day.records / 1e6, 1)), label: t.sonde.records(dayMonth(s.d.date)) },
@@ -492,26 +508,14 @@ export const MACHINE: Chapter[] = titled([
           ...(s.d.ports?.length ? [{ value: s.d.ports.slice(0, 3).map((p) => door(p[0])).join(' · '), label: t.sonde.ports(dayMonth(s.d.date)) }] : []),
           ...(s.d.kev ? [{ value: num(s.d.kev.total), label: t.sonde.kev(dayMonth(s.d.kev.released)) }] : []),
         ],
-        text: t.sonde.text,
+        text: more(t.sonde.text, ports.length === 3 && t.sonde.doors({ a: ports[0], b: ports[1], c: ports[2] }), s.d.kev && t.sonde.flaws({ total: num(s.d.kev.total), year: s.d.kev.year, thisYear: num(s.d.kev.thisYear), ransomware: num(s.d.kev.ransomware) })),
         source: `${t.sonde.source(dayMonth(s.d.date))}${s.d.kev ? ` · ${t.sonde.sourceKev}` : ''}`,
       };
     },
-    beats: async () => {
-      const s = await scans();
-      const beats: Beat[] = [{ shot: { lon: -30, lat: 36, dist: 3.4 }, drift: 1.6, hold: 10 }];
-      if ((s.d.ports?.length ?? 0) >= 3) {
-        const [a, b, c] = s.d.ports!.map((p) => door(p[0]));
-        beats.push({ shot: { lon: 96, lat: 30, dist: 3.0 }, seconds: 7, drift: 1.1, hold: 6, say: t.sonde.doors({ a, b, c }) });
-      }
-      if (s.d.kev) {
-        beats.push({
-          shot: { lon: -96, lat: 38, dist: 3.2 }, seconds: 8, drift: 1.2,
-          say: t.sonde.flaws({ total: num(s.d.kev.total), year: s.d.kev.year, thisYear: num(s.d.kev.thisYear), ransomware: num(s.d.kev.ransomware) }),
-        });
-      }
-      if (beats.length === 1) beats.push({ shot: { lon: 96, lat: 30, dist: 3.0 }, seconds: 7, drift: 1.1 });
-      return beats;
-    },
+    beats: async () => [
+      { shot: { lon: -30, lat: 36, dist: 3.4 }, drift: 1.6, hold: 4 },
+      { shot: { lon: 96, lat: 30, dist: 2.8 }, seconds: 4, drift: 1.4, part: 1 },
+    ],
   },
   {
     id: 'guerra',
@@ -519,8 +523,8 @@ export const MACHINE: Chapter[] = titled([
     kind: 'inventory',
     mood: 'grave', sound: 'station',
     // Twenty years of cyber incidents between rival states, from the one that started each to the one it hit.
-    look: { sun: 'studio', clouds: 0, dim: 0.93, desat: 0.92, night: 0, stars: 0.7, atmo: 0.45, strikes: 1, years: [2000, 2021], yearSeconds: 20, bloom: 1.45 },
-    duration: 96, clock: 'year',
+    look: { sun: 'studio', clouds: 0, dim: 0.93, desat: 0.92, night: 0, stars: 0.7, atmo: 0.45, strikes: 1, years: [2000, 2021], yearSeconds: 10, bloom: 1.45 },
+    duration: 40, impact: 'soft', hero: 0, clock: 'year',
     legend: strikeLegend,
     narrate: async (g) => {
       const w = await war(g);
@@ -535,39 +539,30 @@ export const MACHINE: Chapter[] = titled([
           { value: w.top.slice(0, 4).map((x) => x.name).join(' · '), label: t.guerra.started },
           { value: num(w.pairs), label: t.guerra.pairs },
         ],
-        text: t.guerra.text,
+        text: more(t.guerra.text, t.guerra.cases.shamoon.say, t.guerra.cases.notpetya.say, t.guerra.who({ a: w.top[0].name, b: w.top[1].name, c: w.top[2].name, d: w.top[3].name })),
         source: t.guerra.source(w.s.retrieved),
       };
     },
     beats: async (g) => {
       const w = await war(g);
-      const beats: Beat[] = [{ shot: { lon: 70, lat: 42, dist: 3.5 }, drift: 1.2, hold: 21 }];
+      const beats: Beat[] = [{ shot: { lon: 70, lat: 42, dist: 3.5 }, drift: 1.2, hold: 5 }];
       // A few incidents that changed what people thought a cyber attack could do.
       const find = (re: RegExp) => w.s.list.findIndex((x) => re.test(x.name));
       const scenes: [RegExp, keyof typeof t.guerra.cases, number, number, number, number][] = [
         [/^Stuxnet_A/i, 'stuxnet', 51.73, 33.72, 50, 30],
-        [/^Shamoon$/i, 'shamoon', 49.98, 26.31, 47, 24],
         [/Sandworm.*Sabotage/i, 'grid', 30.52, 50.45, 32, 47],
-        [/^NotPetya_A/i, 'notpetya', 30.52, 50.45, 18, 45],
-      ];
+              ];
       for (const [re, key, lon, lat, cLon, cLat] of scenes) {
         const i = find(re);
         if (i < 0) continue;
         const c = t.guerra.cases[key];
         beats.push({
-          shot: { lon: cLon, lat: cLat, dist: 2.6 }, seconds: 4, drift: 0.7, hold: 3.5, clear: true,
+          shot: { lon: cLon, lat: cLat, dist: 2.6 }, seconds: 3, drift: 0.7, hold: 1.4, clear: true,
           look: { cableFocus: i }, keep: true,
           say: c.say, badges: [{ lon, lat, altKm: 0, title: c.name, sub: c.sub }],
         });
       }
-      // Who started them.
-      beats.push({
-        // Seen from above the Arctic: the bundles from Asia to North America go over the pole.
-        shot: { lon: 150, lat: 62, dist: 3.6 }, seconds: 5, drift: 1, clear: true, look: { cableFocus: -1 }, keep: true,
-        say: t.guerra.who({ a: w.top[0].name, b: w.top[1].name, c: w.top[2].name, d: w.top[3].name }),
-        badges: w.top.slice(0, 4).map((x) => ({ lon: x.lon, lat: x.lat, altKm: 0, title: x.name, sub: t.guerra.whoSub(num(x.n)) })),
-      });
-      beats.push({ shot: { lon: 40, lat: 30, dist: 3.5 }, seconds: 5, drift: 1.1, clear: true, say: t.guerra.end });
+      beats.push({ shot: { lon: 40, lat: 30, dist: 3.5 }, seconds: 3.6, drift: 1.1, clear: true, look: { cableFocus: -1 }, keep: true, say: t.guerra.end });
       return beats;
     },
   },
@@ -580,8 +575,8 @@ export const MONEY: Chapter[] = titled([
     credit: ['wdi', 'naturalEarth'],
     kind: 'statistics',
     mood: 'open', sound: 'city',
-    look: { ...LOOK, dim: 0.7, atlas: 'gdp', lift: 1, years: [1990, 2025], yearSeconds: 18 },
-    duration: 44, clock: 'year', legend: legend('gdp'),
+    look: { ...LOOK, dim: 0.7, atlas: 'gdp', lift: 1, years: [1990, 2025], yearSeconds: 9 },
+    duration: 24, hero: 3, clock: 'year', legend: legend('gdp'),
     narrate: async (g) => {
       const a = await atlas(g);
       const then = a.worldValue('gdp', 1990)!, now = a.worldValue('gdp', 2025)!;
@@ -608,9 +603,9 @@ export const MONEY: Chapter[] = titled([
       const top = a.extreme('gdp', year, true)!, bottom = a.extreme('gdp', year, false)!;
       // The names and numbers come once the years have run: they are the last year's.
       return [
-        { shot: { lon: 18, lat: 26, dist: 3.1 }, drift: 1.5, hold: 18 },
+        { shot: { lon: 18, lat: 26, dist: 3.1 }, drift: 1.5, hold: 7.2 },
         {
-          shot: { lon: 16, lat: 18, dist: 4.0 }, seconds: 6, drift: 1.2, badges: await crowns(g, 'gdp', year, 3, 2),
+          shot: { lon: 16, lat: 18, dist: 4.0 }, seconds: 4.3, drift: 1.2, badges: await crowns(g, 'gdp', year, 3, 2),
           say: t.ricchezza.gap({ top: top.name, bottom: bottom.name, ratio: num(top.value / bottom.value) }),
         },
       ];
@@ -621,8 +616,8 @@ export const MONEY: Chapter[] = titled([
     credit: ['wdi', 'naturalEarth'],
     kind: 'statistics',
     mood: 'grave', sound: 'city',
-    look: { ...LOOK, dim: 0.7, atlas: 'prices', lift: 1, years: [PRICES_BASE, 2025], yearSeconds: 14 },
-    duration: 52, clock: 'year', legend: legend('prices'),
+    look: { ...LOOK, dim: 0.7, atlas: 'prices', lift: 1, years: [PRICES_BASE, 2025], yearSeconds: 7 },
+    duration: 33, hero: 0, clock: 'year', legend: legend('prices'),
     narrate: async (g) => {
       const a = await atlas(g);
       const now = a.worldValue('prices', 2025)!;
@@ -650,15 +645,15 @@ export const MONEY: Chapter[] = titled([
       const def = ATLAS.prices;
       const alt = (v: number) => (BLOCK_BASE + atlasRise(def, v)) * BLOCK_LIFT * 6371;
       // The years run over the whole world first; then the towers, one by one, and the calm.
-      const beats: Beat[] = [{ shot: { lon: 24, lat: 22, dist: 3.3 }, drift: 0.9, hold: 15 }];
+      const beats: Beat[] = [{ shot: { lon: 24, lat: 22, dist: 3.3 }, drift: 0.9, hold: 6 }];
       const towers: ReturnType<typeof a.ranked> = [];
       for (const c of a.ranked('prices', year, true, 12)) {
-        if (towers.length < 4 && towers.every((k) => Math.hypot(k.lon - c.lon, k.lat - c.lat) > 12)) towers.push(c);
+        if (towers.length < 2 && towers.every((k) => Math.hypot(k.lon - c.lon, k.lat - c.lat) > 12)) towers.push(c);
       }
       towers.forEach((c, i) => {
         const at = a.measured('prices', c.code, year)!;
         beats.push({
-          shot: { lon: c.lon + 8, lat: c.lat - 6, dist: 2.35 }, seconds: 3.4, drift: 0.8, hold: 4.2,
+          shot: { lon: c.lon + 8, lat: c.lat - 6, dist: 2.35 }, seconds: 3, drift: 0.8, hold: 1.7,
           say: i === 0
             ? t.prezzi.first({ country: c.name, value: num(at.value), year: at.year, base: PRICES_BASE, times: num(at.value / 100) })
             : t.prezzi.tower({ country: c.name, value: num(at.value), year: at.year }),
@@ -668,7 +663,7 @@ export const MONEY: Chapter[] = titled([
       const low = a.ranked('prices', year, false, 2);
       if (low.length === 2) {
         beats.push({
-          shot: { lon: (low[0].lon + low[1].lon) / 2, lat: 30, dist: 3.4 }, seconds: 4, drift: 1, clear: true,
+          shot: { lon: (low[0].lon + low[1].lon) / 2, lat: 30, dist: 3.4 }, seconds: 3, drift: 1, clear: true,
           say: t.prezzi.steady({ a: low[0].name, av: num(low[0].value), b: low[1].name, bv: num(low[1].value) }),
           badges: low.map((c) => ({ lon: c.lon, lat: c.lat, altKm: alt(c.value), title: c.name, sub: atlasText('prices').format(c.value) })),
         });
@@ -684,7 +679,7 @@ export const MONEY: Chapter[] = titled([
     // No coloured countries: people. Every point of light is a quarter of a million people;
     // the warm ones live on less than three dollars a day (each country's latest survey).
     look: { ...LOOK, dim: 0.93, desat: 0.9, dust: 1, dustShare: 'poverty', year: 2024, bloom: 1.3 },
-    duration: 46,
+    duration: 31, impact: 'soft', hero: 2,
     narrate: async (g) => {
       const a = await atlas(g);
       const then = a.worldValue('poverty', 1990)!, now = a.worldValue('poverty', 2025)!;
@@ -702,7 +697,7 @@ export const MONEY: Chapter[] = titled([
           { value: t.poverta.millions(num(poorWorld(a, now) / 1e6)), label: t.poverta.people(now.year) },
           { value: top.name, label: t.poverta.highest(atlasText('poverty').format(top.value), seen?.year ?? 2024) },
         ],
-        text: noted(t.poverta.text),
+        text: noted(t.poverta.text, t.poverta.dots),
         source: atlasText('poverty').source,
       };
     },
@@ -713,12 +708,12 @@ export const MONEY: Chapter[] = titled([
         const pop = m ? a.value('population', code, m.year) : null;
         return m && pop ? { n: pop * m.value / 100, year: m.year } : null;
       };
-      const beats: Beat[] = [{ shot: { lon: 30, lat: 8, dist: 3.2 }, drift: 0.8, hold: 10 }];
+      const beats: Beat[] = [{ shot: { lon: 30, lat: 8, dist: 3.2 }, drift: 0.8, hold: 4 }];
       // Asia: where most of the fall happened.
       const cn0 = poor('CHN', 1990), cn1 = poor('CHN', 2024), in0 = poor('IND', 1990), in1 = poor('IND', 2024);
       if (cn0 && cn1 && in0 && in1) {
         beats.push({
-          shot: { lon: 96, lat: 26, dist: 2.7 }, seconds: 4, drift: 0.8, hold: 6,
+          shot: { lon: 96, lat: 26, dist: 2.7 }, seconds: 3, drift: 0.8, hold: 2.4,
           say: t.poverta.asia({
             cn: a.places.get('CHN')!.name, in: a.places.get('IND')!.name,
             cnThen: num(cn0.n / 1e6), cnThenYear: cn0.year, cnNow: num(cn1.n / 1e6, cn1.n < 1e7 ? 1 : 0), cnYear: cn1.year,
@@ -732,12 +727,11 @@ export const MONEY: Chapter[] = titled([
       if (most.length === 3) {
         const [x, y, z] = most.map((m) => ({ ...m, at: a.places.get(m.code)! }));
         beats.push({
-          shot: { lon: (x.at.lon + y.at.lon) / 2 + 6, lat: 2, dist: 2.9 }, seconds: 4, drift: 0.8, hold: 7, clear: true,
+          shot: { lon: (x.at.lon + y.at.lon) / 2 + 6, lat: 2, dist: 2.9 }, seconds: 3, drift: 0.8, hold: 2.8, clear: true,
           say: t.poverta.most({ a: x.at.name, an: num(x.p!.n / 1e6), b: y.at.name, bn: num(y.p!.n / 1e6), c: z.at.name, cn: num(z.p!.n / 1e6) }),
           badges: [x, y, z].map((m) => ({ lon: m.at.lon, lat: m.at.lat, altKm: 0, title: m.at.name, sub: t.poverta.badge(num(m.p!.n / 1e6), m.p!.year) })),
         });
       }
-      beats.push({ shot: { lon: 20, lat: 12, dist: 3.4 }, seconds: 5, drift: 1, clear: true, say: t.poverta.dots });
       return beats;
     },
   },
@@ -749,7 +743,7 @@ export const MONEY: Chapter[] = titled([
     // Inside each country: how many times the richest tenth's share of income is the poorest
     // tenth's. Each country keeps its latest survey; the towers are where the two are farthest apart.
     look: { ...LOOK, dim: 0.72, atlas: 'gap', lift: 1, year: 2025 },
-    duration: 52, legend: legend('gap'),
+    duration: 36, impact: 'soft', legend: legend('gap'),
     narrate: async (g) => {
       const list = gaps(await atlas(g));
       const hi = list[0], lo = list.at(-1)!;
@@ -758,6 +752,7 @@ export const MONEY: Chapter[] = titled([
     detail: async (g) => {
       const list = gaps(await atlas(g));
       const median = list[Math.floor(list.length / 2)];
+      const latin = gapPick(list, (c) => c.lon < -30 && c.lat < 20, 2);
       return {
         facts: [
           { value: list[0].name, label: t.divario.highest(num(list[0].value), list[0].year) },
@@ -765,7 +760,7 @@ export const MONEY: Chapter[] = titled([
           { value: t.divario.times(num(median.value, 1)), label: t.divario.median },
           { value: num(list.filter((x) => x.value >= 20).length), label: t.divario.over20 },
         ],
-        text: noted(t.divario.text),
+        text: noted(t.divario.text, latin.length >= 2 && t.divario.americas(gapPair(latin))),
         source: atlasText('gap').source,
       };
     },
@@ -774,35 +769,23 @@ export const MONEY: Chapter[] = titled([
       const def = ATLAS.gap;
       const alt = (v: number) => (BLOCK_BASE + atlasRise(def, v)) * BLOCK_LIFT * 6371;
       const badge = (c: (typeof list)[number]) => ({ lon: c.lon, lat: c.lat, altKm: alt(c.value), title: c.name, sub: t.divario.badge(num(c.value, c.value < 10 ? 1 : 0), c.year) });
-      // A region: its highest towers, apart enough for their names.
-      const pick = (inside: (c: (typeof list)[number]) => boolean, n: number, high = true) => {
-        const kept: typeof list = [];
-        for (const c of high ? list : [...list].reverse()) {
-          if (kept.length < n && inside(c) && kept.every((k) => Math.hypot(k.lon - c.lon, k.lat - c.lat) > 9)) kept.push(c);
-        }
-        return kept;
-      };
-      const beats: Beat[] = [{ shot: { lon: -22, lat: 2, dist: 3.5 }, drift: 0.9, hold: 13 }];
-      const regions: [(c: (typeof list)[number]) => boolean, [number, number, number], 'africa' | 'americas'][] = [
-        [(c) => c.lat < -5 && c.lon > 10 && c.lon < 45, [26, -26, 2.5], 'africa'],
-        [(c) => c.lon < -30 && c.lat < 20, [-66, -12, 2.6], 'americas'],
-      ];
-      for (const [inside, [lon, lat, dist], key] of regions) {
-        const top = pick(inside, 3);
-        if (top.length < 2) continue;
+      const pick = (inside: (c: Gap) => boolean, n: number, high = true) => gapPick(list, inside, n, high);
+      const beats: Beat[] = [{ shot: { lon: -22, lat: 2, dist: 3.5 }, drift: 0.9, hold: 5.2 }];
+      const south = pick(AFRICA_SOUTH, 3);
+      if (south.length >= 2) {
         beats.push({
-          shot: { lon, lat, dist }, seconds: 4.5, drift: 0.8, hold: 6.5, clear: true,
-          say: t.divario[key]({ a: top[0].name, av: num(top[0].value), b: top[1].name, bv: num(top[1].value) }), badges: top.map(badge),
+          shot: { lon: 26, lat: -26, dist: 2.5 }, seconds: 3.2, drift: 0.8, hold: 2.6, clear: true,
+          say: t.divario.africa(gapPair(south)), badges: south.map(badge),
         });
       }
       const europe = pick((c) => c.lon > -12 && c.lon < 40 && c.lat > 36 && c.lat < 70, 3, false);
       if (europe.length >= 2) {
         beats.push({
-          shot: { lon: 16, lat: 44, dist: 2.6 }, seconds: 4.5, drift: 0.8, hold: 6, clear: true,
+          shot: { lon: 16, lat: 44, dist: 2.6 }, seconds: 3.2, drift: 0.8, hold: 2.4, clear: true,
           say: t.divario.europe({ a: europe[0].name, av: num(europe[0].value, 1), b: europe[1].name, bv: num(europe[1].value, 1) }), badges: europe.map(badge),
         });
       }
-      beats.push({ shot: { lon: 10, lat: 10, dist: 3.6 }, seconds: 5, drift: 1, clear: true, say: t.divario.end });
+      beats.push({ shot: { lon: 10, lat: 10, dist: 3.6 }, seconds: 3.6, drift: 1, clear: true, say: t.divario.end });
       return beats;
     },
   },

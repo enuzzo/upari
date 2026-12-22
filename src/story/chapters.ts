@@ -18,8 +18,6 @@ import { ringRadius } from '../engine/rings';
 
 export interface Beat {
   shot: Shot;
-  /** Cut to this place and fall from it into the shot, instead of flying there from the last one. */
-  from?: Shot;
   /** Which scene of the chapter's narration is said here (0 is the first, said at the opening);
    *  scenes that no shot claims follow one another on the first shot. */
   part?: number;
@@ -92,10 +90,8 @@ export interface Chapter {
   credit: readonly HolderId[];
   mood?: Mood;
   sound?: Ambience;
-  /** How the cut to this chapter strikes: `none` where people suffer, a plain dip to black. */
+  /** The sound that brings this chapter in: `none` where people suffer, the score goes on alone. */
   impact?: 'none' | 'soft' | 'full';
-  /** The wave of light that uncovers the data (default: on the maps, where the light is the studio's). */
-  wave?: boolean;
   /** Which of the chapter's facts is set large under its title (an index; negative from the end). */
   hero?: number;
   /** `pulse`: the births and deaths counted while the chapter plays. */
@@ -119,9 +115,23 @@ export interface Chapter {
 type Texts = { title: string; kicker: string };
 export type ChapterId = { [K in keyof typeof t]: (typeof t)[K] extends Texts ? K : never }[keyof typeof t];
 
+/** The breath of the stories: every time written in the chapters, flights and stays alike, is multiplied
+ *  by this one (1.7.0 played them at 1 and visitors felt a film run at double speed). */
+export const PACE = 1.5;
+const REPLAYS = ['spotReplay', 'quakeReplay', 'airReplay', 'journeyReplay', 'ringReplay', 'yearSeconds'] as const;
+/** A look whose replays last as long as the shots that show them. */
+export function paced(look: Partial<Look>): Partial<Look> {
+  const out = { ...look };
+  for (const k of REPLAYS) if (out[k]) out[k] = out[k]! * PACE;
+  return out;
+}
+
 /** Chapters with their title and kicker read from the dictionary of the moment. */
 export function titled(list: Omit<Chapter, 'title' | 'kicker'>[]): Chapter[] {
   for (const c of list) {
+    c.duration = Math.round(c.duration * PACE);
+    c.look = paced(c.look);
+    if (c.chartAfter) c.chartAfter *= PACE;
     const words = () => t[c.id as ChapterId] as Texts;
     Object.defineProperties(c, { title: { get: () => words().title }, kicker: { get: () => words().kicker } });
   }
@@ -221,7 +231,7 @@ export const CHAPTERS: Chapter[] = titled([
     beats: async (g) => {
       // The Sun breaks over the edge of the night; then the whole planet, half in the light.
       return [
-        { from: sunriseShot(g, -3), shot: sunriseShot(g, -13), seconds: 5.4, hold: 0.2, frameShift: 0.1 },
+        { shot: sunriseShot(g, -13), seconds: 5.4, hold: 0.2, frameShift: 0.1 },
         { shot: terminatorShot(g, 3.5), seconds: 5, drift: 1.6, part: 1 },
       ];
     },
@@ -256,7 +266,7 @@ export const CHAPTERS: Chapter[] = titled([
       if (!p) return [{ shot: { lon: 140, lat: 15, dist: 3.2 }, drift: 1.2 }];
       // A dive onto the strongest one, down to the turn of its winds.
       return [
-        { from: { lon: p[2] - 46, lat: p[1] * 0.2, dist: 5.4 }, shot: { lon: p[2] - 9, lat: p[1] * 0.8, dist: 2.5 }, seconds: 3.8, drift: 0.8, hold: 1.4 },
+        { shot: { lon: p[2] - 9, lat: p[1] * 0.8, dist: 2.5 }, seconds: 3.8, drift: 0.8, hold: 1.4 },
         { shot: { lon: p[2] - 2, lat: p[1] - 7, dist: 0.95, tilt: 38 }, seconds: 3.8, drift: 0.9, part: 1 },
       ];
     },
@@ -287,9 +297,9 @@ export const CHAPTERS: Chapter[] = titled([
     },
     beats: async () => [
       // The Americas: the half hour of flashes, replayed.
-      { from: { lon: -102, lat: -14, dist: 3.9 }, shot: { lon: -74, lat: 8, dist: 2.3 }, seconds: 3.6, drift: 1.2, hold: 3.6 },
+      { shot: { lon: -74, lat: 8, dist: 2.3 }, seconds: 3.6, drift: 1.2, hold: 3.6 },
       // Then the map of the years: Africa and the Congo basin, the stormiest land.
-      { from: { lon: -4, lat: -6, dist: 3.4 }, shot: { lon: 20, lat: 1, dist: 2.2 }, seconds: 3.4, drift: 1.2, part: 1 },
+      { shot: { lon: 20, lat: 1, dist: 2.2 }, seconds: 3.4, drift: 1.2, part: 1 },
     ],
     badges: async () => [{ lon: -71.6, lat: 9.8, altKm: 0, title: t.fulmini.maracaibo, sub: t.fulmini.maracaiboSub }],
   },
@@ -317,7 +327,7 @@ export const CHAPTERS: Chapter[] = titled([
     beats: async (g) => {
       const w = await stats.windiest(g);
       return [
-        { from: { lon: w.lon - 70, lat: w.lat * 0.25, dist: 4.6 }, shot: { lon: w.lon - 26, lat: w.lat * 0.55, dist: 3.1 }, seconds: 4.4, drift: 1.6, hold: 1.2 },
+        { shot: { lon: w.lon - 26, lat: w.lat * 0.55, dist: 3.1 }, seconds: 4.4, drift: 1.6, hold: 1.2 },
         { shot: { lon: w.lon - 5, lat: w.lat * 0.94, dist: 1.7 }, seconds: 3.6, drift: 0.8, part: 1 },
       ];
     },
@@ -337,7 +347,7 @@ export const CHAPTERS: Chapter[] = titled([
     narrate: async () => t.correnti.narrate,
     detail: async () => ({ facts: facts(t.correnti.facts), text: t.correnti.text, source: t.correnti.source }),
     beats: async () => [
-      { from: { lon: -30, lat: 4, dist: 3.4 }, shot: { lon: -68, lat: 24, dist: 1.5 }, seconds: 4.2, drift: 0.8, hold: 0.4 },
+      { shot: { lon: -68, lat: 24, dist: 1.5 }, seconds: 4.2, drift: 0.8, hold: 0.4 },
       // Down on the Gulf Stream, looking along it towards Europe.
       { shot: { lon: -72, lat: 32, dist: 0.62, tilt: 52, heading: 48 }, seconds: 4, drift: 1.6, part: 1 },
     ],
@@ -366,7 +376,7 @@ export const CHAPTERS: Chapter[] = titled([
       };
     },
     beats: async () => [
-      { from: { lon: 70, lat: 24, dist: 4 }, shot: { lon: 108, lat: 6, dist: 2.2 }, seconds: 4, drift: 3, hold: 0.4 },
+      { shot: { lon: 108, lat: 6, dist: 2.2 }, seconds: 4, drift: 3, hold: 0.4 },
       { shot: { lon: 150, lat: 0, dist: 3.1 }, seconds: 4, drift: 4, part: 1 },
     ],
   },
@@ -396,7 +406,7 @@ export const CHAPTERS: Chapter[] = titled([
     beats: async (g) => {
       const h = await stats.hottestSea(g);
       return [
-        { from: { lon: h.lon + 40, lat: h.lat * 0.4, dist: 4.4 }, shot: { lon: h.lon - 4, lat: h.lat * 0.8, dist: 2.1 }, seconds: 4, drift: 0.8, hold: 1.4 },
+        { shot: { lon: h.lon - 4, lat: h.lat * 0.8, dist: 2.1 }, seconds: 4, drift: 0.8, hold: 1.4 },
         { shot: { lon: h.lon - 30, lat: 4, dist: 3.2 }, seconds: 4, drift: 3, part: 1 },
       ];
     },
@@ -452,7 +462,7 @@ export const CHAPTERS: Chapter[] = titled([
       };
     },
     beats: async () => [
-      { from: { lon: -74, lat: -14, dist: 3.8 }, shot: { lon: -50, lat: -38, dist: 1.6 }, seconds: 4.4, drift: 1.2, hold: 0.6 },
+      { shot: { lon: -50, lat: -38, dist: 1.6 }, seconds: 4.4, drift: 1.2, hold: 0.6 },
       // The spring of the other half of the world: the North Atlantic.
       { shot: { lon: -28, lat: 34, dist: 2.7 }, seconds: 4.2, drift: 2, part: 1 },
     ],
@@ -502,7 +512,7 @@ export const CHAPTERS: Chapter[] = titled([
     mood: 'curious',
     // Every year a ring of light around the planet: the warmer, the farther out.
     look: { sun: 'studio', clouds: 0.5, night: 0, dim: 0.62, desat: 0.5, atmo: 0.9, rings: 1, ringReplay: 8.5, bloom: 1.1 },
-    duration: 15, clock: 'rings', hero: 0, wave: false, chart: 'temperature', chartAfter: 5,
+    duration: 15, clock: 'rings', hero: 0, chart: 'temperature', chartAfter: 5,
     legend: {
       stops: [[0, '#0838f2'], [0.25, '#4f79dc'], [0.5, '#9eb3c7'], [0.75, '#e0705a'], [1, '#ff1a05']],
       get left() { return `${signed(-1.5)} °C`; }, get right() { return `${signed(1.5)} °C`; }, get title() { return t.legends.anomaly.title; },
@@ -524,7 +534,7 @@ export const CHAPTERS: Chapter[] = titled([
       };
     },
     beats: async () => [
-      { from: { lon: -60, lat: 78, dist: 7.6 }, shot: { lon: 10, lat: 40, dist: 6 }, seconds: 7, drift: 2.4, hold: 1 },
+      { shot: { lon: 10, lat: 40, dist: 6 }, seconds: 7, drift: 2.4, hold: 1 },
       { shot: { lon: 34, lat: 17, dist: 5.4 }, seconds: 5, drift: 1.6, part: 1 },
     ],
     badges: async () => {
@@ -559,7 +569,7 @@ export const CHAPTERS: Chapter[] = titled([
       };
     },
     beats: async () => [
-      { from: { lon: -24, lat: 14, dist: 4.2 }, shot: { lon: 14, lat: -4, dist: 2.3 }, seconds: 4, drift: 1.4, hold: 1.4 },
+      { shot: { lon: 14, lat: -4, dist: 2.3 }, seconds: 4, drift: 1.4, hold: 1.4 },
       // Low over the savannah: every spark a fire.
       { shot: { lon: 23, lat: -15, dist: 0.7, tilt: 46 }, seconds: 4, drift: 1.4, part: 1 },
     ],
@@ -592,9 +602,9 @@ export const CHAPTERS: Chapter[] = titled([
     },
     beats: async () => [
       // The roof of Asia, the Mid-Atlantic Ridge, the trenches of the western Pacific.
-      { from: { lon: 118, lat: 10, dist: 4 }, shot: { lon: 84, lat: 21, dist: 1.5, tilt: 30 }, seconds: 4.4, drift: 1.2, hold: 1 },
-      { from: { lon: -10, lat: -26, dist: 3.4 }, shot: { lon: -34, lat: 10, dist: 2.3 }, seconds: 4, drift: 2, hold: 0.8, part: 1 },
-      { from: { lon: 168, lat: 34, dist: 3.4 }, shot: { lon: 146, lat: 14, dist: 2.2 }, seconds: 4, drift: 1.6, part: 2 },
+      { shot: { lon: 84, lat: 21, dist: 1.5, tilt: 30 }, seconds: 4.4, drift: 1.2, hold: 1 },
+      { shot: { lon: -34, lat: 10, dist: 2.3 }, seconds: 4, drift: 2, hold: 0.8, part: 1 },
+      { shot: { lon: 146, lat: 14, dist: 2.2 }, seconds: 4, drift: 1.6, part: 2 },
     ],
   },
   {
@@ -631,7 +641,7 @@ export const CHAPTERS: Chapter[] = titled([
       const top = g.strongestQuake!;
       return [
         // The Ring of Fire while the week replays, then the strongest quake.
-        { from: { lon: 128, lat: 26, dist: 4.4 }, shot: { lon: 160, lat: 8, dist: 3.0 }, drift: 2.6, hold: 3.4 },
+        { shot: { lon: 160, lat: 8, dist: 3.0 }, drift: 2.6, hold: 3.4 },
         { shot: { lon: top[0], lat: top[1] - 5, dist: 1.3, tilt: 24 }, seconds: 4, drift: 0.8, part: 1 },
       ];
     },
@@ -668,7 +678,7 @@ export const CHAPTERS: Chapter[] = titled([
       };
     },
     beats: async () => [
-      { from: { lon: -70, lat: 30, dist: 4 }, shot: { lon: -30, lat: 74, dist: 2.3 }, seconds: 4.4, drift: 5, hold: 2 },
+      { shot: { lon: -30, lat: 74, dist: 2.3 }, seconds: 4.4, drift: 5, hold: 2 },
       { shot: { lon: 10, lat: 66, dist: 3 }, seconds: 3.4, drift: 5, part: 1 },
     ],
   },
@@ -684,7 +694,7 @@ export const CHAPTERS: Chapter[] = titled([
     beats: async (g) => {
       const n = nightSide(g);
       return [
-        { from: { lon: n.lon - 30, lat: n.lat - 16, dist: 2.8 }, shot: { ...n, dist: 0.8, tilt: 34 }, seconds: 5, drift: 1.4, hold: 0.4 },
+        { shot: { ...n, dist: 0.8, tilt: 34 }, seconds: 5, drift: 1.4, hold: 0.4 },
         { shot: { lon: n.lon + 7, lat: n.lat + 1, dist: 0.42, tilt: 56, heading: 40 }, seconds: 5, drift: 2, part: 1 },
       ];
     },
@@ -743,7 +753,7 @@ export const CHAPTERS: Chapter[] = titled([
     beats: async (g) => {
       const s = g.station;
       return [
-        { from: { lon: s.lon + 10, lat: 6, dist: 6 }, shot: { lon: s.lon + 40, lat: 18, dist: 3.4 }, seconds: 4.5, drift: 0.6, hold: 10 },
+        { shot: { lon: s.lon + 40, lat: 18, dist: 3.4 }, seconds: 4.5, drift: 0.6, hold: 10 },
         { shot: { lon: s.lon + 58, lat: 26, dist: 2.7 }, seconds: 9, drift: 0.6, part: 1 },
       ];
     },

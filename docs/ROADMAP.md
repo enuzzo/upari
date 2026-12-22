@@ -333,17 +333,18 @@ Fourth round, 7 December 2026 (published as 1.5.0):
 Sixth round, 22 December 2026 (1.7.0), after visitors said that the first story was slow and left
 it halfway ("start with a bang, and every scene must land"):
 
-- Every chapter opens with a cut: the picture rushes into the dark and the new scene bursts out of
-  it already moving, its data uncovered by a wave of light, with a low blow in the sound. Chapters
-  about people who suffer have a plain dip instead (`impact` in `src/story/chapters.ts`).
+- The first version (1.7.0) opened every chapter with a cut, a flash and a low blow, and halved the
+  times: the maintainer rejected it the same day as rushed. Version 1.7.1 flies from scene to scene
+  in one movement, fades one light into the next, gives the words time and plays every chapter half
+  as long again (`PACE`). The sound between chapters is soft and bright (`src/engine/chime.ts`).
 - The narrations are told in scenes: a bar in the dictionaries divides them, each shot says its
   own part, and a shot never leaves before its words can be read, in any language.
-- The stories last about half as long. "The planet, right now" opens on the Sun rising over the
+- "The planet, right now" opens on the Sun rising over the
   sleeping cities and goes straight to the storms and the lightning.
 - "The thermometer" is no longer a chart: every year since 1940 is a ring of light around the
   planet, farther out the warmer it was (`src/engine/rings.ts`).
 - Each chapter's figure is set large under its title.
-- Few scenes, the strongest ones: a chapter lasts from ten to about forty seconds. What lost its
+- Few scenes, the strongest ones: about three for a chapter. What lost its
   scene (the other goods, straits, animals and cyber attacks, the notes on method) is told in the
   panel, in paragraphs (`more` in `src/story/words.ts`).
 - The Sun is a round disc with its own glare, and the title screen opens as it rises. Light can now

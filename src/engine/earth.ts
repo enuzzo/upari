@@ -138,8 +138,6 @@ uniform float uAtlasFill;
 uniform sampler2D uTrail;
 uniform float uTrailGain;
 
-uniform vec4 uWave;       // xyz: where the uncovering wave left from, w: how far its front is (radians)
-uniform float uWaveLight; // light on the front
 uniform vec4 uMoon;      // xyz: direction, w: moonlight at the ground
 uniform vec4 uPin;       // xyz: direction, w: intensity
 uniform float uPinScale; // shrinks the pulse as the camera comes down
@@ -396,10 +394,6 @@ void main() {
     surface = mix(surface, bp, uBlueprint);
   }
 
-  // ---- The wave that uncovers a scene: behind its front everything shows, ahead nothing yet.
-  float waveAt = uWave.w < 9.0 ? 2.0 * asin(clamp(length(N - uWave.xyz) * 0.5, 0.0, 1.0)) - uWave.w : -1.0;
-  float shown_ = 1.0 - smoothstep(-0.10, 0.0, waveAt);
-
   // ---- Data layer below the clouds.
   vec4 dataColor = vec4(0.0);
   if (uDataMix > 0.001) {
@@ -413,7 +407,7 @@ void main() {
     vec4 pal = texture(uPalette, vec2(v, 0.5));
     pal.rgb *= pal.rgb;
     float mask = uDataStyle.z < 0.5 ? 1.0 : (uDataStyle.z < 1.5 ? 1.0 - land : land);
-    float a = clamp(d.g * 1.15, 0.0, 1.0) * pal.a * mask * uDataMix * shown_;
+    float a = clamp(d.g * 1.15, 0.0, 1.0) * pal.a * mask * uDataMix;
     if (uDataFx > 2.5) {
       // Aurora: light of its own, seen only where it is dark, with curtains that shimmer.
       float night = smoothstep(0.1, -0.14, NL);
@@ -430,7 +424,7 @@ void main() {
       vec3 fresh = vec3(1.0, 0.42, 0.16), scar = vec3(0.32, 0.07, 0.05);
       float k = exp(-max(age, 0.0) / 2.5);
       pal = vec4(mix(scar, fresh, k), 1.0);
-      a = shown * clamp(f.g * 1.4, 0.0, 1.0) * (0.55 + 0.45 * k) * mask * uDataMix * shown_;
+      a = shown * clamp(f.g * 1.4, 0.0, 1.0) * (0.55 + 0.45 * k) * mask * uDataMix;
     } else if (uDataFx > 0.5) {
       float dashes = rainDashes(vec2(uv.x * 40075.0 * cosLat, uv.y * 20004.0), uTime * 0.8);
       a *= 0.42 + 0.75 * dashes;
@@ -457,8 +451,7 @@ void main() {
   }
 
   // ---- Atlas: countries as light.
-  float atlasMix = uAtlasMix * shown_;
-  if (atlasMix > 0.001) {
+  if (uAtlasMix > 0.001) {
     vec4 idp = texelFetch(uAtlasId, ivec2(uv * vec2(textureSize(uAtlasId, 0))), 0);
     float border = 1.0 - idp.g;
     int slot = int(idp.r * 255.0 + 0.5);
@@ -474,13 +467,13 @@ void main() {
       if (v1.g > 0.5) { vec4 p = texture(uAtlasPalette, vec2(pow(clamp((v1.r - uAtlasRange.x) / span, 0.0, 1.0), uAtlasRange.z), 0.5)); c1 = vec4(p.rgb * p.rgb, 1.0); }
       vec4 c = mix(c0, c1, fract(yr));
       c.rgb *= 1.0 + hover * 0.6;
-      col = mix(col, c.rgb * 0.9, c.a * 0.82 * atlasMix);
-      col += c.rgb * c.a * 0.22 * atlasMix;
+      col = mix(col, c.rgb * 0.9, c.a * 0.82 * uAtlasMix);
+      col += c.rgb * c.a * 0.22 * uAtlasMix;
     } else if (slot > 0) {
-      col += vec3(1.0, 0.85, 0.62) * hover * 0.08 * atlasMix;
+      col += vec3(1.0, 0.85, 0.62) * hover * 0.08 * uAtlasMix;
     }
     // Borders and coasts as fine threads of warm light.
-    col += vec3(1.0, 0.86, 0.66) * border * (0.16 + 0.3 * uAtlasFill) * atlasMix;
+    col += vec3(1.0, 0.86, 0.66) * border * (0.16 + 0.3 * uAtlasFill) * uAtlasMix;
   }
 
   // Countries raised as prisms, like a model on a table of dark glass: walls lit from the
@@ -538,13 +531,7 @@ void main() {
   col += sodium * city / (1.0 + 0.55 * city) * dark * (1.0 - cloud * 0.75);
 
   // ---- Flow trails (winds, currents).
-  col += texture(uTrail, uv).rgb * uTrailGain * shown_;
-
-  // ---- The front of the wave: a thin crest of light with a glow behind it.
-  if (uWaveLight > 0.001) {
-    float crest = exp(-pow(waveAt / 0.012, 2.0)) * 2.4 + (waveAt < 0.0 ? exp(waveAt / 0.16) * 0.30 : exp(-waveAt / 0.02) * 0.6);
-    col += vec3(1.0, 0.80, 0.52) * crest * uWaveLight * (0.55 + 0.45 * land);
-  }
+  col += texture(uTrail, uv).rgb * uTrailGain;
 
   // ---- Pin: a soft pulse that draws the eye to a place.
   if (uPin.w > 0.001) {
@@ -629,8 +616,6 @@ export function earthUniforms(t: EarthTextures) {
     uAtlasFill: { value: 1 },
     uTrail: { value: blank as Texture },
     uTrailGain: { value: 0 },
-    uWave: { value: new Vector4(1, 0, 0, 10) },
-    uWaveLight: { value: 0 },
     uMoon: { value: new Vector4(1, 0, 0, 0) },
     uAirglow: { value: 0 },
     uPin: { value: new Vector4(1, 0, 0, 0) },

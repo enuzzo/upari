@@ -62,14 +62,13 @@ export const SKY_CHAPTERS: Chapter[] = titled([
     beats: async (g) => {
       const s = vecToLonLat(sunDirection(g.now));
       return [
-        // From afar: the Sun, and beside it a speck that is the Earth.
-        // On a phone held upright the Sun goes above the Earth instead of beside it: the camera
-        // looks from 90° away along the Sun's meridian, over the pole, with that pole up.
+        // Backing away from behind the Earth, with the Sun in sight all the way: the planet ends
+        // up a speck beside it. On a phone held upright the Sun stands above instead.
         g.rig.portrait
-          ? { shot: s.lat <= 0 ? { lon: s.lon + 180, lat: -90 - s.lat, dist: 1400, heading: 180 } : { lon: s.lon + 180, lat: 90 - s.lat, dist: 1400 }, from: { lon: s.lon + 180, lat: s.lat <= 0 ? -90 - s.lat : 90 - s.lat, dist: 900, heading: s.lat <= 0 ? 180 : 0 }, seconds: 5, hold: 2.8, portraitShift: 0 }
-          : { from: { lon: s.lon - 74, lat: 6, dist: 820 }, shot: { lon: s.lon - 90, lat: 12, dist: 1400 }, seconds: 5, hold: 2.8 },
-        // From behind the Earth: the face it sees, the last day of it at 304 Å, moving, and the
-        // planet a small silhouette in front of it.
+          ? { shot: { lon: s.lon + 180, lat: -s.lat + 30, dist: 260 }, seconds: 5, hold: 2.8, portraitShift: 0 }
+          : { shot: { lon: s.lon + 180 + 33, lat: -s.lat + 3, dist: 800 }, seconds: 5, hold: 2.8 },
+        // Then the planet slides in front of it: the face it sees, the last day of it at 304 Å, moving, and the
+        // planet a small silhouette.
         { shot: { lon: s.lon + 180 - 4, lat: -s.lat + 3, dist: 260 }, seconds: 4.3, hold: 1.5, part: 1, portraitShift: 0.05 },
         // Then close, with the Sun behind the planet as a measure.
         { shot: { lon: s.lon + 180 - 18, lat: -s.lat * 0.5 + 8, dist: 4.2 }, seconds: 4.3, drift: 0.4 },
@@ -77,7 +76,7 @@ export const SKY_CHAPTERS: Chapter[] = titled([
     },
     pin: async (g) => {
       const s = vecToLonLat(sunDirection(g.now));
-      return { lon: s.lon - 90, lat: 12, label: t.sole.earth, sub: t.sole.earthSub };
+      return { lon: s.lon + 180, lat: -s.lat, label: t.sole.earth, sub: t.sole.earthSub };
     },
   },
   {
@@ -288,7 +287,7 @@ export const SKY_CHAPTERS: Chapter[] = titled([
     },
     beats: async (g) => [
       // Far enough to hold the Moon's orbit; the Earth is the speck in the middle.
-      { from: { lon: vecToLonLat(sunDirection(g.now)).lon - 100, lat: 20, dist: 26 }, shot: { lon: vecToLonLat(sunDirection(g.now)).lon - 70, lat: 35, dist: 230 }, seconds: 5.5, drift: 1.2 },
+      { shot: { lon: vecToLonLat(sunDirection(g.now)).lon - 70, lat: 35, dist: 230 }, seconds: 5.5, drift: 1.2 },
     ],
     badges: async (g) => {
       await g.loadFlyby();

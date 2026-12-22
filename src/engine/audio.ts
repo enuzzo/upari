@@ -1,7 +1,10 @@
 // Sound: one score in four moods, and an ambience for every chapter. The moods share key
 // and instruments (C minor / E-flat major, piano, pads, strings), so passing from one to the
 // next is a slow crossfade, never a cut. Everything loops by crossfading a clip into itself,
-// so the MP3 encoder's padding never makes a gap. The accents of the cuts are synthesised.
+// so the MP3 encoder's padding never makes a gap. The sounds between chapters are
+// synthesised (chime.ts).
+
+import { chime, hall } from './chime';
 
 export type Ambience = 'wind' | 'ocean' | 'rain' | 'fire' | 'forest' | 'waves' | 'reef' | 'quake' | 'ice' | 'night' | 'station' | 'desert' | 'city' | 'sky';
 export type Mood = 'calm' | 'grave' | 'curious' | 'open';
@@ -20,7 +23,7 @@ const KEY = 'upari-sound';
 export class Sound {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
-  private noise: AudioBuffer | null = null;
+  private hall: AudioNode | null = null;
   private moods = new Map<Mood, GainNode>();
   private moodLoading = new Set<Mood>();
   private beds = new Map<Ambience, GainNode>();
@@ -126,37 +129,12 @@ export class Sound {
     }
   }
 
-  /** The accents of the cuts, made here rather than recorded: air drawn in before the dark (`rise`),
-   *  a low blow with a breath of sparkle when the new scene bursts out (`hit`), a softer breath
-   *  when the camera jumps inside a scene (`turn`). Nothing at all where the cut has no force. */
-  accent(moment: 'rise' | 'hit' | 'turn', force: number) {
+  /** The sound that brings a chapter in, over the score and in its key (chime.ts). */
+  accent(force: number) {
     const ctx = this.ctx, master = this.master;
     if (!ctx || !master || !this.enabled || force <= 0 || ctx.state !== 'running') return;
-    const now = ctx.currentTime;
-    const air = (from: number, to: number, attack: number, length: number, level: number) => {
-      const src = ctx.createBufferSource(), band = ctx.createBiquadFilter(), g = ctx.createGain();
-      src.buffer = this.noise ??= whiteNoise(ctx);
-      band.type = 'bandpass'; band.Q.value = 0.8;
-      band.frequency.setValueAtTime(from, now);
-      band.frequency.exponentialRampToValueAtTime(to, now + length);
-      g.gain.setValueAtTime(0.0001, now);
-      g.gain.exponentialRampToValueAtTime(level * force, now + attack);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + length);
-      src.connect(band).connect(g).connect(master);
-      src.start(now, Math.random()); src.stop(now + length + 0.05);
-    };
-    if (moment === 'rise') { air(260, 3200, 0.2, 0.3, 0.12); return; }
-    if (moment === 'turn') { air(2400, 300, 0.03, 0.8, 0.1); return; }
-    // The blow: a sine falling to the C under the music (C minor), and the air thrown out.
-    const body = ctx.createOscillator(), g = ctx.createGain();
-    body.frequency.setValueAtTime(118, now);
-    body.frequency.exponentialRampToValueAtTime(32.7, now + 0.5);
-    g.gain.setValueAtTime(0.0001, now);
-    g.gain.exponentialRampToValueAtTime(0.42 * force, now + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + 1.7);
-    body.connect(g).connect(master);
-    body.start(now); body.stop(now + 1.8);
-    air(3600, 180, 0.015, 1.5, 0.13);
+    this.hall ??= hall(ctx, master);
+    chime(ctx, this.hall, ctx.currentTime + 0.05, force);
   }
 
   private async load(url: string): Promise<AudioBuffer> {
@@ -196,11 +174,4 @@ export class Sound {
     queue();
     window.setInterval(queue, 1000);
   }
-}
-
-/** Two seconds of white noise, the matter of the air in the accents. */
-function whiteNoise(ctx: AudioContext) {
-  const b = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = b.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  return b;
 }

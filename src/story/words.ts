@@ -15,27 +15,6 @@ export const more = (...text: (string | null | false | undefined)[]) => text.fil
 
 /** Seconds a line needs on screen to be read without hurry. */
 export function readingTime(text: string, code: string = lang) {
-  const perSecond = DENSE.test(code) ? 9.5 : code === 'ko' ? 11 : 22;
-  return 0.8 + text.length / perSecond;
-}
-
-/** Roll the digits of a figure into place, the first ones settling first. */
-export function rollNumber(el: HTMLElement, value: string, seconds = 1.1) {
-  const digits = Array.from(value).filter((c) => /\d/.test(c)).length;
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!digits || still) { el.textContent = value; return () => {}; }
-  let frame = 0;
-  const start = performance.now();
-  const step = (now: number) => {
-    const p = Math.min(1, (now - start) / (seconds * 1000));
-    let k = 0;
-    el.textContent = Array.from(value).map((c) => {
-      if (!/\d/.test(c)) return c;
-      const settled = p >= (k++ + 1) / (digits + 0.5);
-      return settled || p >= 1 ? c : String(Math.floor(Math.random() * 10));
-    }).join('');
-    if (p < 1) frame = requestAnimationFrame(step);
-  };
-  frame = requestAnimationFrame(step);
-  return () => cancelAnimationFrame(frame);
+  const perSecond = DENSE.test(code) ? 6 : code === 'ko' ? 7.5 : 15;
+  return 2 + text.length / perSecond;
 }

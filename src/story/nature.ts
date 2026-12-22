@@ -207,7 +207,7 @@ export const NATURE: Chapter[] = titled([
       };
     },
     beats: async () => [
-      { from: { lon: 62, lat: 60, dist: 4.2 }, shot: { lon: 18, lat: 42, dist: 2.0 }, seconds: 4, drift: 1.4, hold: 1.2 },
+      { shot: { lon: 18, lat: 42, dist: 2.0 }, seconds: 4, drift: 1.4, hold: 1.2 },
       { shot: { lon: 22, lat: -6, dist: 2.7 }, seconds: 4, drift: 2, part: 1 },
     ],
   },
@@ -238,7 +238,7 @@ export const NATURE: Chapter[] = titled([
       };
     },
     beats: async () => [
-      { from: { lon: -60, lat: 40, dist: 5.4 }, shot: { lon: 70, lat: 60, dist: 2.6 }, seconds: 4, drift: 1.4, hold: 1.2 },
+      { shot: { lon: 70, lat: 60, dist: 2.6 }, seconds: 4, drift: 1.4, hold: 1.2 },
       { shot: { lon: 30, lat: 44, dist: 4.4 }, seconds: 4, drift: 2, part: 1 },
     ],
   },
@@ -265,8 +265,8 @@ export const NATURE: Chapter[] = titled([
       };
     },
     beats: async () => [
-      { from: { lon: -90, lat: 18, dist: 3.6 }, shot: { lon: -57, lat: -9, dist: 1.35 }, seconds: 4, drift: 1.4, hold: 2.6 },
-      { from: { lon: 140, lat: 16, dist: 3 }, shot: { lon: 110, lat: 0, dist: 1.5 }, seconds: 4, drift: 2, part: 1 },
+      { shot: { lon: -57, lat: -9, dist: 1.35 }, seconds: 4, drift: 1.4, hold: 2.6 },
+      { shot: { lon: 110, lat: 0, dist: 1.5 }, seconds: 4, drift: 2, part: 1 },
     ],
   },
   {
@@ -294,8 +294,8 @@ export const NATURE: Chapter[] = titled([
       };
     },
     beats: async () => [
-      { from: { lon: 78, lat: 6, dist: 2.4 }, shot: { lon: 89.4, lat: 21.6, dist: 0.55 }, seconds: 4, drift: 1.4, hold: 1.5 },
-      { from: { lon: 140, lat: 10, dist: 2.6 }, shot: { lon: 114, lat: -1, dist: 1.5 }, seconds: 4, drift: 2, part: 1 },
+      { shot: { lon: 89.4, lat: 21.6, dist: 0.55 }, seconds: 4, drift: 1.4, hold: 1.5 },
+      { shot: { lon: 114, lat: -1, dist: 1.5 }, seconds: 4, drift: 2, part: 1 },
     ],
   },
   {
@@ -316,7 +316,7 @@ export const NATURE: Chapter[] = titled([
       };
     },
     beats: async () => [
-      { from: { lon: -30, lat: -14, dist: 4 }, shot: { lon: 22, lat: 2, dist: 2.3 }, seconds: 4, drift: 1.4, hold: 1.2 },
+      { shot: { lon: 22, lat: 2, dist: 2.3 }, seconds: 4, drift: 1.4, hold: 1.2 },
       { shot: { lon: 82, lat: 26, dist: 2.3 }, seconds: 4, drift: 2, part: 1 },
     ],
   },
@@ -346,7 +346,7 @@ export const NATURE: Chapter[] = titled([
       };
     },
     beats: async () => [
-      { from: { lon: 20, lat: 20, dist: 4.2 }, shot: { lon: 95, lat: 62, dist: 2.2 }, seconds: 4, drift: 1.4, hold: 1.2 },
+      { shot: { lon: 95, lat: 62, dist: 2.2 }, seconds: 4, drift: 1.4, hold: 1.2 },
       { shot: { lon: -80, lat: 60, dist: 2.8 }, seconds: 4, drift: 2, part: 1 },
     ],
   },
@@ -377,7 +377,7 @@ export const NATURE: Chapter[] = titled([
       };
     },
     beats: async () => [
-      { from: { lon: 30, lat: -4, dist: 4 }, shot: { lon: -14, lat: 18, dist: 1.9 }, seconds: 4, drift: 1.4, hold: 1.2 },
+      { shot: { lon: -14, lat: 18, dist: 1.9 }, seconds: 4, drift: 1.4, hold: 1.2 },
       { shot: { lon: 60, lat: 22, dist: 3.1 }, seconds: 4, drift: 2, part: 1 },
     ],
   },
@@ -409,7 +409,7 @@ export const NATURE: Chapter[] = titled([
       // From the cities of Asia down to where the air is thickest.
       const { best } = await dirtiest(g);
       return [
-        { from: { lon: 20, lat: 14, dist: 4 }, shot: { lon: 78, lat: 28, dist: 2.1 }, seconds: 4, drift: 1.4, hold: 1 },
+        { shot: { lon: 78, lat: 28, dist: 2.1 }, seconds: 4, drift: 1.4, hold: 1 },
         { shot: { lon: best.lon, lat: best.lat - 7, dist: 1.1, tilt: 26 }, seconds: 4, drift: 1.6, part: 1 },
       ];
     },
@@ -439,7 +439,7 @@ export const NATURE: Chapter[] = titled([
       };
     },
     beats: async () => [
-      { from: { lon: 90, lat: -24, dist: 4.4 }, shot: { lon: 20, lat: -74, dist: 2.3 }, seconds: 4, drift: 1.4, hold: 1.2 },
+      { shot: { lon: 20, lat: -74, dist: 2.3 }, seconds: 4, drift: 1.4, hold: 1.2 },
       { shot: { lon: 60, lat: -62, dist: 3 }, seconds: 4, drift: 2, part: 1 },
     ],
   },
@@ -468,7 +468,7 @@ export const NATURE: Chapter[] = titled([
       };
     },
     beats: async () => [
-      { from: { lon: 96, lat: -10, dist: 4 }, shot: { lon: 52, lat: 24, dist: 1.8 }, seconds: 4, drift: 1.4, hold: 2.4 },
+      { shot: { lon: 52, lat: 24, dist: 1.8 }, seconds: 4, drift: 1.4, hold: 2.4 },
       { shot: { lon: 80, lat: 14, dist: 2.9 }, seconds: 4, drift: 2, part: 1 },
     ],
   },
@@ -501,7 +501,7 @@ export const NATURE: Chapter[] = titled([
       };
     },
     beats: async () => [
-      { from: { lon: 104, lat: 16, dist: 4 }, shot: { lon: 149, lat: -17, dist: 1.3 }, seconds: 4, drift: 1.4, hold: 1.2 },
+      { shot: { lon: 149, lat: -17, dist: 1.3 }, seconds: 4, drift: 1.4, hold: 1.2 },
       { shot: { lon: 162, lat: -6, dist: 2.9 }, seconds: 4, drift: 2, part: 1 },
     ],
   },
@@ -530,7 +530,7 @@ export const NATURE: Chapter[] = titled([
       };
     },
     beats: async () => [
-      { from: { lon: -80, lat: -10, dist: 4.2 }, shot: { lon: -38, lat: 30, dist: 2.4 }, seconds: 4, drift: 1.4, hold: 1.2 },
+      { shot: { lon: -38, lat: 30, dist: 2.4 }, seconds: 4, drift: 1.4, hold: 1.2 },
       { shot: { lon: -150, lat: 14, dist: 3 }, seconds: 4, drift: 2, part: 1 },
     ],
   },

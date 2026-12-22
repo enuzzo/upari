@@ -149,7 +149,7 @@ export const PEOPLE: Chapter[] = titled([
       };
     },
     beats: async () => [
-      { from: { lon: -6, lat: 44, dist: 4.2 }, shot: { lon: 56, lat: 20, dist: 2.8 }, seconds: 4, drift: 1.4, hold: 3.6 },
+      { shot: { lon: 56, lat: 20, dist: 2.8 }, seconds: 4, drift: 1.4, hold: 3.6 },
       { shot: { lon: 82, lat: 24, dist: 1.9 }, seconds: 4, drift: 2, part: 1 },
     ],
   },
@@ -178,7 +178,7 @@ export const PEOPLE: Chapter[] = titled([
       };
     },
     beats: async () => [
-      { from: { lon: 60, lat: 8, dist: 3.8 }, shot: { lon: 92, lat: 27, dist: 2.0 }, seconds: 4, drift: 1.4, hold: 2 },
+      { shot: { lon: 92, lat: 27, dist: 2.0 }, seconds: 4, drift: 1.4, hold: 2 },
       { shot: { lon: 114, lat: 31, dist: 1.2 }, seconds: 4, drift: 2, part: 1 },
     ],
   },
@@ -206,7 +206,7 @@ export const PEOPLE: Chapter[] = titled([
       };
     },
     beats: async () => [
-      { from: { lon: -20, lat: 50, dist: 4 }, shot: { lon: 24, lat: 38, dist: 2.4 }, seconds: 4, drift: 1.4, hold: 2 },
+      { shot: { lon: 24, lat: 38, dist: 2.4 }, seconds: 4, drift: 1.4, hold: 2 },
       { shot: { lon: 100, lat: 30, dist: 2.7 }, seconds: 4, drift: 2, part: 1 },
     ],
   },
@@ -225,7 +225,7 @@ export const PEOPLE: Chapter[] = titled([
       source: t.rotte.source,
     }),
     beats: async () => [
-      { from: { lon: 130, lat: 24, dist: 3.8 }, shot: { lon: 100, lat: 6, dist: 1.8 }, seconds: 4, drift: 1.4, hold: 0.6 },
+      { shot: { lon: 100, lat: 6, dist: 1.8 }, seconds: 4, drift: 1.4, hold: 0.6 },
       { shot: { lon: 46, lat: 18, dist: 2.3 }, seconds: 4, drift: 2, part: 1 },
     ],
   },

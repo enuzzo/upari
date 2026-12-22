@@ -2,14 +2,13 @@ import type { Globe } from '../engine/globe';
 import { lonLatToVec, sunDirection } from '../engine/astro';
 import { loadCountries, placeBelow, type Country } from './geo';
 import { cssGradient } from '../engine/palettes';
-import { legendClasses, type Badge, type Beat, type Chapter } from './chapters';
+import { PACE, legendClasses, paced, type Badge, type Beat, type Chapter } from './chapters';
 import { STORIES, type Story } from './stories';
 import { showCredit } from './holders';
 import { showChart } from './charts';
 import { placeFacts } from './place';
 import { showProbe } from './probe';
-import { parts, readingTime, rollNumber } from './words';
-import type { Shot } from '../engine/camera';
+import { parts, readingTime } from './words';
 import { t, lang } from '../i18n';
 import { dayMonthShort, dayShort, monthYear, num, timeUtc } from '../i18n/format';
 
@@ -23,15 +22,13 @@ const roman = (i: number) => {
 
 /** Chapters are ready within a moment; past this many seconds the story does not wait for them. */
 const PATIENCE = 3;
-/** Seconds the first shot of a chapter takes to come to rest after the cut. */
-const PUSH = 3.4;
+/** Seconds of a flight, before the pace, when its shot does not say. */
+const FLIGHT = 4;
+/** Seconds for the words of a chapter to leave, before those of the next one come. */
+const PAUSE = 1.1;
 const wait = (seconds: number) => new Promise<void>((r) => setTimeout(r, seconds * 1000));
-/** How hard a chapter's cut strikes. */
+/** How bright the sound that brings a chapter in is. */
 export const FORCE = { none: 0, soft: 0.45, full: 1 } as const;
-
-/** Where the camera already is when a chapter opens, if the chapter does not say: a little
- *  farther out and to the side, so that it is falling towards its first framing. */
-const approachTo = (s: Shot): Shot => ({ ...s, lon: s.lon - Math.min(16, 7 * s.dist), lat: s.lat * 0.9, dist: s.dist * 1.42 });
 
 interface Anchor { el: HTMLElement; lon: number; lat: number; alt: number; follow?: 'iss' }
 
@@ -52,7 +49,6 @@ export class Director {
   private readUntil = 0;
   /** The camera has got to the last shot. */
   private lastShot = false;
-  private stopRoll = () => {};
   private anchors: Anchor[] = [];
   private following = false;
   /** The viewer left the chapter (a place search): resuming restarts it. */
@@ -90,8 +86,8 @@ export class Director {
   /** Switch documentary: the rail shows its chapters; call go() to start it. */
   /** Called when the last chapter of a story ends, with the story that would follow. */
   onEnd: (next: Story) => void = () => {};
-  /** Called a moment before a chapter's cut and at the cut itself, with its force (0 to 1). */
-  onCut: (moment: 'rise' | 'hit' | 'turn', force: number) => void = () => {};
+  /** Called when the story sets off for another chapter, with the force of its sound (0 to 1). */
+  onTurn: (force: number) => void = () => {};
 
   storyById(id: string) { return STORIES.find((s) => s.id === id) ?? null; }
 
@@ -187,7 +183,7 @@ export class Director {
         if (k >= 0) this.speak(this.lines[Math.min(k, this.lines.length - 1)]);
         else if (this.playing) void this.frame(c, token, Math.max(0.01, this.elapsed));
       });
-      void this.hero(c, token, false);
+      void this.hero(c, token);
     }
     if (!this.detour) {
       this.clearAnchors();
@@ -251,8 +247,8 @@ export class Director {
   next() { this.go((this.index + 1) % this.chapters.length); }
   prev() { this.go((this.index - 1 + this.chapters.length) % this.chapters.length); }
 
-  /** Play chapter i. The story cuts to it as a film does: the picture rushes into the dark and the
-   *  new scene bursts out of it, already moving, its data uncovered by a wave of light. */
+  /** Play chapter i. The camera leaves the old scene and flies to the new one in a single movement,
+   *  while one light fades into the other: no cuts, no flashes. */
   async go(i: number) {
     const c = this.chapters[i], g = this.globe;
     $('next-story').classList.remove('on');
@@ -277,32 +273,21 @@ export class Director {
       this.progress(li, k < i ? 1 : 0);
     });
 
-    // The old words leave while everything the new scene needs arrives.
+    // The old words leave, and everything the new scene needs arrives.
     const cap = $('caption');
     cap.classList.add('out');
-    cap.classList.remove('slam');
     this.clearAnchors();
     $('legend').classList.remove('on');
     showChart(null);
     showProbe(false);
     const beatsJob = c.beats(g).catch(() => [] as Beat[]), textJob = c.narrate(g).catch(() => '');
     const ready = Promise.all([g.prepare(c.look).catch(() => {}), beatsJob, textJob]);
-    await Promise.all([Promise.race([ready, wait(PATIENCE)]), wait(0.34)]);
+    await Promise.all([Promise.race([ready, wait(PATIENCE)]), wait(PAUSE)]);
     const beats = await beatsJob;
     if (token !== this.token) return;
 
-    const force = FORCE[c.impact ?? 'full'];
-    const first = beats[0];
-    this.onCut('rise', force);
-    await g.cut(() => {
-      g.setLook({ ...c.look });
-      if (!first) return;
-      this.shift(first);
-      g.rig.cutTo(first.from ?? approachTo(first.shot));
-    }, force);
-    if (token !== this.token) return;
-    this.onCut('hit', force);
-    if (first && (c.wave ?? c.look.sun === 'studio')) g.strike(first.shot.lon, first.shot.lat, 0.35 + 0.65 * force);
+    g.setLook({ ...c.look });
+    this.onTurn(FORCE[c.impact ?? 'full']);
 
     this.legend(c);
     this.chartShown = !c.chartAfter;
@@ -318,7 +303,6 @@ export class Director {
     $('cap-line').innerHTML = '';
     $('cap-hero').hidden = true;
     void cap.offsetWidth;
-    cap.classList.toggle('slam', force > 0);
     cap.classList.remove('out', 'hidden');
 
     void this.frame(c, token, 0, beats);
@@ -329,14 +313,14 @@ export class Director {
     this.queue = this.lines.filter((_, k) => k > 0 && !claimed.has(k));
     this.speak(this.lines[0] ?? '');
     this.lineReady = true;
-    void this.hero(c, token, force > 0);
+    void this.hero(c, token);
     if (c.follow === 'iss') this.anchorStation();
     void this.pin(c, token);
     void this.badges(c, token);
     void this.ahead(i, token);
   }
 
-  /** What the next chapter needs comes in while this one plays, so that its cut is clean. */
+  /** What the next chapter needs comes in while this one plays, so that the flight there never waits. */
   private async ahead(i: number, token: number) {
     await wait(2.5);
     const next = this.chapters[i + 1];
@@ -345,18 +329,16 @@ export class Director {
     if (token === this.token) await next.narrate(this.globe).catch(() => '');
   }
 
-  /** The figure of the chapter, large, its digits rolling into place. */
-  private async hero(c: Chapter, token: number, roll: boolean) {
+  /** The figure of the chapter, large under its title. */
+  private async hero(c: Chapter, token: number) {
     const el = $('cap-hero');
-    this.stopRoll();
     if (c.hero === undefined) { el.hidden = true; return; }
     const f = (await c.detail(this.globe).catch(() => null))?.facts.at(c.hero);
     if (token !== this.token) return;
     el.hidden = !f;
     if (!f) return;
     el.querySelector('span')!.textContent = f.label;
-    if (roll) this.stopRoll = rollNumber(el.querySelector('b')!, f.value);
-    else el.querySelector('b')!.textContent = f.value;
+    el.querySelector('b')!.textContent = f.value;
   }
 
   /** The planet where the shot wants it on screen. */
@@ -387,7 +369,7 @@ export class Director {
     const beats = ready ?? await c.beats(this.globe).catch(() => [] as Beat[]);
     if (token !== this.token || run !== this.frameRun) return;
     const live = () => token === this.token && run === this.frameRun && this.playing;
-    const flight = (b: Beat, k: number) => b.seconds ?? (k === 0 || b.from ? PUSH : 4);
+    const flight = (b: Beat) => (b.seconds ?? FLIGHT) * PACE, stay = (b: Beat) => (b.hold ?? 0) * PACE;
     // Starting later (a seek, a pause): skip the beats already over, counting each flight and
     // hold as written, and enter the current one by a quick flight.
     let t = 0, skip = 0, holdLeft = -1;
@@ -398,45 +380,34 @@ export class Director {
       for (let at = 0; n < free.length - 1 && (at += readingTime(free[n])) <= from;) n++;
       let line = free[n] ?? '', rest = free.slice(n + 1);
       for (; skip < beats.length; skip++) {
-        const b = beats[skip], fly = flight(b, skip), hold = b.hold ?? 0;
+        const b = beats[skip], fly = flight(b), hold = stay(b);
         const own = b.say ?? (b.part !== undefined ? this.lines[b.part] : undefined);
         if (own) { line = own; rest = []; }
         if (t + fly + hold > from) { holdLeft = Math.min(hold, t + fly + hold - from); break; }
         t += fly + hold;
-        if (b.look && skip < beats.length - 1) this.globe.setLook({ ...c.look, ...b.look }, !!b.keep);
+        if (b.look && skip < beats.length - 1) this.globe.setLook({ ...c.look, ...paced(b.look) }, !!b.keep);
       }
       if (skip >= beats.length) skip = beats.length - 1;
       this.lastShot = false;
       this.queue = rest;
       if (line && line !== this.said) this.speak(line);
     }
-    for (const [k, beat] of beats.entries()) {
+    for (const [k, b] of beats.entries()) {
       if (k < skip) continue;
-      const b = this.staged(c, beats[k - 1], beat);
       const entering = k === skip && from > 0;
       rig.drift = 0;
-      const look = () => { if (b.look) this.globe.setLook({ ...c.look, ...b.look }, !!b.keep); };
-      if (b.from && k > 0 && !entering) {
-        // A cut inside the chapter: the same scene from another place, lighter than the one that opened it.
-        const force = FORCE[c.impact ?? 'full'] * 0.5;
-        if (b.clear || b.badges) this.clearAnchors();
-        await this.globe.cut(() => { look(); this.shift(b); rig.cutTo(b.from!); }, force, true);
-        if (!live()) return;
-        this.onCut('turn', force);
-      } else {
-        look();
-        if (b.clear || b.badges) this.clearAnchors();
-        this.shift(b);
-      }
+      if (b.look) this.globe.setLook({ ...c.look, ...paced(b.look) }, !!b.keep);
+      if (b.clear || b.badges) this.clearAnchors();
+      this.shift(b);
       const said = b.say ?? (b.part !== undefined ? this.lines[b.part] : undefined);
       if (said && !entering) { this.queue = []; this.speak(said); }
       for (const badge of b.badges ?? []) this.addBadge(badge);
-      await rig.flyTo(b.shot, entering ? 1.2 : flight(b, k), !entering && (k === 0 || !!b.from));
+      await rig.flyTo(b.shot, entering ? 1.8 : flight(b), !entering);
       if (!live()) return;
-      rig.drift = b.drift ?? 0;
+      rig.drift = (b.drift ?? 0) / PACE;
       if (k === beats.length - 1 && !b.hold) break;
       // A shot stays as long as it was given, and never less than its words need.
-      const hold = entering && holdLeft >= 0 ? holdLeft : b.hold ?? 0;
+      const hold = entering && holdLeft >= 0 ? holdLeft : stay(b);
       this.following = !!b.follow;
       const until = this.elapsed + hold;
       while (this.elapsed < until || this.reading) {
@@ -449,20 +420,12 @@ export class Director {
     if (c.approach === 'iss' && this.globe.station.altKm > 0) {
       const s = this.globe.station;
       // About 350 m behind and above the station, with the Earth rolling by underneath.
-      await rig.focusOn(() => ({ pos: s.position, fwd: s.velocity }), { dist: 0.000055, yaw: 28, pitch: 22 }, 7);
+      await rig.focusOn(() => ({ pos: s.position, fwd: s.velocity }), { dist: 0.000055, yaw: 28, pitch: 22 }, 11);
       if (!live()) return;
       const last = await c.arrive?.(this.globe).catch(() => '');
       if (last && token === this.token) this.speak(last);
     }
     this.lastShot = true;
-  }
-
-  /** A close shot in another part of the world is cut to, not flown to: only the wide ones that
-   *  close a chapter pull back in one movement, and the sober chapters never cut. */
-  private staged(c: Chapter, before: Beat | undefined, b: Beat): Beat {
-    if (!before || b.from || c.impact === 'none' || b.shot.dist > 3.3 || before.shot.dist > 8) return b;
-    const away = lonLatToVec(before.shot.lon, before.shot.lat).angleTo(lonLatToVec(b.shot.lon, b.shot.lat));
-    return away > 0.75 ? { ...b, from: approachTo(b.shot), seconds: PUSH } : b;
   }
 
   /** The words on screen still need time, or others of the same shot are waiting. */
@@ -484,7 +447,7 @@ export class Director {
       s.className = 'w';
       s.textContent = w;
       el.appendChild(s);
-      const delay = 90 + k++ * 38;
+      const delay = 250 + k++ * 75;
       setTimeout(() => s.classList.add('on'), delay);
     }
   }

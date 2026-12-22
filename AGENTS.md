@@ -29,10 +29,17 @@ symmetric around zero: effect comes from the picture, never from stretching a nu
 
 ## Storytelling (the maintainer's decisions)
 
-- Start with a bang, and make every scene land (22 December 2026). Visitors were leaving during
-  the first story because it opened slowly and its chapters held still for too long.
+- Magic first: strong pictures at a contemplative pace (22 December 2026). Visitors left the first
+  story when it opened on slow, empty scenes; cutting it into fast scenes with flashes and thuds was
+  rejected the same day ("a film run at double speed, nothing magical"). Open on a striking image,
+  then let it breathe: the camera flies in one movement, one light fades into the next, the words
+  stay long enough to be read. No cuts, no flashes, no low blows. `PACE` in `src/story/chapters.ts`
+  sets the breath of every story at once.
+- Sounds between chapters are bright and in the key of the score (`src/engine/chime.ts`). Codex
+  (gpt-6.3-astra) can hear a clip: ask it before the maintainer listens.
 - A narration is written in scenes divided by `|`, the same number in all twelve dictionaries (a test
-  checks it); a shot says its scene with `part`. Chapters where people suffer keep `impact: 'none'`.
+  checks it); a shot says its scene with `part`. Chapters where people suffer keep `impact: 'none'` (no
+  sound of their own).
 - No view made only of countries coloured by a number (6 December 2026): find the physical or
   human picture behind it, or leave the view out.
 - Names are evocative, never didactic. Raised geometry is crisp and lit, never jagged.

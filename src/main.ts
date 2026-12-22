@@ -166,7 +166,7 @@ const closeClasse = () => { $('classe').classList.remove('on'); $('classe').setA
 $('classe-open').addEventListener('click', () => { closeAbout(); $('classe').classList.add('on'); $('classe').setAttribute('aria-hidden', 'false'); });
 $('classe-close').addEventListener('click', closeClasse);
 $('classe').addEventListener('click', (e) => { if (e.target === $('classe')) closeClasse(); });
-director.onCut = (moment, force) => sound.accent(moment, force);
+director.onTurn = (force) => sound.accent(force);
 // A field in a chart (the year you were born) holds the story while it is filled in.
 document.addEventListener('upari-hold', () => director.setPlaying(false));
 // The year you were born, on Il termometro: its ring stands out.

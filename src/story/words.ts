@@ -15,7 +15,7 @@ export const more = (...text: (string | null | false | undefined)[]) => text.fil
 
 /** Seconds a line needs on screen to be read without hurry. */
 export function readingTime(text: string, code: string = lang) {
-  const perSecond = DENSE.test(code) ? 8.5 : code === 'ko' ? 10 : 20;
+  const perSecond = DENSE.test(code) ? 9.5 : code === 'ko' ? 11 : 22;
   return 0.8 + text.length / perSecond;
 }
 

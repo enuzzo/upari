@@ -213,7 +213,7 @@ const fuelLegend: Legend = {
 };
 
 /** The goods that have a scene of their own; the others are told in the panel. */
-const TOLD = ['coffee', 'oil', 'chips'];
+const TOLD = ['coffee', 'chips'];
 type Good = Awaited<ReturnType<typeof goods>>['list'][number];
 /** The figures of a good, as its sentence wants them. */
 function goodSay(x: Good, coffee: Good) {
@@ -233,7 +233,7 @@ export const MACHINE: Chapter[] = titled([
     kind: 'inventory',
     mood: 'curious', sound: 'city',
     look: { sun: 'studio', clouds: 0, dim: 0.76, desat: 0.75, night: 0, atmo: 0.7, spots: 'plants', spotReplay: 5, bloom: 1.15 },
-    duration: 34, hero: 0,
+    duration: 32, hero: 0,
     legend: fuelLegend,
     narrate: async () => {
       const p = await plants();
@@ -248,7 +248,7 @@ export const MACHINE: Chapter[] = titled([
           { value: `${num(p.fossil * 100)}%`, label: t.centrali.fossil },
           { value: `${num(p.largest.mw)} MW`, label: t.centrali.largest(p.largest.name, p.largest.country) },
         ],
-        text: t.centrali.text,
+        text: more(t.centrali.text, t.centrali.since),
         source: t.centrali.source(monthYear(p.d.released)),
       };
     },
@@ -275,7 +275,6 @@ export const MACHINE: Chapter[] = titled([
           badges: name ? [{ lon: big[0], lat: big[1], altKm: 0, title: name[1], sub: `${Fuel} · ${num(big[2])} MW` }] : [],
         });
       }
-      beats.push({ shot: { lon: 8, lat: 38, dist: 3.4 }, seconds: 3.6, drift: 1.3, look: { spotBand: null }, keep: true, say: t.centrali.since, clear: true });
       return beats;
     },
   },
@@ -385,7 +384,7 @@ export const MACHINE: Chapter[] = titled([
     // Six everyday goods, each a colour, from the country that sells to the one that buys:
     // the pulses run the way the goods go. Then one good at a time.
     look: { sun: 'studio', clouds: 0, dim: 0.9, desat: 0.85, night: 0, atmo: 0.65, stars: 0.6, trade: 1, bloom: 1.3 },
-    duration: 42, hero: 0, legend: goodLegend,
+    duration: 34, hero: 0, legend: goodLegend,
     narrate: async (g) => {
       const { d } = await goods(g);
       return t.merci.narrate({ total: num(d.total / 1e9, 1), year: d.year });
@@ -408,7 +407,7 @@ export const MACHINE: Chapter[] = titled([
       const { list } = await goods(g);
       const beats: Beat[] = [{ shot: { lon: 40, lat: 22, dist: 3.6 }, drift: 1.1, hold: 5.2 }];
       const coffee = list[0];
-      // All six are on the map; three have a scene, each measured against the first.
+      // All six are on the map; two have a scene, the second measured against the first.
       list.forEach((x, i) => {
         if (!TOLD.includes(x.key)) return;
         const [lead] = x.lead;

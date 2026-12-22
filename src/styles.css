@@ -627,7 +627,7 @@ body.exploring .chart, body.reading .chart { opacity: 0; }
 .chart .ch-sunpt { fill: #ffd27a; filter: drop-shadow(0 0 10px rgba(255, 210, 122, 0.9)); }
 .chart .ch-sun-glow { fill: none; stroke: rgba(255, 196, 90, 0.35); stroke-width: 10; filter: blur(8px); }
 /* Beside the rings of the years: only the year the reader was born. */
-.chart[data-chart=temperature] { top: auto; bottom: calc(var(--gutter) + 172px); right: var(--gutter); width: 230px; background: none; box-shadow: none; padding: 0; transform: translateY(8px); text-shadow: var(--halo-soft); }
+.chart[data-chart=temperature] { top: auto; bottom: calc(var(--gutter) + 196px); right: var(--gutter); width: 230px; background: none; box-shadow: none; padding: 0; transform: translateY(8px); text-shadow: var(--halo-soft); }
 .chart.on[data-chart=temperature] { transform: none; }
 .chart[data-chart=temperature] svg { display: none; }
 .chart[data-chart=sun] { width: min(440px, 32vw); background: transparent; box-shadow: none; }

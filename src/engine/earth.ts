@@ -356,7 +356,10 @@ void main() {
 
   // Ocean glint.
   vec3 H = normalize(L + V);
-  float fres = 0.02 + 0.98 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
+  // Clamped on both sides: straight under the camera dot(N, V) rounds to a hair above 1, and pow() of a
+  // negative number is not a number. The glow then spread that one pixel into a black square (until 1.7.2).
+  float grazing = clamp(1.0 - dot(N, V), 0.0, 1.0);
+  float fres = 0.02 + 0.98 * pow(grazing, 5.0);
   // A bright core and a faint wide halo: a milky disc would hide the sea and its clouds.
   float glint = pow(max(dot(N, H), 0.0), 160.0) * 0.6 + pow(max(dot(N, H), 0.0), 24.0) * 0.012;
   // Seen from near the ground the glint fills the sea: let waves break it up, as in photographs from orbit.
@@ -545,7 +548,7 @@ void main() {
   float haze = uHaze * (1.0 - 0.9 * uBlueprint);
   col = col * mix(vec3(1.0), trans, haze) + inscatter * uAtmoPower * haze;
   // A drawing has no air: a thin glow at the edge holds the sphere together.
-  col += vec3(0.10, 0.42, 0.56) * pow(1.0 - max(dot(N, V), 0.0), 3.2) * 0.5 * uBlueprint;
+  col += vec3(0.10, 0.42, 0.56) * pow(grazing, 3.2) * 0.5 * uBlueprint;
 
 #ifdef TILE
   gl_FragColor = vec4(col, uTileAlpha);

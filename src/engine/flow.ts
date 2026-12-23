@@ -210,12 +210,12 @@ uniform float uIntensity, uOpacity;
 uniform vec2 uCurve; // x: floor, y: gamma
 varying float vSide, vSpeed, vAlpha, vAlong;
 void main() {
-  float x = min(vSpeed, 0.9999) * 4.0;
+  float speed = clamp(vSpeed, 0.0, 0.9999), x = speed * 4.0; // interpolated: it may stray a hair below 0
   int i = int(floor(x));
   vec3 c = mix(uColors[i], uColors[i + 1], fract(x));
   float body = exp(-vSide * vSide * 3.2) * (1.0 - smoothstep(0.8, 1.0, abs(vSide)));
   float head = 1.0 + 0.9 * exp(-vAlong * 14.0);
-  gl_FragColor = vec4(c * uIntensity * (uCurve.x + 1.1 * pow(vSpeed, uCurve.y)) * body * head * vAlpha * uOpacity, 1.0);
+  gl_FragColor = vec4(c * uIntensity * (uCurve.x + 1.1 * pow(speed, uCurve.y)) * body * head * vAlpha * uOpacity, 1.0);
 }
 `;
 

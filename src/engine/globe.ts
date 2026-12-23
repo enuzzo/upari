@@ -287,6 +287,12 @@ export class Globe {
     stationPass.clearDepth = true;
     this.composer.addPass(stationPass);
     this.bloom = new UnrealBloomPass(new Vector2(512, 512), 0.6, 0.55, 1.35);
+    // A pixel that is not a finite number stays one pixel: blurred, it would black out a whole square of the screen.
+    const bright = this.bloom.materialHighPassFilter;
+    bright.fragmentShader = bright.fragmentShader.replace('float v = luminance', /* glsl */ `
+      const uvec3 HUGE = uvec3(0x7f800000u);
+      if (any(equal(floatBitsToUint(texel.rgb) & HUGE, HUGE))) texel = vec4(0.0);
+      float v = luminance`);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
     this.grain = new ShaderPass(GrainShader);

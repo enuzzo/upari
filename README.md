@@ -1,7 +1,7 @@
 # Upari
 
 The planet Earth told through today's data. An interactive documentary for the desktop (it
-also works on a phone held upright): six stories of short chapters, a written narration, and
+also works on a phone, where it can be added to the home screen as an app): six stories of short chapters, a written narration, and
 a globe you can drag, bring as close as 10 m per pixel and question point by point.
 
 ## Stories

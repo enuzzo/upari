@@ -412,3 +412,16 @@ Left open by the fourth round:
 6. **Platform**: [x] phone held upright (planet above, words below, date and legend on one
    line, the Sun above the Earth); [x] accessibility: reduced motion, Shift + arrows turn the
    planet, Enter reads the centre for screen readers.
+
+Eighth round, 24 December 2026 (1.9.0), "make sure it can be installed as a web app and uses all the
+space":
+
+- **An app on the home screen**: a manifest, icons (`scripts/prepare-app-icons.py`) and safe areas
+  (`--sat`, `--sab` in `src/styles.css`). The planet fills the whole glass; words and buttons keep clear of
+  the clock, the camera and the home bar. No service worker: the data change every morning.
+- **What iOS does**, seen in the simulator (iOS 27.2): an installed page shorter than the glass loses the
+  height of the clock at the bottom (hence `height: 100vh`), changes size after the start without a
+  `resize` event (hence the observer in `src/main.ts`), and blurs a strip under the clock.
+- **The opening Sun on a phone held upright** rises in the sky between the icons and the name, wherever the
+  name is: `titleShift` measures it, and makes the words smaller when there are many.
+

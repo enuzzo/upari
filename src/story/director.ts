@@ -68,6 +68,8 @@ export class Director {
   /** The camera has got to the last shot. */
   private lastShot = false;
   private anchors: Anchor[] = [];
+  /** No label stands higher than this: the icons are there, and on a phone with a notch the clock too. */
+  private labelTop = 76;
   private following = false;
   /** The viewer left the chapter (a place search): resuming restarts it. */
   private detour = false;
@@ -93,6 +95,9 @@ export class Director {
     $('play-btn').addEventListener('click', () => this.setPlaying(!this.playing));
     $('next-btn').addEventListener('click', () => this.next());
     $('resume-btn').addEventListener('click', () => this.setPlaying(true));
+    const measure = () => { this.labelTop = 76 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0); };
+    measure();
+    addEventListener('resize', measure);
     $('more-btn').addEventListener('click', () => this.openDrawer());
     $('drawer-close').addEventListener('click', () => this.closeDrawer());
     globe.rig.onUserInput = () => {
@@ -766,7 +771,7 @@ export class Director {
       }
       const v = lonLatToVec(a.lon, a.lat, 1 + a.alt / 6371);
       const p = this.globe.screenOf(v);
-      a.el.style.transform = `translate(${p.x}px, ${Math.max(76, p.y)}px)`;
+      a.el.style.transform = `translate(${p.x}px, ${Math.max(this.labelTop, p.y)}px)`;
       // Near the right edge the words go on the other side of the point, so they stay on screen.
       const inner = a.el.firstElementChild as HTMLElement | null, w = inner?.offsetWidth ?? 0;
       const left = p.x > innerWidth * 0.76 || p.x + 44 + w > innerWidth - 12;
@@ -777,7 +782,7 @@ export class Director {
       a.el.style.visibility = shown ? 'visible' : 'hidden';
       // On a phone neither side may have room for it: it slides in from the edge.
       const x = left ? p.x - 44 - w : p.x + 44, slide = p.x < 0 || p.x > innerWidth ? 0 : Math.max(14, Math.min(innerWidth - w - 14, x)) - x;
-      if (shown && inner) boxes.push({ a, x: x + slide, slide, y: Math.max(76, p.y) - 14, w, h: inner.offsetHeight });
+      if (shown && inner) boxes.push({ a, x: x + slide, slide, y: Math.max(this.labelTop, p.y) - 14, w, h: inner.offsetHeight });
     }
     this.settleLabels(boxes, dt);
 

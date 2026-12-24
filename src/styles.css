@@ -1,3 +1,6 @@
+/* Registered as a length, so that scripts read it in pixels (labelTop in src/story/director.ts). */
+@property --sat { syntax: '<length>'; inherits: true; initial-value: 0px; }
+
 :root {
   --ink: #f4efe6;
   --ink-2: rgba(244, 239, 230, 0.72);
@@ -9,6 +12,10 @@
   --sans: 'Inter Tight', 'Helvetica Neue', Arial, sans-serif;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --gutter: clamp(28px, 3.4vw, 64px);
+  /* Installed as an app, or on a phone with a notch, the planet fills the whole glass; the words and the
+     buttons keep clear of the clock above and of the home bar below. Zero anywhere else. */
+  --sat: max(0px, env(safe-area-inset-top, 0px) - 6px);
+  --sab: max(0px, env(safe-area-inset-bottom, 0px) - 12px);
   /* Text over the planet: a tight edge plus a wide halo, as on the opening title. */
   --halo: 0 1px 2px rgba(0, 0, 0, 0.8), 0 0 18px rgba(0, 0, 0, 0.85);
   --halo-soft: 0 1px 2px rgba(0, 0, 0, 0.7), 0 0 12px rgba(0, 0, 0, 0.75);
@@ -37,7 +44,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 button:focus-visible { outline: 1px solid var(--ink-2); outline-offset: 4px; border-radius: 4px; }
 svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 
-#scene { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; cursor: grab; touch-action: none; }
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
 /* On the title the planet is a picture: it answers to the hand once the story, or Explore, begins. */
 body:not(.started) #scene { pointer-events: none; }
 #scene:active { cursor: grabbing; }
@@ -46,7 +53,7 @@ body:not(.started) #scene { pointer-events: none; }
 .top {
   position: fixed; top: 0; left: 0; right: 0; z-index: 10;
   display: flex; align-items: center; justify-content: space-between;
-  padding: calc(var(--gutter) * 0.55) var(--gutter);
+  padding: calc(var(--gutter) * 0.55 + var(--sat)) var(--gutter) calc(var(--gutter) * 0.55);
   pointer-events: none;
   opacity: 0; transition: opacity 1.6s var(--ease);
 }
@@ -119,7 +126,7 @@ body.started .brand { opacity: 1; visibility: visible; transition-delay: 0.6s, 0
 .hero b { flex: none; font-family: var(--serif); font-weight: 400; font-size: clamp(40px, 3.7vw, 62px); line-height: 1; color: var(--warm); font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
 .hero span { font-size: 13px; line-height: 1.35; color: var(--ink-2); max-width: 26ch; text-wrap: balance; }
 .caption {
-  position: fixed; left: var(--gutter); bottom: calc(var(--gutter) + 74px); z-index: 5;
+  position: fixed; left: var(--gutter); bottom: calc(var(--gutter) + 74px + var(--sab)); z-index: 5;
   width: min(560px, 40vw);
   pointer-events: none;
 }
@@ -192,7 +199,7 @@ body:has(.caption.waiting) .data-clock { opacity: 0; }
 .more svg { width: 15px; height: 15px; }
 .data-clock {
   /* Centred on the planet (--globe-x follows its place on screen), just under the top bar. */
-  position: fixed; top: calc(var(--gutter) * 0.55 + 62px); left: var(--globe-x, 64%); z-index: 5; transform: translateX(-50%);
+  position: fixed; top: calc(var(--gutter) * 0.55 + 62px + var(--sat)); left: var(--globe-x, 64%); z-index: 5; transform: translateX(-50%);
   display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 12px 22px 14px;
   background: rgba(3, 4, 7, 0.66); border-radius: 4px; box-shadow: 0 0 22px 6px rgba(3, 4, 7, 0.35);
   font-variant-numeric: tabular-nums; pointer-events: none; opacity: 0; transition: opacity 0.6s var(--ease);
@@ -206,7 +213,7 @@ body.exploring .data-clock, body.reading .data-clock { opacity: 0; }
 
 /* ——— Legend ——— */
 .legend {
-  position: fixed; right: var(--gutter); bottom: calc(var(--gutter) + 82px); z-index: 5; width: 230px;
+  position: fixed; right: var(--gutter); bottom: calc(var(--gutter) + 82px + var(--sab)); z-index: 5; width: 230px;
   opacity: 0; transform: translateY(8px); transition: opacity 0.9s var(--ease), transform 0.9s var(--ease);
   pointer-events: none;
 }
@@ -224,7 +231,7 @@ body.exploring .data-clock, body.reading .data-clock { opacity: 0; }
 
 /* ——— Telemetry ——— */
 .telemetry {
-  position: fixed; right: var(--gutter); bottom: calc(var(--gutter) + 82px); z-index: 5; width: 300px;
+  position: fixed; right: var(--gutter); bottom: calc(var(--gutter) + 82px + var(--sab)); z-index: 5; width: 300px;
   padding: 16px 18px 14px; background: rgba(3, 4, 7, 0.78); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-radius: 2px;
   opacity: 0; transform: translateY(8px); transition: opacity 0.9s var(--ease), transform 0.9s var(--ease); pointer-events: none;
 }
@@ -236,7 +243,7 @@ body.exploring .data-clock, body.reading .data-clock { opacity: 0; }
 
 /* ——— Rail ——— */
 .rail {
-  position: fixed; left: var(--gutter); right: var(--gutter); bottom: calc(var(--gutter) * 0.7); z-index: 6;
+  position: fixed; left: var(--gutter); right: var(--gutter); bottom: calc(var(--gutter) * 0.7 + var(--sab)); z-index: 6;
   display: flex; align-items: center; gap: 22px;
   opacity: 0; transform: translateY(10px); transition: opacity 1.4s var(--ease), transform 1.4s var(--ease);
 }
@@ -244,7 +251,7 @@ body.ready.started .rail { opacity: 1; transform: none; }
 /* The chapter names sit on whatever the planet shows: a low shade keeps them readable. */
 .rail::before {
   content: ''; position: absolute; z-index: -1; pointer-events: none;
-  left: calc(var(--gutter) * -1); right: calc(var(--gutter) * -1); top: -70px; bottom: calc(var(--gutter) * -0.7);
+  left: calc(var(--gutter) * -1); right: calc(var(--gutter) * -1); top: -70px; bottom: calc(var(--gutter) * -0.7 - var(--sab));
   background: linear-gradient(rgba(2, 3, 6, 0), rgba(2, 3, 6, 0.6));
 }
 .play { width: 42px; height: 42px; flex: none; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--ink-4); transition: border-color 0.3s, background 0.3s; }
@@ -338,7 +345,7 @@ body.paused .play.paused { animation: resumeGlow 2.6s ease-in-out infinite; }
 /* ——— Drawer ——— */
 .drawer {
   position: fixed; top: 0; right: 0; bottom: 0; z-index: 12; width: min(460px, 38vw);
-  padding: calc(var(--gutter) * 1.6) var(--gutter) var(--gutter);
+  padding: calc(var(--gutter) * 1.6 + var(--sat)) var(--gutter) calc(var(--gutter) + var(--sab));
   background: linear-gradient(90deg, rgba(4, 6, 10, 0) 0%, rgba(4, 6, 10, 0.86) 18%, rgba(4, 6, 10, 0.94) 100%);
   backdrop-filter: blur(2px);
   transform: translateX(100%); opacity: 0;
@@ -346,7 +353,7 @@ body.paused .play.paused { animation: resumeGlow 2.6s ease-in-out infinite; }
   overflow-y: auto; user-select: text;
 }
 .drawer.on { transform: none; opacity: 1; }
-.drawer-close { position: absolute; top: calc(var(--gutter) * 0.5); right: calc(var(--gutter) * 0.6); }
+.drawer-close { position: absolute; top: calc(var(--gutter) * 0.5 + var(--sat)); right: calc(var(--gutter) * 0.6); }
 .drawer-kicker { font-size: 11px; line-height: var(--lead-small); letter-spacing: 0.24em; text-transform: uppercase; color: var(--warm); margin-bottom: var(--space-3); padding-left: 40px; }
 .drawer h2 { font-family: var(--serif); font-weight: 400; font-size: 46px; line-height: var(--lead-heading); margin: 0 0 var(--space-6); padding-left: 40px; }
 .facts { display: grid; gap: var(--space-5); margin-bottom: var(--space-6); padding-left: 40px; }
@@ -357,7 +364,7 @@ body.paused .play.paused { animation: resumeGlow 2.6s ease-in-out infinite; }
 
 /* ——— Explore ——— */
 .explore {
-  position: fixed; top: calc(var(--gutter) * 1.1 + 38px); right: 0; bottom: calc(var(--gutter) * 0.7 + 60px); z-index: 9; width: 330px; box-sizing: border-box;
+  position: fixed; top: calc(var(--gutter) * 1.1 + 38px + var(--sat)); right: 0; bottom: calc(var(--gutter) * 0.7 + 60px + var(--sab)); z-index: 9; width: 330px; box-sizing: border-box;
   padding: 14px 26px 20px 30px; overflow-y: auto; user-select: none; scrollbar-width: thin;
   background: linear-gradient(90deg, rgba(4, 6, 10, 0) 0%, rgba(4, 6, 10, 0.86) 14%, rgba(4, 6, 10, 0.94) 100%);
   transform: translateX(100%); opacity: 0; transition: transform 0.8s var(--ease), opacity 0.6s var(--ease);
@@ -389,7 +396,7 @@ body.exploring .caption { opacity: 0; pointer-events: none; }
 
 /* ——— Hint ——— */
 .hint {
-  position: fixed; left: 50%; bottom: calc(var(--gutter) * 0.7 + 74px); transform: translateX(-50%); z-index: 4; white-space: nowrap;
+  position: fixed; left: 50%; bottom: calc(var(--gutter) * 0.7 + 74px + var(--sab)); transform: translateX(-50%); z-index: 4; white-space: nowrap;
   font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-2); text-shadow: var(--halo-soft);
   opacity: 0; transition: opacity 1.2s var(--ease); pointer-events: none;
 }
@@ -456,7 +463,7 @@ body.exploring .caption { opacity: 0; pointer-events: none; }
 .ghost:hover { color: var(--ink); border-color: var(--ink-3); }
 .intro-actions button:disabled { opacity: 0.35; cursor: progress; }
 .signature {
-  position: absolute; right: calc(var(--gutter) * 1.6); bottom: calc(var(--gutter) * 0.9);
+  position: absolute; right: calc(var(--gutter) * 1.6); bottom: calc(var(--gutter) * 0.9 + var(--sab));
   font-size: 11px; font-weight: 500; letter-spacing: 0.22em; text-transform: uppercase; color: var(--ink-3); text-decoration: none;
   text-shadow: var(--halo-soft); opacity: 0; transition: opacity 1.6s var(--ease) 2.2s, color 0.3s;
 }
@@ -483,7 +490,7 @@ body.exploring .caption { opacity: 0; pointer-events: none; }
 .credits li b { font-weight: 500; color: var(--ink); }
 .credits li a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--ink-4); }
 .credits-foot { font-size: 12px !important; color: var(--ink-3) !important; }
-.credits .drawer-close { top: 14px; right: 6px; }
+.credits .drawer-close { top: calc(14px + var(--sat)); right: 6px; }
 
 @media (prefers-reduced-motion: reduce) {
   .line .w { transition: opacity 0.3s; filter: none; transform: none; }
@@ -504,14 +511,14 @@ body.reading .anchors { opacity: 0; }
 
 /* ——— Close-up imagery credit (CC BY 4.0) ——— */
 .tile-credit {
-  position: fixed; right: var(--gutter); bottom: calc(var(--gutter) * 0.7 + 52px); z-index: 6;
+  position: fixed; right: var(--gutter); bottom: calc(var(--gutter) * 0.7 + 52px + var(--sab)); z-index: 6;
   font-size: 10.5px; letter-spacing: 0.04em; color: var(--ink-2); text-shadow: var(--halo-soft);
   opacity: 0; pointer-events: none; transition: opacity 0.8s var(--ease);
 }
 .tile-credit a { color: var(--ink-2); text-decoration: none; border-bottom: 1px solid var(--ink-4); }
 .tile-credit.on { opacity: 1; pointer-events: auto; }
 /* During a chapter the timeline is there: the credit goes on the bottom line, before the studio's name. */
-@media (min-width: 721px) { body.started .tile-credit { right: calc(var(--gutter) + 230px); bottom: 9px; line-height: 14px; } }
+@media (min-width: 721px) { body.started .tile-credit { right: calc(var(--gutter) + 230px); bottom: calc(9px + var(--sab)); line-height: 14px; } }
 body.started .tile-credit.on ~ .hint { opacity: 0; }
 .ex-close { top: 6px; right: 8px; }
 [dir=rtl] .ex-close { right: auto; left: 30px; }
@@ -520,7 +527,7 @@ body.started .tile-credit.on ~ .hint { opacity: 0; }
 
 /* ——— Language, top right: above the opening veil, so it can be chosen before starting ——— */
 .lang {
-  position: fixed; top: calc(var(--gutter) * 0.55); right: var(--gutter); z-index: 26;
+  position: fixed; top: calc(var(--gutter) * 0.55 + var(--sat)); right: var(--gutter); z-index: 26;
   opacity: 0; transition: opacity 1.6s var(--ease);
 }
 body.ready .lang { opacity: 1; }
@@ -554,13 +561,13 @@ body.reading .lang { opacity: 0; pointer-events: none; transition-duration: 0.4s
 
 /* ——— Footer: © year, version; it opens "Why Upari" ——— */
 .footer {
-  position: fixed; right: var(--gutter); bottom: 9px; z-index: 26;
+  position: fixed; right: var(--gutter); bottom: calc(9px + var(--sab)); z-index: 26;
   font-size: 10px; font-weight: 500; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-3); text-shadow: var(--halo-soft);
   opacity: 0; transition: opacity 1.6s var(--ease) 2.2s, color 0.3s, bottom 1.2s var(--ease), right 1.2s var(--ease);
 }
 body.ready .footer { opacity: 1; }
 /* On the opening title it sits where the signature used to be. */
-body:not(.started) .footer { right: calc(var(--gutter) * 1.6); bottom: calc(var(--gutter) * 0.9); font-size: 11px; }
+body:not(.started) .footer { right: calc(var(--gutter) * 1.6); bottom: calc(var(--gutter) * 0.9 + var(--sab)); font-size: 11px; }
 .footer:hover { color: var(--ink); }
 body.reading #footer { opacity: 0; visibility: hidden; } /* the panel is as tall as the screen: its words need the corner */
 
@@ -655,7 +662,7 @@ body.exploring .chart, body.reading .chart { opacity: 0; }
 .chart .ch-sunpt { fill: #ffd27a; filter: drop-shadow(0 0 10px rgba(255, 210, 122, 0.9)); }
 .chart .ch-sun-glow { fill: none; stroke: rgba(255, 196, 90, 0.35); stroke-width: 10; filter: blur(8px); }
 /* Beside the rings of the years: only the year the reader was born. */
-.chart[data-chart=temperature] { top: auto; bottom: calc(var(--gutter) + 196px); right: var(--gutter); width: 230px; background: none; box-shadow: none; padding: 0; transform: translateY(8px); text-shadow: var(--halo-soft); }
+.chart[data-chart=temperature] { top: auto; bottom: calc(var(--gutter) + 196px + var(--sab)); right: var(--gutter); width: 230px; background: none; box-shadow: none; padding: 0; transform: translateY(8px); text-shadow: var(--halo-soft); }
 .chart.on[data-chart=temperature] { transform: none; }
 .chart[data-chart=temperature] svg { display: none; }
 .chart[data-chart=sun] { width: min(440px, 32vw); background: transparent; box-shadow: none; }
@@ -695,7 +702,7 @@ body.kiosk.idle, body.kiosk.idle * { cursor: none !important; }
 body.kiosk :is(.lang, .footer, #search, #search-btn), body.embed :is(.lang, .footer, #search, #search-btn, #credits-btn) { display: none !important; }
 .embed-link { display: none; }
 body.embed .embed-link {
-  display: block; position: fixed; right: var(--gutter); bottom: 9px; z-index: 26;
+  display: block; position: fixed; right: var(--gutter); bottom: calc(9px + var(--sab)); z-index: 26;
   font-size: 10.5px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-2); text-decoration: none; text-shadow: var(--halo-soft);
 }
 body.embed .embed-link::after { content: ' ↗'; }
@@ -715,12 +722,12 @@ body.embed .embed-link:hover { color: var(--ink); }
 }
 .swipe-handle::before { content: '‹ ›'; color: var(--ink); font-size: 14px; letter-spacing: 0.1em; }
 .swipe-label {
-  position: absolute; top: calc(var(--gutter) * 0.55 + 70px); padding: 6px 12px; border-radius: 4px; background: rgba(3, 4, 7, 0.7);
+  position: absolute; top: calc(var(--gutter) * 0.55 + 70px + var(--sat)); padding: 6px 12px; border-radius: 4px; background: rgba(3, 4, 7, 0.7);
   font-family: var(--serif); font-size: 24px; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums;
 }
 .swipe-a { right: calc(100% - var(--x) + 16px); }
 .swipe-b { left: calc(var(--x) + 16px); }
-.swipe-close { display: none; position: absolute; left: var(--x); bottom: 92px; margin-left: -22px; width: 44px; height: 44px; pointer-events: auto; background: rgba(3, 4, 7, 0.8); }
+.swipe-close { display: none; position: absolute; left: var(--x); bottom: calc(92px + var(--sab)); margin-left: -22px; width: 44px; height: 44px; pointer-events: auto; background: rgba(3, 4, 7, 0.8); }
 
 /* The year you were born, on Il termometro. */
 .chart { pointer-events: none; }
@@ -798,7 +805,7 @@ button.about-link:hover { color: var(--ink); border-color: var(--ink-3); }
   .top:has(.search.on) .top-actions { flex: 1; }
   .search.on { width: auto; flex: 1; }
 
-  .caption { left: 16px; right: 16px; width: auto; bottom: 92px; }
+  .caption { left: 16px; right: 16px; width: auto; bottom: calc(92px + var(--sab)); }
   .caption::before {
     left: -16px; right: -16px; top: -10vh; bottom: -16vh;
     background: linear-gradient(to bottom, rgba(2, 3, 6, 0), rgba(2, 3, 6, 0.8) 34%, rgba(2, 3, 6, 0.9));
@@ -811,35 +818,35 @@ button.about-link:hover { color: var(--ink); border-color: var(--ink-3); }
   .cap-actions { margin-top: 14px; gap: 16px; }
   .more { font-size: 11px; letter-spacing: 0.16em; }
 
-  .data-clock { top: 62px; left: 16px; transform: none; align-items: flex-start; padding: 8px 12px 9px; gap: 6px; }
+  .data-clock { top: calc(62px + var(--sat)); left: 16px; transform: none; align-items: flex-start; padding: 8px 12px 9px; gap: 6px; }
   .dc-now { font-size: 21px; }
   .dc-row { gap: 8px; font-size: 9px; }
   .data-track { width: 84px; }
   /* Beside the legend there is room for the date and its cursor, not for the first and the last day. */
   body:has(.legend.on) .dc-row > span:not(.data-track) { display: none; }
   body:has(.legend.on) .data-track { width: 120px; }
-  .legend { top: 70px; right: 30px; bottom: auto; width: fit-content; min-width: 122px; max-width: 160px; }
+  .legend { top: calc(70px + var(--sat)); right: 30px; bottom: auto; width: fit-content; min-width: 122px; max-width: 160px; }
   .legend::before { inset: -10px -12px -8px -12px; }
   body.started .footer { display: none; }
-  .lang { top: 14px; }
+  .lang { top: calc(14px + var(--sat)); }
   .legend-title { font-size: 9px; letter-spacing: 0.14em; margin-bottom: 7px; }
   .legend-ends { font-size: 13px; }
-  .telemetry { top: 62px; left: 16px; right: 16px; bottom: auto; width: auto; padding: 12px 14px 10px; }
+  .telemetry { top: calc(62px + var(--sat)); left: 16px; right: 16px; bottom: auto; width: auto; padding: 12px 14px 10px; }
   .telemetry dl { gap: 3px 14px; }
   .telemetry dl > :nth-child(n + 9) { display: none; }
   .telemetry dd { font-size: 16px; }
   .tm-title { margin-bottom: 8px; }
-  .chart { left: 16px; right: 16px; width: auto; top: 62px; transform: none; padding: 12px 14px 10px; }
+  .chart { left: 16px; right: 16px; width: auto; top: calc(62px + var(--sat)); transform: none; padding: 12px 14px 10px; }
   .chart.on { transform: none; }
   /* Between the row above and the words below (director.fit): the curve shrinks, never the words. */
-  .chart { --chart-top: 62px; top: var(--chart-top); }
-  body:has(.data-clock.on) .chart, body:has(.legend.on) .chart { --chart-top: 152px; }
+  .chart { --chart-top: calc(62px + var(--sat)); top: var(--chart-top); }
+  body:has(.data-clock.on) .chart, body:has(.legend.on) .chart { --chart-top: calc(152px + var(--sat)); }
   .chart svg { max-height: max(84px, calc(var(--words-top, 50vh) - var(--chart-top) - 84px)); }
   .chart figcaption { gap: 4px 12px; font-size: 11.5px; line-height: 1.35; }
   .tile-credit { left: var(--gutter); line-height: 1.3; }
   body.comparing .explore { transform: translateX(100%); opacity: 0; pointer-events: none; }
   .swipe-close { display: grid; }
-  .credits-inner { box-sizing: border-box; width: 100vw; max-height: 100dvh; padding: 52px 20px 28px; }
+  .credits-inner { box-sizing: border-box; width: 100vw; max-height: 100dvh; padding: calc(52px + var(--sat)) 20px calc(28px + var(--sab)); }
   .credits h2 { font-size: 36px; }
   .credits li { grid-template-columns: 1fr; gap: 4px; }
 
@@ -849,12 +856,12 @@ button.about-link:hover { color: var(--ink); border-color: var(--ink-3); }
   .chapters .label, .chapters .full, .chapters .num, .chapters li:not(.current) .knob { display: none; }
   .chapters li.current .num { display: block; }
   .chapters .num .of { display: inline; }
-  .drawer { width: 100vw; padding: 64px 20px 24px; background: rgba(4, 6, 10, 0.95); }
+  .drawer { width: 100vw; padding: calc(64px + var(--sat)) 20px calc(24px + var(--sab)); background: rgba(4, 6, 10, 0.95); }
   .drawer-kicker, .drawer h2, .facts, .drawer-text { padding-left: 0; }
   .drawer-source { margin-left: 0; }
   .drawer h2 { font-size: 36px; margin-bottom: 24px; }
   .fact b { font-size: 32px; }
-  .explore { width: 100vw; top: 56px; padding: 12px 20px 20px; background: rgba(4, 6, 10, 0.95); }
+  .explore { width: 100vw; top: calc(56px + var(--sat)); padding: 12px 20px 20px; background: rgba(4, 6, 10, 0.95); }
   .country-card { width: calc(100vw - 32px); }
 }
 
@@ -892,7 +899,7 @@ body[data-probe="v1"] .chart .ch-v2, body[data-probe="v2"] .chart .ch-v1 { opaci
 .chart .ch-v1, .chart .ch-v2 { transition: opacity 0.6s var(--ease); }
 /* Voyager: thin lines on the stars, under the spacecraft, without a plate. */
 .chart[data-chart="voyager"] {
-  top: auto; bottom: 122px; right: var(--gutter); width: min(680px, 47vw, 63vh); padding: 0; background: none; box-shadow: none;
+  top: auto; bottom: calc(122px + var(--sab)); right: var(--gutter); width: min(680px, 47vw, 63vh); padding: 0; background: none; box-shadow: none;
   transform: none; transition: opacity 2.4s ease-in-out;
 }
 .chart[data-chart="voyager"] svg { overflow: hidden; }
@@ -908,7 +915,7 @@ body[data-probe="v1"] .chart .ch-v2, body[data-probe="v2"] .chart .ch-v1 { opaci
 .chart[data-chart="voyager"] .ch-helio { stroke: rgba(160, 200, 255, 0.34); stroke-dasharray: 1 5; }
 .chart[data-chart="voyager"] .ch-orbit { stroke: rgba(255, 255, 255, 0.2); stroke-width: 0.8; }
 @media (max-width: 720px) {
-  .chart[data-chart="voyager"] { left: 16px; right: 16px; width: auto; top: auto; bottom: calc(100vh - var(--words-top, 60vh) + 8px); }
+  .chart[data-chart="voyager"] { left: 16px; right: 16px; width: auto; top: auto; bottom: calc(100dvh - var(--words-top, 60dvh) + 8px); }
   .chart[data-chart="voyager"] svg { max-height: calc(var(--words-top, 60vh) - 300px); }
   .chart[data-chart="voyager"] figcaption { display: none; }
 }
@@ -944,12 +951,12 @@ body[data-probe="v1"] .chart .ch-v2, body[data-probe="v2"] .chart .ch-v1 { opaci
 @media (max-width: 720px) {
   .intro { --mark: clamp(84px, 25vw, 110px); }
   /* The ground just under the camera is too near to be sharp: it goes dark behind the buttons. */
-  .veil::before { background: linear-gradient(180deg, transparent 22%, rgba(3, 4, 8, 0.55) 48%, rgba(3, 4, 8, 0.86) 78%); }
+  .veil::before { background: linear-gradient(180deg, transparent 30%, rgba(3, 4, 8, 0.55) 54%, rgba(3, 4, 8, 0.86) 78%); }
   .intro-actions { gap: 12px; row-gap: 12px; }
   .intro-actions .cta { padding: 14px 18px; font-size: 11.5px; letter-spacing: 0.14em; }
   .anchor .a-in { width: max-content; max-width: 132px; white-space: normal; }
   .anchor small { letter-spacing: 0.1em; }
-  .chart[data-chart=temperature] { top: 128px; bottom: auto; left: 28px; right: auto; width: 140px; }
+  .chart[data-chart=temperature] { top: calc(128px + var(--sat)); bottom: auto; left: 28px; right: auto; width: 140px; }
 }
 /* A figure reads left to right in every language: "+0.95 °C", never "C° 0.95+". */
 .hero b { direction: ltr; unicode-bidi: isolate; }
@@ -959,8 +966,8 @@ body[data-probe="v1"] .chart .ch-v2, body[data-probe="v2"] .chart .ch-v1 { opaci
   .chapters .label, .chapters .num { display: none; }
   .chapters li.current .num { display: block; }
   .chapters .num .of { display: inline; }
-  body.started .tile-credit { right: var(--gutter); bottom: calc(var(--gutter) * 0.7 + 60px); font-size: 9.5px; }
-  .telemetry { bottom: calc(var(--gutter) + 92px); }
+  body.started .tile-credit { right: var(--gutter); bottom: calc(var(--gutter) * 0.7 + 60px + var(--sab)); font-size: 9.5px; }
+  .telemetry { bottom: calc(var(--gutter) + 92px + var(--sab)); }
 }
 @media (min-width: 721px) and (max-width: 1000px) and (orientation: portrait) { .caption { width: 56vw; } }
 
@@ -978,16 +985,31 @@ body[data-probe="v1"] .chart .ch-v2, body[data-probe="v2"] .chart .ch-v1 { opaci
   .ex-switches label { padding: 10px 0; }
 }
 
+/* ——— Phones held upright: the title gives way until the Sun has its sky (titleShift in src/main.ts) ——— */
+@media (max-width: 720px) and (orientation: portrait) {
+  /* The words stand low: what is left between the icons and the name is sky, for the Sun (titleShift in
+     src/main.ts). The line of the news keeps its two rows from the start, so the name never jumps. */
+  .veil { align-items: flex-end; padding-bottom: calc(46px + var(--sab)); }
+  .happening { display: flex; min-height: 3.1em; margin-top: 26px; }
+  .happening:not(.on) { visibility: hidden; }
+  .intro-line, .intro-asof { text-wrap: balance; }
+  .veil.snug { padding-bottom: calc(44px + var(--sab)); }
+  .snug .intro { --mark: clamp(74px, 22.5vw, 96px); }
+  .snug .intro-line { font-size: 20px; }
+  .snug .intro-asof { margin-bottom: 18px; font-size: 10px; }
+  .snug .intro-actions { row-gap: 9px; gap: 9px; }
+  .snug .intro-actions .cta { padding: 11px 15px; font-size: 11px; }
+  .snug .intro-actions .ghost { padding: 6px 0; }
+  .snug .happening { margin-top: 10px; font-size: 12px; }
+  .snugger .intro { --mark: 64px; }
+  .snugger .intro-line { font-size: 18px; }
+  .snugger .intro-asof { margin-bottom: 12px; font-size: 9px; }
+  .snugger .intro-actions { row-gap: 7px; }
+  .snugger .intro-actions .cta { padding: 9px 13px; font-size: 10.5px; letter-spacing: 0.1em; }
+  .snugger .intro-actions .ghost { padding: 3px 0; }
+}
 /* ——— Small phones held upright ——— */
 @media (max-width: 720px) and (max-height: 700px) {
-  .veil { align-items: flex-end; padding-bottom: 44px; }
-  .intro { --mark: 74px; }
-  .intro-line { font-size: 20px; }
-  .intro-asof { margin-bottom: 18px; font-size: 10px; }
-  .intro-actions { row-gap: 9px; gap: 9px; }
-  .intro-actions .cta { padding: 11px 15px; font-size: 11px; }
-  .intro-actions .ghost { padding: 6px 0; }
-  .happening { margin-top: 10px; font-size: 12px; }
   .chart:not([data-chart=temperature]) figcaption, .chart[data-chart="voyager"] { display: none; }
   .chart { padding-block: 8px; }
   .chart svg { max-height: max(84px, calc(var(--words-top, 50vh) - var(--chart-top) - 30px)); }
@@ -995,12 +1017,12 @@ body[data-probe="v1"] .chart .ch-v2, body[data-probe="v2"] .chart .ch-v1 { opaci
 
 /* ——— Phones held sideways: a low, wide screen ——— */
 @media (max-height: 500px) and (min-width: 560px) {
-  :root { --gutter: 18px; }
-  .top { padding-top: 6px; }
-  .lang { top: 6px; }
+  :root { --gutter: max(18px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); }
+  .top { padding-top: calc(6px + var(--sat)); }
+  .lang { top: calc(6px + var(--sat)); }
   .stories, #fs-btn, .clock { display: none; }
   .brand { font-size: 24px; }
-  .veil { padding: 0 34px; }
+  .veil { padding: 0 max(34px, var(--gutter)); }
   .intro { --mark: clamp(66px, 21vh, 100px); max-width: 62vw; }
   .intro-line { font-size: 18px; margin-bottom: 4px; }
   .intro-asof { margin-bottom: 14px; font-size: 10px; }
@@ -1009,7 +1031,7 @@ body[data-probe="v1"] .chart .ch-v2, body[data-probe="v2"] .chart .ch-v1 { opaci
   .intro-actions .ghost { padding-inline: 0; }
   .happening { margin-top: 12px; font-size: 11.5px; }
 
-  .caption { bottom: 58px; width: 46vw; }
+  .caption { bottom: calc(58px + var(--sab)); width: 46vw; }
   .kicker { font-size: 9.5px; letter-spacing: 0.16em; gap: 8px; margin-bottom: 6px; }
   .title { font-size: 34px; margin-bottom: 8px; }
   .hero { margin-bottom: 8px; gap: 10px; }
@@ -1024,20 +1046,20 @@ body[data-probe="v1"] .chart .ch-v2, body[data-probe="v2"] .chart .ch-v1 { opaci
   .data-credit { margin-top: 6px; font-size: 9.5px; }
 
   /* The date and the legend in one row, under the icons. */
-  .data-clock { top: 50px; flex-direction: row; gap: 12px; padding: 7px 14px; }
+  .data-clock { top: calc(50px + var(--sat)); flex-direction: row; gap: 12px; padding: 7px 14px; }
   .dc-now { font-size: 18px; }
   .dc-row { gap: 8px; font-size: 9px; }
   .data-track { width: 60px; }
   body:has(.legend.on) .dc-row > span:not(.data-track) { display: none; }
-  .legend { top: 54px; bottom: auto; right: 30px; width: 124px; }
+  .legend { top: calc(54px + var(--sat)); bottom: auto; right: calc(var(--gutter) + 12px); width: 124px; }
   .legend.has-classes { width: 170px; }
   .legend::before { inset: -8px -12px; }
   .legend-title { font-size: 8.5px; letter-spacing: 0.12em; margin-bottom: 5px; }
   .legend-bar { height: 4px; }
   .legend-ends { font-size: 12.5px; margin-top: 4px; }
   .has-classes .legend-classes { font-size: 12px; gap: 3px 10px; }
-  body.started .tile-credit { right: var(--gutter); bottom: 50px; font-size: 9px; }
-  .telemetry { bottom: 74px; width: 230px; padding: 10px 12px; }
+  body.started .tile-credit { right: var(--gutter); bottom: calc(50px + var(--sab)); font-size: 9px; }
+  .telemetry { bottom: calc(74px + var(--sab)); width: 230px; padding: 10px 12px; }
   .telemetry dl { gap: 3px 12px; }
   .telemetry dt { font-size: 9px; }
   .telemetry dd { font-size: 14px; }
@@ -1049,18 +1071,27 @@ body[data-probe="v1"] .chart .ch-v2, body[data-probe="v2"] .chart .ch-v1 { opaci
   .chart[data-chart=co2] { translate: 0 34px; }
   .chart svg { max-height: 38vh; }
   .chart figcaption { font-size: 10.5px; line-height: 1.3; }
-  .chart[data-chart=temperature] { bottom: 62px; }
-  .chart[data-chart="voyager"] { bottom: 58px; }
+  .chart[data-chart=temperature] { bottom: calc(62px + var(--sab)); }
+  .chart[data-chart="voyager"] { bottom: calc(58px + var(--sab)); }
   .chart[data-chart="voyager"] figcaption { display: none; }
 
-  .rail { bottom: 8px; gap: 14px; }
+  .rail { bottom: calc(8px + var(--sab)); gap: 14px; }
   .play { width: 36px; height: 36px; }
   .chapters .label, .chapters .full, .chapters .num, .chapters li:not(.current) .knob { display: none; }
   .chapters li.current .num { display: block; margin-top: 6px; }
   .chapters .num .of { display: inline; }
   body.started .footer { display: none; }
-  .explore { top: 48px; bottom: 52px; width: 310px; }
-  .drawer { padding-top: 44px; }
+  .explore { top: calc(48px + var(--sat)); bottom: calc(52px + var(--sab)); width: 310px; }
+  .drawer { padding-top: calc(44px + var(--sat)); }
   .drawer h2 { font-size: 32px; margin-bottom: 20px; }
-  .swipe-label { top: 52px; font-size: 18px; }
+  .swipe-label { top: calc(52px + var(--sat)); font-size: 18px; }
+}
+
+/* ——— Installed as an app: it already has the whole screen ——— */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  /* On an iPhone a page shorter than the glass loses the height of the clock at the bottom. */
+  html, body { height: 100vh; }
+  /* There iOS also blurs a strip under the clock: the icons stand just below it. */
+  :root { --sat: calc(env(safe-area-inset-top, 0px) * 1.2); }
+  #fs-btn { display: none; }
 }

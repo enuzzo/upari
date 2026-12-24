@@ -15,6 +15,8 @@ export interface Shot {
 
 const MIN_DIST = 0.0035;
 const MAX_DIST = 26;
+/** Upright, a shift of 1 lifts the planet by this many screen heights. */
+const LIFT = 1.25;
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const easeSine = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2;
 
@@ -116,10 +118,22 @@ export class CameraRig {
   /** A phone held upright: the words go under the planet, not beside it. */
   get portrait() { return this.width < this.height * 0.8; }
 
+  /** Where the edge of the Earth crosses the middle of the view while the frame is not shifted (0 top, 1 bottom). */
+  get horizon() {
+    const d = this.camera.position.length();
+    const down = this.camera.position.clone().multiplyScalar(-1 / d);
+    const seen = Math.acos(MathUtils.clamp(this.camera.getWorldDirection(new Vector3()).dot(down), -1, 1));
+    const above = Math.asin(Math.min(1, 1 / d)) - seen;
+    return 0.5 - (0.5 * Math.tan(above)) / Math.tan((this.camera.fov * DEG) / 2);
+  }
+
+  /** Upright: the shift that brings what stands at `from` (a share of the height, as `horizon`) to `to`. */
+  shiftFor(from: number, to: number) { return Math.max(0, from - to) / LIFT; }
+
   private applyOffset() {
     // Upright, the planet moves up by as much as it would move sideways, to make room below.
     const off = this.portrait ? 0 : -this.frameShift * this.width;
-    const up = this.portrait ? Math.abs(this.frameShift) * 1.25 * this.height : 0;
+    const up = this.portrait ? Math.abs(this.frameShift) * LIFT * this.height : 0;
     if (Math.abs(off) < 0.5 && up < 0.5) this.camera.clearViewOffset();
     else this.camera.setViewOffset(this.width, this.height, off, up, this.width, this.height);
     this.camera.updateProjectionMatrix();

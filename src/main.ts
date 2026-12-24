@@ -62,8 +62,8 @@ async function boot() {
   // while the sharper textures arrive. Shaders are compiled first, behind the black.
   // Low over the sleeping cities, looking to where the dawn is about to break.
   // On a phone held upright the dawn breaks above the name, clear of the words.
-  titleShift();
   globe.rig.cutTo(sunriseShot(globe, -6.2));
+  titleShift(true);
   // The orbit goes east: whoever stays on the title sees the Sun come up.
   globe.rig.drift = 0.2;
   globe.setLook({ sun: 'real', clouds: 1, night: 1, exposure: 0.95 });
@@ -83,9 +83,27 @@ async function boot() {
   void globe.prepare({ flow: 'wind' }).catch(() => {});
 }
 
-/** Where the planet of the title is; a phone turned on its side while it shows is framed again. */
-function titleShift() { if (!started) globe.rig.setFrameShift(globe.rig.portrait ? 0.27 : 0.1, true); }
-addEventListener('resize', titleShift);
+/** Where the planet of the title is. Upright, the horizon stands in the sky left between the icons and the
+ *  name, low in it: the Sun comes up in the open, in every language and on every height of screen. */
+function titleShift(now = false) {
+  if (started) return;
+  const rig = globe.rig, veil = $('veil');
+  veil.classList.remove('snug', 'snugger');
+  if (!rig.portrait) { rig.setFrameShift(0.1, now); return; }
+  const sky = document.querySelector('.top')!.getBoundingClientRect().bottom;
+  const top = () => $('intro').getBoundingClientRect().top;
+  // Many words on a short screen: smaller ones, in two steps, before the sky gets too low for a sunrise.
+  for (const size of ['snug', 'snugger']) if (top() - sky < 110) veil.classList.add(size);
+  const name = top();
+  const line = Math.max(sky + (name - sky) * 0.72, Math.min(name - 26, sky + 230));
+  rig.setFrameShift(rig.shiftFor(rig.horizon, line / innerHeight), now);
+}
+addEventListener('resize', () => titleShift(true));
+// Opened from the home screen, an iPhone settles the size of the page after the start and sends no event.
+let size = `${innerWidth}×${innerHeight}`;
+addEventListener('resize', () => { size = `${innerWidth}×${innerHeight}`; });
+new ResizeObserver(() => { if (size !== `${innerWidth}×${innerHeight}`) dispatchEvent(new Event('resize')); }).observe($('scene'));
+void document.fonts.ready.then(() => titleShift());
 
 function begin(story: string | null, chapter = 0) {
   // Not before the planet is there: a key pressed on the black page would start it unseen.
@@ -378,6 +396,7 @@ function applyPage() {
 applyPage();
 onLang(() => {
   applyPage();
+  titleShift();
   director.relabel();
   explorer.relabel();
   fitTop();

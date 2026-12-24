@@ -54,6 +54,9 @@ symmetric around zero: effect comes from the picture, never from stretching a nu
   and `advance(seconds)`, which steps the engine without waiting.
 - `node tools/shots.mjs http://127.0.0.1:4181/ shots/<name> [chapters]` takes screenshots in
   headless Chrome and cleans up after itself. `W=390 H=844 DPR=3 MOBILE=1` gives a phone.
+- After a change to a shader or a camera, `tools/qa/survey.mjs` (usage in its header) photographs every
+  chapter at several moments on a development build and fails if any pixel is not a finite number:
+  one such pixel becomes a black or white square once the bloom spreads it.
 - Anything visible is checked by looking at it, on a desktop and on a phone held upright. The site
   plays sound: mute it in any browser the maintainer may have open, and close the tab afterwards.
 - CelesTrak does not answer from the maintainer's Mac: satellites and debris exist only in the

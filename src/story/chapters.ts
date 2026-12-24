@@ -2,6 +2,7 @@ import type { Globe, Look } from '../engine/globe';
 import type { Shot } from '../engine/camera';
 import type { Ambience, Mood } from '../engine/audio';
 import { PALETTES, type Stop } from '../engine/palettes';
+import { DATA } from '../engine/layers';
 import { sunDirection, vecToLonLat, lonLatToVec } from '../engine/astro';
 import { stats, formatLonLat } from './stats';
 import { seaName } from './places';
@@ -104,6 +105,8 @@ export interface Chapter {
   chartAfter?: number;
   /** The small window with the spacecraft in 3D. */
   probe?: boolean;
+  /** When its data do not come the narration says it itself (satellites, debris). */
+  explains?: boolean;
   /** What kind of data the chapter shows: measured, model, forecast, statistics... */
   kind?: Kind;
   /** Labels on the globe (lon, lat, height in km), shown once the words are on screen. */
@@ -180,6 +183,29 @@ async function meta(g: Globe, id: Parameters<Globe['layers']['get']>[0]) {
   return (await g.layers.get(id)).meta;
 }
 
+/** Where a layer of the sea is at its strongest: the middle of the values from `least` up in its last
+ *  frame, each weighing as much as it exceeds it, within 45 degrees of the equator. */
+export async function heart(g: Globe, id: Parameters<Globe['layers']['get']>[0], least: number): Promise<{ lon: number; lat: number }> {
+  const { sampler, meta } = await g.layers.get(id);
+  let frame: { read(lon: number, lat: number): number[] | [number, number] } | undefined;
+  sampler.forEach((s) => { frame = s; });
+  // Cells of 10 degrees, softened with their neighbours: the middle of two far seas would be a land between them.
+  const W = 36, H = 10, sum = new Float64Array(W * H);
+  for (let lat = -45; lat <= 45; lat++) for (let lon = -180; lon < 180; lon++) {
+    const [v, c] = frame!.read(lon, lat);
+    if (c < 0.5) continue;
+    const over = DATA[id].decode(v, meta) - least + 1;
+    if (over > 0) sum[Math.min(H - 1, Math.floor((lat + 45) / 10)) * W + Math.floor((lon + 180) / 10)] += over * over * Math.cos((lat * Math.PI) / 180);
+  }
+  const best = { v: -1, lon: -165, lat: 10 };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let v = 0;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (y + j >= 0 && y + j < H) v += sum[(y + j) * W + ((x + i + W) % W)];
+    if (v > best.v) { best.v = v; best.lon = x * 10 - 175; best.lat = y * 10 - 40; }
+  }
+  return best;
+}
+
 /** A view that shows both day and night, centred on the terminator. */
 function terminatorShot(g: Globe, dist: number): Shot {
   const s = vecToLonLat(sunDirection(g.now));
@@ -191,7 +217,7 @@ function terminatorShot(g: Globe, dist: number): Shot {
 
 /** Low over the night, looking straight at the place where the Sun is about to come up.
  *  `before`: how many degrees of orbit are left before it does. */
-export function sunriseShot(g: Globe, before = 0, dist = 0.6): Shot {
+export function sunriseShot(g: Globe, before = 0, dist = 0.32): Shot {
   const s = vecToLonLat(sunDirection(g.now)), rad = Math.PI / 180, tilt = 62;
   // The shot aims at a point on the ground; the camera leans back from it, away from the Sun, and
   // from its height it sees the edge of the Earth well below the horizontal.
@@ -421,7 +447,7 @@ export const CHAPTERS: Chapter[] = titled([
     kind: 'observed',
     mood: 'grave', sound: 'waves',
     look: { sun: 'studio', data: 'mhw', clouds: 0.04, dim: 0.6, desat: 0.8, night: 0, atmo: 0.85, bloom: 1.2 },
-    duration: 11, impact: 'soft', hero: 0,
+    duration: 19, impact: 'soft', hero: 0,
     legend: legend(PALETTES.mhw.filter((_, i) => i % 2 === 0), 'mhw'),
     narrate: async (g) => {
       const m = (await g.layers.get('mhw')).meta as unknown as { share: number; dates: string[] };
@@ -438,7 +464,14 @@ export const CHAPTERS: Chapter[] = titled([
         source: t.ondate.source,
       };
     },
-    beats: async () => [{ shot: { lon: -165, lat: 18, dist: 2.7 }, drift: 4 }],
+    beats: async (g) => {
+      // To the sea where the heat is deepest, then low over it with the horizon ahead.
+      const hot = await heart(g, 'mhw', 3);
+      return [
+        { shot: { lon: hot.lon - 30, lat: hot.lat * 0.5, dist: 2.7 }, seconds: 4.4, drift: 1.6, hold: 1.2 },
+        { shot: { lon: hot.lon, lat: hot.lat - 6, dist: 0.95, tilt: 44, heading: 24 }, seconds: 6.5, drift: 1.2 },
+      ];
+    },
   },
   {
     id: 'fioritura',
@@ -711,6 +744,8 @@ export const CHAPTERS: Chapter[] = titled([
     telemetry: 'iss',
     narrate: async (g) => {
       const s = g.station;
+      if (!s.known) await s.ready;
+      if (!s.known) throw new Error('no orbit');
       const alt = s.altKm > 300 ? Math.round(s.altKm) : 415;
       return t.lassu.narrate({ alt: num(alt), speed: num(Math.round(s.speedKmh / 100) * 100 || 27600) });
     },

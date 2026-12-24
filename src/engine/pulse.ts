@@ -1,4 +1,5 @@
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Points, ShaderMaterial } from 'three';
+import { DOT } from './pixel';
 
 // Births and deaths at the pace they really happen: a warm flash for each child born, a cold
 // light going out for each person who dies. The pace of each country is its yearly figure spread
@@ -67,7 +68,7 @@ export class Pulse {
     g.setAttribute('aStart', new BufferAttribute(this.start, 1));
     g.setAttribute('aKind', new BufferAttribute(this.kind, 1));
     this.material = new ShaderMaterial({
-      uniforms: { uTime: { value: 0 }, uOpacity: { value: 0 }, uPixelRatio: { value: Math.min(devicePixelRatio, 2) } },
+      uniforms: { uTime: { value: 0 }, uOpacity: { value: 0 }, uPixelRatio: DOT },
       vertexShader: /* glsl */ `
         attribute float aStart, aKind;
         uniform float uTime, uPixelRatio;

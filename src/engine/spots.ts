@@ -2,6 +2,7 @@ import {
   BufferAttribute, BufferGeometry, CatmullRomCurve3, CustomBlending, InstancedBufferAttribute, InstancedBufferGeometry, MaxEquation, Mesh,
   OneFactor, Points, ShaderMaterial, Vector2, Vector3,
 } from 'three';
+import { DOT } from './pixel';
 import { lonLatToVec } from './astro';
 import { hexToLinear } from './palettes';
 import { t } from '../i18n';
@@ -27,6 +28,8 @@ export interface Spot {
   pulse?: boolean;
   /** Flash and fade (lightning): bright when it appears, then only a faint mark. */
   fade?: boolean;
+  /** Oil on water: the colours of a thin film run around its own. */
+  film?: boolean;
   /** A step of a track (its number): drawn as a small bead on a continuous line. */
   track?: number;
   /** What the cursor reads. */
@@ -108,7 +111,7 @@ const BUILD: Record<SpotId, (d: any) => Spot[]> = {
   slicks(d) {
     const t0 = Date.parse(d.list[0]?.[3] ?? 0), t1 = Date.parse(d.list.at(-1)?.[3] ?? 0);
     return d.list.map((s: [number, number, number, string]) => ({
-      lon: s[1], lat: s[0], size: 3.5 + sqrt(s[2]) * 1.6, color: s[2] > 10 ? '#d48bff' : '#7fd6d0', order: (Date.parse(s[3]) - t0) / Math.max(1, t1 - t0),
+      lon: s[1], lat: s[0], size: 4 + sqrt(s[2]) * 1.5, film: true, color: s[2] > 10 ? '#d86fd0' : '#4fc3d9', order: (Date.parse(s[3]) - t0) / Math.max(1, t1 - t0),
       text: () => t.spots.slick(num(s[2], s[2] < 10 ? 1 : 0)), sub: () => t.spots.slickSub(dayShort(s[3])),
     }));
   },
@@ -127,7 +130,7 @@ const BUILD: Record<SpotId, (d: any) => Spot[]> = {
     return d.list.map((x: [number, number, number, number, number]) => {
       const [lon, lat, year, cap, height] = x;
       return {
-        lon, lat, size: 3 + Math.log10(1 + cap) * 2.6, color: !year ? '#5b6b7c' : cap > 1000 ? '#7fe0ff' : '#a9d4ea',
+        lon, lat, size: 1.7 + Math.log10(1 + cap) * 1.9, color: !year ? '#46586c' : cap > 1000 ? '#6fd8ff' : '#6aa9cc',
         order: year ? Math.min(1, Math.max(0, (year - 1900) / 122)) : 1,
         text: () => (year ? t.spots.dam(year) : t.spots.damUndated),
         sub: () => t.spots.damSub(num(cap), height ? num(height) : null),
@@ -209,33 +212,34 @@ function createSet(id: SpotId, spots: Spot[], data: any): SpotSet {
     pos.set([v.x, v.y, v.z], i * 3);
     col.set(hexToLinear(s.color), i * 3);
     // On a line the beads are small: the line says how strong the wind was.
-    attr.set([s.track !== undefined && !s.pulse ? s.size * 0.34 : s.size, s.order, s.fade ? 2 : s.pulse ? 1 : 0, Math.random()], i * 4);
+    attr.set([s.track !== undefined && !s.pulse ? s.size * 0.34 : s.size, s.order, s.film ? 3 : s.fade ? 2 : s.pulse ? 1 : 0, Math.random()], i * 4);
   });
   const geo = new BufferGeometry();
   geo.setAttribute('position', new BufferAttribute(pos, 3));
   geo.setAttribute('tint', new BufferAttribute(col, 3));
   geo.setAttribute('spot', new BufferAttribute(attr, 4));
   const material = new ShaderMaterial({
-    uniforms: { uClock: { value: 1 }, uTime: { value: 0 }, uOpacity: { value: 0 }, uPixelRatio: { value: Math.min(devicePixelRatio, 2) }, uBand: { value: new Vector2(0, 1) }, uBandK: { value: 0 } },
+    uniforms: { uClock: { value: 1 }, uTime: { value: 0 }, uOpacity: { value: 0 }, uPixelRatio: DOT, uBand: { value: new Vector2(0, 1) }, uBandK: { value: 0 } },
     vertexShader: /* glsl */ `
       attribute vec3 tint;
-      attribute vec4 spot; // size px, order 0..1, pulse (1) or flash-and-fade (2), random
+      attribute vec4 spot; // size px, order 0..1, pulse (1), flash-and-fade (2) or film of oil (3), random
       uniform float uClock, uTime, uPixelRatio, uBandK;
       uniform vec2 uBand;
       varying vec3 vColor;
-      varying float vAlpha, vPulse, vRing, vFresh;
+      varying float vAlpha, vPulse, vRing, vFresh, vFilm;
       void main() {
         float since = uClock - spot.y;
         vec3 toCam = normalize(cameraPosition - position);
         vAlpha = step(0.0, since) * smoothstep(0.0, 0.2, dot(normalize(position), toCam));
         vFresh = since >= 0.0 && uClock < 0.999 ? exp(-since * 40.0) : 0.0;
         // A flash: gone again in about half a second of the replay, a faint mark left behind.
-        if (spot.z > 1.5) vAlpha *= 0.1 + 0.9 * exp(-max(since, 0.0) * 36.0);
+        if (spot.z > 1.5 && spot.z < 2.5) vAlpha *= 0.1 + 0.9 * exp(-max(since, 0.0) * 36.0);
         // Outside the band a spot is a trace of itself; inside, a little larger.
         float inBand = step(uBand.x, spot.y) * step(spot.y, uBand.y);
         vAlpha *= mix(1.0, mix(0.06, 1.25, inBand), uBandK);
         vPulse = spot.z > 1.5 ? 0.0 : spot.z;
-        vRing = fract(uTime * 0.4 + spot.w);
+        vFilm = step(2.5, spot.z);
+        vRing = vFilm > 0.5 ? spot.w : fract(uTime * 0.4 + spot.w);
         vColor = tint;
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         gl_Position = projectionMatrix * mv;
@@ -246,13 +250,26 @@ function createSet(id: SpotId, spots: Spot[], data: any): SpotSet {
     fragmentShader: /* glsl */ `
       uniform float uOpacity;
       varying vec3 vColor;
-      varying float vAlpha, vPulse, vRing, vFresh;
+      varying float vAlpha, vPulse, vRing, vFresh, vFilm;
       void main() {
         float grow = 1.0 + vPulse * 1.6 + vFresh * 1.5;
         float q = length(gl_PointCoord - 0.5) * 2.0;
         float core = exp(-pow(q * grow, 2.0) * 2.4);
         float ring = vPulse * exp(-pow((q - vRing * 0.9) / 0.05, 2.0)) * (1.0 - vRing) * 0.8;
         float edge = 1.0 - smoothstep(0.85, 1.0, q);
+        if (vFilm > 0.5) {
+          // An uneven patch, drawn out one way, with the rainbow of a film that thins towards its rim.
+          vec2 p = gl_PointCoord - 0.5;
+          float a = vRing * 6.2831853, c = cos(a), s = sin(a);
+          p = vec2(c * p.x - s * p.y, (s * p.x + c * p.y) * 2.3) * 2.0;
+          // Bent a little, as the current bends it.
+          p.y += p.x * p.x * (vRing - 0.5) * 1.6;
+          float d = length(p);
+          vec3 rainbow = 0.5 + 0.5 * cos(6.2831853 * (d * 1.5 + vRing + vec3(0.0, 0.33, 0.67)));
+          float patchy = exp(-d * d * 2.6) * edge * (1.0 + vFresh * 0.8);
+          gl_FragColor = vec4(mix(vColor, vColor * 0.35 + rainbow * 0.8, 0.45) * patchy * vAlpha * uOpacity * 1.1, 1.0);
+          return;
+        }
         gl_FragColor = vec4(vColor * (core * 1.4 + ring + vFresh * exp(-q * q * 5.0)) * edge * vAlpha * uOpacity, 1.0);
       }`,
     // As for the earthquakes: max blending and no depth test (the facing test hides the far side).

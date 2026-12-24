@@ -1,4 +1,5 @@
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Points, ShaderMaterial, Vector3 } from 'three';
+import { DOT } from './pixel';
 import { DEG, lonLatToVec } from './astro';
 
 // Rockets leaving their pads: an illustrative ascent for each launch, along the azimuth its
@@ -72,7 +73,7 @@ export function createTrajectories(launches: Launch[], together = false) {
   geo.setAttribute('trail', new BufferAttribute(attr, 2));
   const material = new ShaderMaterial({
     uniforms: {
-      uTime: { value: 0 }, uOpacity: { value: 0 }, uPixelRatio: { value: Math.min(devicePixelRatio, 2) },
+      uTime: { value: 0 }, uOpacity: { value: 0 }, uPixelRatio: DOT,
       uSpeed: { value: together ? 0.085 : 0.12 }, uGain: { value: together ? 0.24 : 1 }, uTogether: { value: together ? 1 : 0 },
     },
     vertexShader: /* glsl */ `

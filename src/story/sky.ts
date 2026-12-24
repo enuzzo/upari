@@ -1,6 +1,5 @@
 import type { Globe } from '../engine/globe';
 import { DEBRIS_COLORS } from '../engine/satellites';
-import { PALETTES } from '../engine/palettes';
 import { Vector3 } from 'three';
 import { gmst, sunDirection, vecToLonLat } from '../engine/astro';
 import { loadSpots } from '../engine/spots';
@@ -10,6 +9,7 @@ import { legend, titled, type Chapter } from './chapters';
 import { climate } from './charts';
 import { t } from '../i18n';
 import { dayMonth, dayShort, num, timeUtc } from '../i18n/format';
+import { HOME } from './probe';
 
 // The fourth story: the sky around the planet, now. The Sun of this morning, the aurora of
 // this hour, every satellite, the rockets about to leave, the fireballs, the asteroids that
@@ -85,8 +85,9 @@ export const SKY_CHAPTERS: Chapter[] = titled([
     kind: 'forecast',
     mood: 'open', sound: 'night',
     look: { ...SKY, data: 'aurora', clouds: 0.5, bloom: 0.9 },
-    duration: 14,
-    legend: legend(PALETTES.aurora, 'aurora'),
+    duration: 16,
+    // The light of the curtains themselves, from where the forecast starts to show to its brightest.
+    legend: legend([[0, '#04100a'], [0.25, '#0c4a29'], [0.55, '#178a49'], [1, '#3fe08a']], 'aurora'),
     narrate: async (g) => {
       const a = await aurora(g), p = darkPole(g);
       return t.aurora.narrate({ pole: p.north ? t.aurora.north : t.aurora.south, kp: a.kp ? num(a.kp.now, 0) : null });
@@ -103,18 +104,40 @@ export const SKY_CHAPTERS: Chapter[] = titled([
       };
     },
     beats: async (g) => {
-      const p = darkPole(g);
-      // From above the oval; then at the limb, the oval on the horizon; then low and sideways,
-      // where the curtains stand.
+      const p = darkPole(g), pole = p.north ? 1 : -1, east = 1 - 2 * Number(p.north);
+      const { sampler } = await g.layers.get('aurora');
+      // The middle of the forecast band at a longitude, and its highest chance.
+      const oval = (lon: number) => {
+        let sum = 0, at = 0, top = 0;
+        for (let l = 50; l <= 82; l++) {
+          const v = sampler[0].read(((lon + 540) % 360) - 180, l * pole)[0] || 0;
+          sum += v * v; at += l * v * v; top = Math.max(top, v);
+        }
+        return { lat: sum > 1e-4 ? at / sum : 67, top };
+      };
+      // Where the light is strongest on the night side.
+      let lon = p.lon, best = 0;
+      for (let d = -48; d <= 48; d += 4) {
+        const v = oval(p.lon + d).top * Math.cos((d * Math.PI) / 150);
+        if (v > best) { best = v; lon = p.lon + d; }
+      }
+      // From above, the arcs winding around the pole; then down beside them, and along them low over
+      // the night, always the same way round, with the curtains on the right and the words on the left.
+      const beside = (shift: number, dist: number, tilt: number, inward: number, away: number) => {
+        const here = lon + east * shift, a = oval(here - 8).lat, b = oval(here + 8).lat, lat = (a + b) / 2;
+        const lean = (Math.atan2((b - a) * east, 16 * Math.cos((lat * Math.PI) / 180)) * 180) / Math.PI;
+        return { lon: here, lat: (lat - away) * pole, dist, tilt, heading: p.north ? lean + inward - 90 : 90 + lean + inward };
+      };
       return [
-        { shot: { lon: p.lon, lat: p.lat, dist: 2.3 }, drift: 2.2, hold: 2 },
-        { shot: { lon: p.lon + 10, lat: p.north ? 44 : -44, dist: 0.62, tilt: 74, heading: p.north ? 0 : 180 }, seconds: 4.3, drift: 0.8, hold: 1, part: 1 },
-        { shot: { lon: p.lon + 15, lat: p.north ? 58 : -58, dist: 0.3, tilt: 50, heading: p.north ? 0 : 180 }, seconds: 4.3, drift: 0.6 },
+        { shot: { lon, lat: 72 * pole, dist: 2.2 }, drift: 1.2 * east, hold: 1.2 },
+        { shot: beside(-5, 0.52, 60, 14, 3), seconds: 5, drift: 0.5 * east, hold: 0.6, part: 1 },
+        { shot: beside(6, 0.27, 73, g.rig.portrait ? 34 : 27, 3), seconds: 5, drift: 0.35 * east },
       ];
     },
   },
   {
     id: 'satelliti',
+    explains: true,
     credit: ['celestrak'],
     kind: 'computed',
     mood: 'curious', sound: 'station',
@@ -142,11 +165,12 @@ export const SKY_CHAPTERS: Chapter[] = titled([
     },
     beats: async () => [
       { shot: { lon: 10, lat: 25, dist: 4 }, drift: 1.5, hold: 2.8 },
-      { shot: { lon: -20, lat: 18, dist: 19 }, seconds: 4.3, drift: 1.6, part: 1 },
+      { shot: { lon: -20, lat: 16, dist: 14.5 }, seconds: 4.6, drift: 1.6, part: 1 },
     ],
   },
   {
     id: 'detriti',
+    explains: true,
     credit: ['celestrak'],
     kind: 'computed',
     mood: 'grave', sound: 'station',
@@ -267,8 +291,8 @@ export const SKY_CHAPTERS: Chapter[] = titled([
     kind: 'computed',
     mood: 'curious',
     // The real path of the pass around the Earth, and the Moon's orbit for scale.
-    look: { ...SKY, flyby: 1, reach: 400, clouds: 1 },
-    duration: 14, hero: 1,
+    look: { ...SKY, flyby: 1, reach: 400, clouds: 1, stars: 3.2 },
+    duration: 18, hero: 1,
     narrate: async () => {
       const d = await climate.neo(), o = d.list[0];
       return t.passaggi.narrate({ name: o.name, day: dayMonth(o.time), km: num(Math.round((o.ld * KM_LD) / 1000) * 1000), ld: num(o.ld, 2) });
@@ -285,21 +309,22 @@ export const SKY_CHAPTERS: Chapter[] = titled([
         source: t.passaggi.source(dayMonth(d.fetched)),
       };
     },
-    beats: async (g) => [
-      // Far enough to hold the Moon's orbit; the Earth is the speck in the middle.
-      { shot: { lon: vecToLonLat(sunDirection(g.now)).lon - 70, lat: 35, dist: 230 }, seconds: 5.5, drift: 1.2 },
-    ],
-    badges: async (g) => {
+    beats: async (g) => {
       await g.loadFlyby();
       const p = g.flybyPoints(), d = await climate.neo(), o = d.list[0];
       if (!p) return [];
-      const label = (v: import('three').Vector3, title: string, sub: string) => {
+      const label = (v: Vector3, title: string, sub: string) => {
         const ll = vecToLonLat(v);
         return { lon: ll.lon, lat: ll.lat, altKm: (v.length() - 1) * 6371, title, sub };
       };
+      // Beside the asteroid at its closest, the Earth beyond it; then with it along its path, out to
+      // where the whole orbit of the Moon is in sight (engine/flyby.ts finds both places).
+      const shift = g.rig.portrait ? 0.14 : 0.08, s = p.shots(g.rig.camera, g.rig.portrait, { near: shift, wide: shift });
       return [
-        label(p.moon, t.passaggi.moon, t.passaggi.moonSub),
-        label(p.closest, o.name, t.passaggi.closest(dayMonth(o.time), num(Math.round((o.ld * KM_LD) / 1000) * 1000))),
+        { shot: s.near, seconds: 5.5, hold: 1.6, frameShift: shift, portraitShift: shift, badges: [label(s.name, o.name, t.passaggi.closest(dayMonth(o.time), num(Math.round((o.ld * KM_LD) / 1000) * 1000)))] },
+        { shot: s.wide, seconds: 7, part: 1, clear: true, frameShift: shift, portraitShift: shift },
+        // The Moon has its name when it is in sight.
+        { shot: s.wide, seconds: 0.5, drift: 0.05, frameShift: shift, portraitShift: shift, badges: [label(s.moon, t.passaggi.moon, t.passaggi.moonSub)] },
       ];
     },
   },
@@ -308,8 +333,9 @@ export const SKY_CHAPTERS: Chapter[] = titled([
     credit: ['horizons', 'nasa3d'],
     kind: 'computed',
     mood: 'open', sound: 'station',
-    look: { ...SKY, dim: 0.72 },
-    duration: 18, chart: 'voyager', probe: true,
+    // From out there the Sun is only the brightest star: the globe's own (as large as from here) is not drawn.
+    look: { ...SKY, sun: 'studio', stars: 4.4, clouds: 0, reach: 1400 },
+    duration: 23, chart: 'voyager', chartAfter: 5, probe: true,
     narrate: async () => {
       const d = await climate.voyager();
       return t.voyager.narrate({ hours: num(d.v1.lightHours, 2), day: d.v1.lightDay ? dayMonth(d.v1.lightDay) : null });
@@ -328,15 +354,10 @@ export const SKY_CHAPTERS: Chapter[] = titled([
     },
     beats: async (g) => {
       const d = await climate.voyager();
-      const v1 = voyagerDir(d.v1, g.now), v2 = voyagerDir(d.v2, g.now);
-      // From the far side of the Earth, looking out towards Voyager 1 (in Ophiuchus), then
-      // towards Voyager 2 (far south, in Pavo): they are too far apart for one shot.
-      return [
-        // The Earth small and far: the diagram beside it is the picture.
-        // The Earth out of the frame on a wide screen: the diagram and the spacecraft are the picture.
-        { shot: { lon: v1.lon + 180 + 12, lat: -v1.lat * 0.6 - 6, dist: 15 }, seconds: 4.3, drift: 0.12, hold: 4.8, frameShift: 0.75 },
-        { shot: { lon: v2.lon + 180 + 24, lat: -v2.lat, dist: 15 }, seconds: 3.6, drift: 0.1, frameShift: 0.75 },
-      ];
+      const v1 = voyagerDir(d.v1, g.now);
+      // Looking home from where Voyager 1 is: the Earth is lost in the light of the Sun, and the stars
+      // around it are those that Voyager has there, Orion among them. One slow flight, then stillness.
+      return [{ shot: { lon: v1.lon, lat: v1.lat, dist: 1200 }, seconds: 8, drift: 0.02, ...HOME }];
     },
   },
 ]);

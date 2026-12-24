@@ -12,7 +12,7 @@ import { createSky, createSun } from './sky';
 import { FlowField, coherenceTexture, type FlowStyle } from './flow';
 import { FLOW_COLORS } from './palettes';
 import { createFires, createQuakes, placeIt, Station, type Quake } from './markers';
-import { DATA, LayerStore, Sampler, SplitSampler, loadBitmapTexture, loadTexture, type DataId, type LayerMeta } from './layers';
+import { DATA, LayerStore, Sampler, SplitSampler, loadBitmapTexture, loadTexture, plainTexture, type DataId, type LayerMeta } from './layers';
 import { gmst, lonLatToVec, moonBrightness, moonDirection, sunDirection, vecToLonLat } from './astro';
 import { Tiles } from './tiles';
 import { loadSpots, nearestSpot, type SpotId, type SpotSet } from './spots';
@@ -27,10 +27,11 @@ import { createEarthRing } from './ring';
 import { ATLAS, Atlas, atlasRise, atlasText, type AtlasId } from './atlas';
 import { BLOCK_LIFT, Blocks } from './blocks';
 import { Pulse } from './pulse';
+import { setPixels } from './pixel';
 import { createRings, type Rings } from './rings';
 import { t } from '../i18n';
 import { num } from '../i18n/format';
-import { fresh } from './fresh';
+import { fresh, getBuffer, getJson } from './fresh';
 const REDUCE = matchMedia('(prefers-reduced-motion: reduce)');
 /** The height of the tallest raised country, in planet radii. */
 export const LIFT = BLOCK_LIFT;
@@ -111,6 +112,8 @@ export interface Look {
   airways: number;
   /** Seconds to draw the routes in, the short hops first (0: all at once). */
   airReplay: number;
+  /** The longest of the air routes drawn over the others, 0..1. */
+  airFar: number;
   /** The submarine cables, 0..1. They appear by the year they came into service when years run. */
   cables: number;
   /** One cable or attack singled out (its index in the list), the others dimmed; -1: none. */
@@ -136,7 +139,7 @@ export const DEFAULT_LOOK: Look = {
   fires: 0, iss: 0, stars: 1, atmo: 1, exposure: 1, relief: 1, bloom: 1, pin: null,
   atlas: null, dust: 0, dustShare: null, dustRest: 0.16, pulse: 0, migration: 0, migrationAll: 0, year: null, years: null, yearSeconds: 18, quakes: 0, quakeReplay: 0,
   spots: null, spotReplay: 0, spotBand: null, lapse: 0, satellites: 0, solar: 0, reach: 26, rockets: 0, rocketYear: 0, meteorLoop: -1, flyby: 0,
-  style: 'real', exag: 0, lift: 0, plates: 0, airways: 0, airReplay: 0, cables: 0, cableFocus: -1, strikes: 0, journeys: 0, journeyReplay: 0, trade: 0, debris: 0, rings: 0, ringReplay: 0,
+  style: 'real', exag: 0, lift: 0, plates: 0, airways: 0, airReplay: 0, airFar: 0, cables: 0, cableFocus: -1, strikes: 0, journeys: 0, journeyReplay: 0, trade: 0, debris: 0, rings: 0, ringReplay: 0,
 };
 
 export interface Probe {
@@ -181,7 +184,7 @@ export class Globe {
   private clock = new Clock();
   private time = 0;
   private look: Look = { ...DEFAULT_LOOK };
-  cur = { clouds: 1, cloudFlow: 1, night: 1, dim: 0, desat: 0, fires: 0, iss: 0, stars: 1, atmo: 1, exposure: 1, relief: 1, bloom: 1, dataMix: 0, trail: 0, studio: 0, dark: 0, pin: 0, atlas: 0, dust: 0, pulse: 0, migration: 0, migrationAll: 0, quakes: 0, spots: 0, satellites: 0, solar: 0, rockets: 0, rocketYear: 0, flyby: 0, hypso: 0, blueprint: 0, exag: 0, lift: 0, plates: 0, airways: 0, cables: 0, strikes: 0, journeys: 0, trade: 0, debris: 0, rings: 0 };
+  cur = { clouds: 1, cloudFlow: 1, night: 1, dim: 0, desat: 0, fires: 0, iss: 0, stars: 1, atmo: 1, exposure: 1, relief: 1, bloom: 1, dataMix: 0, trail: 0, studio: 0, dark: 0, pin: 0, atlas: 0, dust: 0, pulse: 0, migration: 0, migrationAll: 0, quakes: 0, spots: 0, satellites: 0, solar: 0, rockets: 0, rocketYear: 0, flyby: 0, hypso: 0, blueprint: 0, exag: 0, lift: 0, plates: 0, airways: 0, airFar: 0, cables: 0, strikes: 0, journeys: 0, trade: 0, debris: 0, rings: 0 };
   private plateLines: Plates | null = null;
   private platesLoading: Promise<void> | null = null;
   private air: Airways | null = null;
@@ -257,7 +260,7 @@ export class Globe {
   /** The clock was run ahead by a look, and comes back to now when the look lets go. */
   private lapsing = false;
   /** Master gains, tuned by eye. */
-  tune = { atmo: 5, haze: 0.85, limb: 2, sun: 2.2, night: 3.2, relief: 9, bloom: 0.6, moon: 0.06, airglow: 0.05 };
+  tune = { atmo: 5, haze: 0.85, limb: 2, sun: 2.2, night: 3.2, relief: 9, bloom: 0.6, moon: 0.2, airglow: 0.055 };
   rainSpeed = 1.8;
   private ringSet: Rings | null = null;
   private ringLoading: Promise<void> | null = null;
@@ -293,7 +296,17 @@ export class Globe {
       const uvec3 HUGE = uvec3(0x7f800000u);
       if (any(equal(floatBitsToUint(texel.rgb) & HUGE, HUGE))) texel = vec4(0.0);
       float v = luminance`);
+    // Its blurs stop at one sigma, which makes the halo of a point a square: rebuilt, they fade out in full.
+    this.bloom.separableBlurMaterials = [6, 10, 14, 18, 22].map((r) => {
+      const m = (this.bloom.getSeperableBlurMaterial as (radius: number) => ShaderMaterial)(r), sigma = r / 3;
+      m.uniforms.gaussianCoefficients.value = Array.from({ length: r }, (_, i) => Math.exp(-0.5 * (i / sigma) ** 2) / sigma);
+      return m;
+    });
     this.composer.addPass(this.bloom);
+    // The Sun's glare, over the finished light: the bloom would blur it into a square.
+    const glarePass = new RenderPass(this.sun.over, this.rig.camera);
+    glarePass.clear = false;
+    this.composer.addPass(glarePass);
     this.composer.addPass(new OutputPass());
     this.grain = new ShaderPass(GrainShader);
     this.composer.addPass(this.grain);
@@ -310,6 +323,7 @@ export class Globe {
     const w = innerWidth, h = innerHeight;
     this.renderer.setSize(w, h, false);
     this.composer.setPixelRatio(this.renderer.getPixelRatio());
+    setPixels(this.renderer.getPixelRatio(), w, h);
     this.composer.setSize(w, h);
     this.bloom.resolution.set(w, h);
     this.rig.resize(w, h);
@@ -329,16 +343,21 @@ export class Globe {
     const total = 4;
     const tick = <T,>(p: Promise<T>) => p.then((v) => { progress(++done / total); return v; });
     // The stars too: nothing should pop into the opening shot.
+    // A picture that does not come is asked for twice; then a plain one stands in until its sharper copy arrives.
+    const picture = (url: string, anisotropy: number, plain: [number, number, number]) => tick(
+      loadTexture(url, { anisotropy })
+        .catch(() => new Promise((r) => setTimeout(r, 800)).then(() => loadTexture(url, { anisotropy })))
+        .catch(() => plainTexture(...plain)));
     const [day, relief, clouds, night, sky] = await Promise.all([
-      tick(loadTexture('earth/day-2k.jpg', { anisotropy: aniso })),
-      tick(loadTexture('earth/relief-4k.webp', { anisotropy: 4 })),
-      tick(loadTexture('earth/clouds-4k.jpg', { anisotropy: aniso })),
-      tick(loadTexture('earth/night-4k.jpg', { anisotropy: aniso })),
+      picture('earth/day-2k.jpg', aniso, [12, 34, 62]),
+      picture('earth/relief-4k.webp', 4, [127, 127, 127]),
+      picture('earth/clouds-4k.jpg', aniso, [0, 0, 0]),
+      picture('earth/night-4k.jpg', aniso, [0, 0, 0]),
       createSky(),
     ]);
     this.u = earthUniforms({ day, night, clouds, relief });
     this.earthRing = createEarthRing(this.u);
-    this.scene.add(createEarth(this.u), createAtmosphere(this.u), this.sun.mesh, this.station.group, this.sunBody.group, this.earthRing.points);
+    this.scene.add(createEarth(this.u), createAtmosphere(this.u), this.sun.disc, this.station.group, this.sunBody.group, this.earthRing.points);
     this.sky = sky;
     this.scene.add(sky.group);
     this.tiles = new Tiles(this.u);
@@ -346,28 +365,32 @@ export class Globe {
     // Sharper textures stream in while the planet comes out of the dark.
     void this.upgrade(aniso);
     void this.station.load();
-    void this.loadFlow('wind');
+    void this.loadFlow('wind').catch(() => {});
   }
 
   private async upgrade(aniso: number) {
-    const swap = async (key: 'uDay' | 'uNight' | 'uClouds' | 'uRelief', url: string) => {
-      // Decoded off the main thread and uploaded at once: an 8k image decoded on upload stalls a frame.
-      const t = await loadBitmapTexture(url, aniso);
-      this.renderer.initTexture(t);
-      const old = this.u[key].value;
-      this.u[key].value = t;
-      old.dispose();
+    // Each on its own: one that does not come leaves the first, coarser one in its place.
+    const swap = async (key: 'uDay' | 'uNight' | 'uClouds' | 'uRelief', url: string): Promise<boolean> => {
+      try {
+        // Decoded off the main thread and uploaded at once: an 8k image decoded on upload stalls a frame.
+        const t = await loadBitmapTexture(url, aniso);
+        this.renderer.initTexture(t);
+        const old = this.u[key].value;
+        this.u[key].value = t;
+        old.dispose();
+        return true;
+      } catch (err) { console.warn(`${url} unavailable`, err); return false; }
     };
     await swap('uDay', 'earth/day-8k.jpg');
-    await swap('uRelief', 'earth/relief-8k.webp');
-    this.u.uReliefSize.value.set(8192, 4096);
+    if (await swap('uRelief', 'earth/relief-8k.webp')) this.u.uReliefSize.value.set(8192, 4096);
     await swap('uClouds', 'earth/clouds-8k.webp');
     await swap('uNight', 'earth/night-8k.jpg');
   }
 
   async loadFlow(id: FlowId): Promise<FlowField> {
     if (this.flows[id]) return this.flows[id]!;
-    const meta = await (await fetch(fresh(`fields/${id}.json`))).json();
+    const meta = await getJson(fresh(`fields/${id}.json`));
+    if (!(meta.scale > 0)) throw new Error(`${id}: no scale`);
     // The wind changes every morning: its picture carries the build's mark; the currents do not.
     const tex = await loadTexture(id === 'wind' ? fresh(`fields/${id}.png`) : `fields/${id}.png`, { mipmaps: false });
     const style: FlowStyle = id === 'wind'
@@ -387,7 +410,7 @@ export class Globe {
 
   async loadFires() {
     if (this.fires) return;
-    const buf = await (await fetch(fresh('layers/fires.bin'))).arrayBuffer();
+    const buf = await getBuffer(fresh('layers/fires.bin'));
     this.fireData = new Float32Array(buf);
     this.fires = createFires(this.fireData);
     this.scene.add(this.fires.points);
@@ -445,7 +468,7 @@ export class Globe {
   get plateKm() { return this.plateLines?.km ?? null; }
 
   loadAir(): Promise<void> {
-    this.airLoading ??= loadAirways().then((a) => { this.air = a; this.scene.add(a.lines); });
+    this.airLoading ??= loadAirways().then((a) => { this.air = a; this.scene.add(a.lines, a.far.mesh); });
     this.airLoading.catch(() => { this.airLoading = null; });
     return this.airLoading;
   }
@@ -509,7 +532,7 @@ export class Globe {
   get debris() { return this.junk?.meta ?? null; }
 
   loadRings(): Promise<void> {
-    this.ringLoading ??= fetch(fresh('climate/temperature.json')).then((r) => r.json()).then((d) => {
+    this.ringLoading ??= getJson(fresh('climate/temperature.json')).then((d) => {
       this.ringSet = createRings(d);
       this.ringSet.material.uniforms.uRes.value.set(innerWidth, innerHeight);
       this.scene.add(this.ringSet.mesh);
@@ -534,7 +557,7 @@ export class Globe {
   }
 
   loadFlyby(): Promise<void> {
-    this.flybyLoading ??= fetch(fresh('sky/neo.json')).then((r) => r.json()).then((d) => {
+    this.flybyLoading ??= getJson(fresh('sky/neo.json')).then((d) => {
       if (!d.path || !d.moon) throw new Error('no path');
       this.flybyScene = createFlyby(d.path, d.moon);
       this.scene.add(this.flybyScene.group);
@@ -572,7 +595,7 @@ export class Globe {
 
   loadQuakes(): Promise<void> {
     this.quakesLoading ??= (async () => {
-      const d = await (await fetch(fresh('layers/quakes.json'))).json();
+      const d = await getJson(fresh('layers/quakes.json'));
       this.quakes = createQuakes(d.quakes as Quake[], Date.parse(d.newest));
       this.scene.add(this.quakes.points);
     })();
@@ -676,9 +699,15 @@ export class Globe {
     this.clock.start();
     // Adaptive resolution: if frames get slow, render fewer pixels.
     let acc = 0, frames = 0, ratio = this.renderer.getPixelRatio();
+    let failed = '';
     const loop = () => {
+      // First of all the next frame: whatever goes wrong in this one, the planet goes on turning.
+      requestAnimationFrame(loop);
       const raw = this.clock.getDelta();
-      this.tick(Math.min(raw, 0.1));
+      try { this.tick(Math.min(raw, 0.1)); } catch (err) {
+        if (String(err) !== failed) console.error(err);
+        failed = String(err);
+      }
       // Not while the planet comes out of the dark: textures are still arriving.
       if (this.dawn < 1) { acc = 0; frames = 0; } else if (document.visibilityState === 'visible' && raw < 0.5) {
         acc += raw; frames++;
@@ -690,7 +719,6 @@ export class Globe {
           acc = 0; frames = 0;
         }
       }
-      requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
   }
@@ -774,19 +802,19 @@ export class Globe {
     const d = this.dawn * this.dawn * (3 - 2 * this.dawn);
     this.renderer.toneMappingExposure = c.exposure * d * d;
     this.bloom.strength = this.tune.bloom * c.bloom;
-    this.sun.place(this.sunVec, cam.position);
-    this.sun.mesh.quaternion.copy(cam.quaternion);
     // The comparison Sun takes the place of the distant one.
     c.solar = approach(c.solar, L.solar, dt, 1.2);
     this.sunBody.update(this.sunVec, cam, c.solar, this.time);
-    this.sun.mesh.visible = c.studio < 0.5 && c.dark < 0.5 && c.solar < 0.3;
+    this.sun.place(this.sunVec, cam, c.studio < 0.5 && c.dark < 0.5 && c.solar < 0.3);
     this.rig.reach = L.reach;
     this.grain.uniforms.uTime.value = this.time;
     if (this.sky) {
       this.sky.group.rotation.y = -gmst(date);
       // The stars are at infinity: they travel with the camera, however far it goes.
       this.sky.group.position.copy(cam.position);
-      this.sky.setOpacity(c.stars);
+      // While the Sun is behind the Earth the eye opens to the stars; its light puts them out.
+      const down = Math.min(1, Math.max(0, (0.5 - this.sun.rise(this.sunVec, cam)) / 1.5)) * (1 - c.studio);
+      this.sky.setOpacity(c.stars, down);
     }
 
     // How the planet is drawn. The relief stands up only where nothing has to sit on the ground
@@ -830,6 +858,12 @@ export class Globe {
       m.uOpacity.value = c.airways;
       m.uClock.value = L.airReplay > 0 ? Math.min(1, (this.time - this.airT0) / L.airReplay) : 1;
       this.air.lines.visible = c.airways > 0.002;
+      c.airFar = approach(c.airFar, L.airFar, dt, 1.4);
+      const f = this.air.far.material.uniforms;
+      f.uOpacity.value = c.airFar;
+      f.uTime.value = this.time;
+      f.uRes.value.set(innerWidth, innerHeight);
+      this.air.far.mesh.visible = c.airFar > 0.002;
     }
 
     // The submarine cables.
@@ -1037,7 +1071,7 @@ export class Globe {
     this.flybyScene?.update(date, this.sunVec, c.flyby, (this.time % 20) / 20);
     // When the Earth is a speck beside the Sun or inside the Moon's orbit, a miniature finds it.
     const far = Math.min(1, Math.max(0, (cam.position.length() - 40) / 60));
-    const ring = Math.max(c.solar, c.flyby) * far;
+    const ring = c.solar * far;
     this.earthRing.material.uniforms.uOpacity.value = ring;
     this.earthRing.points.visible = ring > 0.01;
 

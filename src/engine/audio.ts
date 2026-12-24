@@ -6,7 +6,7 @@
 
 import { chime, hall } from './chime';
 
-export type Ambience = 'wind' | 'ocean' | 'rain' | 'fire' | 'forest' | 'waves' | 'reef' | 'quake' | 'ice' | 'night' | 'station' | 'desert' | 'city' | 'sky';
+export type Ambience = 'wind' | 'ocean' | 'rain' | 'fire' | 'forest' | 'waves' | 'reef' | 'quake' | 'ice' | 'night' | 'station' | 'desert' | 'city' | 'sky' | 'grid' | 'cabin' | 'servers';
 export type Mood = 'calm' | 'grave' | 'curious' | 'open';
 
 const MUSIC: Record<Mood, string[]> = {
@@ -31,6 +31,7 @@ export class Sound {
   private current: Ambience | null = null;
   private mood: Mood = 'calm';
   enabled = true;
+  private filled = false;
   onChange: (enabled: boolean) => void = () => {};
 
   constructor() {
@@ -50,12 +51,18 @@ export class Sound {
     this.master = ctx.createGain();
     this.master.gain.value = 0;
     this.master.connect(ctx.destination);
-    if (this.enabled) this.fade(this.master.gain, 1, 4);
-    else void ctx.suspend();
+    if (!this.enabled) { void ctx.suspend(); return; } // the music comes when the sound is turned on
+    this.fade(this.master.gain, 1, 4);
+    this.fill();
+  }
+
+  /** The score and the ambience of now, and the other moods in the background. */
+  private fill() {
+    this.filled = true;
     this.startMood(this.mood, true);
     if (this.current) this.setAmbience(this.current, true);
     // The other moods arrive in the background, so later changes are immediate.
-    window.setTimeout(() => (['curious', 'open', 'grave'] as Mood[]).forEach((m) => this.startMood(m, false)), 15000);
+    window.setTimeout(() => (['calm', 'curious', 'open', 'grave'] as Mood[]).forEach((m) => this.startMood(m, false)), 15000);
   }
 
   toggle() { this.setEnabled(!this.enabled); }
@@ -64,7 +71,7 @@ export class Sound {
     this.enabled = v;
     try { localStorage.setItem(KEY, v ? 'on' : 'off'); } catch { /* private mode */ }
     if (this.ctx && this.master) {
-      if (v) { void this.ctx.resume(); this.fade(this.master.gain, 1, 1.2); }
+      if (v) { void this.ctx.resume(); this.fade(this.master.gain, 1, 1.2); if (!this.filled) this.fill(); }
       else {
         this.fade(this.master.gain, 0, 0.6);
         const ctx = this.ctx;
@@ -78,7 +85,7 @@ export class Sound {
   setMood(mood: Mood) {
     if (mood === this.mood) return;
     this.mood = mood;
-    if (!this.ctx) return;
+    if (!this.ctx || !this.filled) return;
     this.startMood(mood, false);
     for (const [m, g] of this.moods) this.fade(g.gain, m === mood ? MUSIC_LEVEL : 0, MOOD_FADE);
   }
@@ -113,7 +120,7 @@ export class Sound {
   setAmbience(id: Ambience | null, force = false) {
     if (id === this.current && !force) return;
     this.current = id;
-    if (!this.ctx) return;
+    if (!this.ctx || !this.filled) return;
     for (const [k, g] of this.beds) this.fade(g.gain, k === id ? AMBIENCE_LEVEL : 0, k === id ? 3 : 2.2);
     if (id && !this.beds.has(id) && !this.loading.has(id)) {
       const ctx = this.ctx;

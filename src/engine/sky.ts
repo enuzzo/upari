@@ -1,7 +1,9 @@
+import { PIXEL } from './pixel';
 import {
-  AdditiveBlending, BufferAttribute, BufferGeometry, Group, Mesh, Points, ShaderMaterial, SphereGeometry, Vector3, BackSide,
+  AdditiveBlending, BufferAttribute, BufferGeometry, Group, Mesh, Points, Quaternion, Scene, ShaderMaterial, SphereGeometry, Vector3, BackSide,
 } from 'three';
 import { noiseGLSL } from './glsl';
+import { getBuffer } from './fresh';
 
 /** Blackbody approximation, temperature (K) to linear RGB. */
 function kelvin(t: number): [number, number, number] {
@@ -13,10 +15,11 @@ function kelvin(t: number): [number, number, number] {
   return [c(r), c(g), c(b)];
 }
 
-export async function createSky(): Promise<{ group: Group; setOpacity: (v: number) => void }> {
+export async function createSky(): Promise<{ group: Group; setOpacity: (v: number, open?: number) => void }> {
   const group = new Group();
-  const buf = await (await fetch('sky/stars.bin')).arrayBuffer();
-  const data = new Float32Array(buf);
+  // Without the catalogue of the stars the sky is dark, and the planet still opens.
+  const buf = await getBuffer('sky/stars.bin').catch(() => new ArrayBuffer(0));
+  const data = new Float32Array(buf, 0, Math.floor(buf.byteLength / 16) * 4);
   const n = data.length / 4;
   const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), size = new Float32Array(n);
   const R = 300;
@@ -26,16 +29,18 @@ export async function createSky(): Promise<{ group: Group; setOpacity: (v: numbe
     const [r, g, b] = kelvin(temp);
     // Mildly desaturate: real stars look whiter than pure blackbody colours.
     const l = (r + g + b) / 3;
-    const flux = Math.pow(10, -0.4 * (mag - 1.0));
+    // The eye, and a long exposure, narrow the span between the brightest and the faintest: with the true
+    // one (0.4 a magnitude) a screen shows a dozen stars and a black sky.
+    const flux = Math.pow(10, -0.27 * (mag - 1.0));
     col.set([(r * 0.6 + l * 0.4) * flux, (g * 0.6 + l * 0.4) * flux, (b * 0.6 + l * 0.4) * flux], i * 3);
-    size[i] = Math.max(1.1, 3.4 - mag * 0.42);
+    size[i] = Math.max(2.2, 4.8 - mag * 0.52);
   }
   const geo = new BufferGeometry();
   geo.setAttribute('position', new BufferAttribute(pos, 3));
   geo.setAttribute('color', new BufferAttribute(col, 3));
   geo.setAttribute('size', new BufferAttribute(size, 1));
   const starMat = new ShaderMaterial({
-    uniforms: { uOpacity: { value: 1 }, uPixelRatio: { value: Math.min(devicePixelRatio, 2) } },
+    uniforms: { uOpacity: { value: 1 }, uPixelRatio: PIXEL },
     vertexShader: /* glsl */ `
       attribute vec3 color; attribute float size;
       uniform float uPixelRatio;
@@ -53,8 +58,8 @@ export async function createSky(): Promise<{ group: Group; setOpacity: (v: numbe
       void main() {
         vec2 d = gl_PointCoord - 0.5;
         float r = length(d) * 2.0;
-        float core = exp(-r * r * 6.0);
-        gl_FragColor = vec4(vColor * core * uOpacity * 1.6, 1.0);
+        float core = exp(-r * r * 4.0) * (1.0 - smoothstep(0.85, 1.0, r));
+        gl_FragColor = vec4(vColor * core * uOpacity * 3.2, 1.0);
       }`,
     blending: AdditiveBlending, depthWrite: false, transparent: true,
   });
@@ -85,11 +90,13 @@ export async function createSky(): Promise<{ group: Group; setOpacity: (v: numbe
         float core = 0.55 + 0.45 * smoothstep(-0.2, 1.0, toCenter);
         float band = exp(-pow(b / 0.16, 2.0)) * core;
         float glow = exp(-pow(b / 0.45, 2.0)) * 0.25 * core;
-        float n = fbm(d * 7.0);
-        float dust = smoothstep(0.42, 0.68, fbm(d * 13.0 + 3.1)) * exp(-pow(b / 0.05, 2.0));
-        float clumps = smoothstep(0.35, 0.85, n);
+        // Star clouds: broad and soft, with a grain of stars too many to tell apart. Not smoke.
+        float n = fbm(d * 5.0) * 0.55 + fbm(d * 34.0) * 0.45;
+        float wander = (fbm(d * 4.0 + 7.7) - 0.47) * 0.16;
+        float dust = smoothstep(0.40, 0.62, fbm(d * vec3(17.0) + 3.1)) * exp(-pow((b - wander) / 0.045, 2.0));
+        float clumps = smoothstep(0.30, 0.72, n) * 0.6 + 0.8 * pow(vnoise(d * 330.0), 7.0) + 0.6 * pow(vnoise(d * 610.0 + 9.0), 8.0);
         vec3 tint = mix(vec3(0.55, 0.62, 0.85), vec3(0.95, 0.88, 0.78), smoothstep(0.2, 1.0, toCenter));
-        float I = (band * (0.35 + 0.9 * clumps) * (1.0 - dust * 0.85) + glow * 0.3) * 0.03;
+        float I = (band * (0.35 + 0.9 * clumps) * (1.0 - dust * 0.85) + glow * 0.3) * 0.045;
         gl_FragColor = vec4(tint * I * uOpacity, 1.0);
       }`,
     side: BackSide, depthWrite: false, blending: AdditiveBlending, transparent: true,
@@ -101,73 +108,100 @@ export async function createSky(): Promise<{ group: Group; setOpacity: (v: numbe
 
   return {
     group,
-    setOpacity(v: number) {
-      starMat.uniforms.uOpacity.value = v;
-      milky.uniforms.uOpacity.value = v;
+    /** `open`: 0 with the Sun or a studio light in the picture, 1 in the full night, when the sky comes out. */
+    setOpacity(v: number, open = 0) {
+      starMat.uniforms.uOpacity.value = v * (0.45 + 1.35 * open);
+      milky.uniforms.uOpacity.value = v * (0.4 + 1.7 * open);
     },
   };
 }
 
-/** Half the side of the Sun's quad, at a distance of 150. */
-const SUN_QUAD = 52;
+/** Half the side of the quads of the Sun, at a distance of 150: its disc, and its glare. */
+const DISC_QUAD = 3, GLARE_QUAD = 74;
+const degrees = (half: number) => (Math.atan(half / 150) * 180 / Math.PI).toFixed(3);
+
+const sunVertex = /* glsl */ `
+  varying vec2 vUv; varying vec3 vWorld; varying float vRise;
+  void main() {
+    vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vWorld = w.xyz;
+    // How many degrees the Sun stands above the edge of the Earth, seen from the camera.
+    float far = max(length(cameraPosition), 1.0001);
+    vec3 down = -cameraPosition / far, to = normalize(modelMatrix[3].xyz - cameraPosition);
+    vRise = degrees(acos(clamp(dot(down, to), -1.0, 1.0)) - asin(1.0 / far));
+    gl_Position = projectionMatrix * viewMatrix * w; }`;
 
 /**
- * The Sun as an eye above the air would meet it: a small disc in a round glare, far away in its
- * true direction. The planet hides it by an exact ray test per pixel (not by the depth buffer), so
- * it sets behind the limb as a disc, reddened and dimmed through the atmosphere, and its glare
- * swells as it comes clear. The glare is drawn here: a disc bright enough to make it in the bloom
- * pass came out square, the shape of that blur's window.
+ * The Sun as a camera in orbit meets it. Two things, drawn apart:
+ * - its disc, far away in its true direction, hidden by the planet by an exact ray test per pixel
+ *   (not by the depth buffer), so it sets behind the limb as a disc, red and flattened by the air;
+ * - its glare, which is born in the lens: it falls over the dark Earth as well as the sky, is white
+ *   where it burns, then gold, then ember (blue light spreads the least), and grows as the disc
+ *   comes clear. It goes on top of the picture after the bloom, whose blur would make it square.
  */
-export function createSun(): { mesh: Mesh; place: (dir: Vector3, camera?: Vector3) => void } {
-  const mat = new ShaderMaterial({
-    uniforms: {},
-    vertexShader: /* glsl */ `
-      varying vec2 vUv; varying vec3 vWorld; varying float vUp;
-      float missOf(vec3 to) {
-        vec3 d = normalize(to - cameraPosition);
-        float t = -dot(cameraPosition, d);
-        return t > 0.0 ? length(cameraPosition + d * t) : length(cameraPosition);
-      }
-      void main(){
-        vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vWorld = w.xyz;
-        // How far the Sun itself has come clear of the Earth and its air.
-        vUp = smoothstep(0.985, 1.06, missOf(modelMatrix[3].xyz));
-        gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: /* glsl */ `
-      varying vec2 vUv; varying vec3 vWorld; varying float vUp;
-      void main() {
-        vec2 q = (vUv - 0.5) * 2.0;
-        float r = length(q), deg = r * ${(Math.atan(SUN_QUAD / 150) * 180 / Math.PI).toFixed(3)};
-        // Closest approach of the line of sight to the centre of the Earth, in planet radii.
-        vec3 d = normalize(vWorld - cameraPosition);
-        float t = -dot(cameraPosition, d);
-        float miss = t > 0.0 ? length(cameraPosition + d * t) : length(cameraPosition);
-        float clear = smoothstep(1.0, 1.03, miss);
-        // Grazing the atmosphere the light reddens before it goes.
-        vec3 tint = mix(vec3(1.0, 0.42, 0.14), vec3(1.0, 0.93, 0.82), smoothstep(1.0, 1.06, miss) * vUp);
-        float disc = smoothstep(0.44, 0.34, deg) * 2.6;
-        // Glare: a tight core, a wide veil, and the fine rays an eye or a lens adds around a point.
-        float a = atan(q.y, q.x);
-        float rays = 0.5 + 0.5 * pow(0.5 + 0.5 * cos(a * 11.0 + 1.3 * sin(a * 4.0)), 3.0);
-        float glare = 1.05 * exp(-deg / 0.62) + 0.42 * exp(-deg / 1.9) * mix(1.0, rays, 0.55) + 0.13 * exp(-deg / 5.5);
-        gl_FragColor = vec4(tint * (disc + glare * mix(0.22, 1.0, vUp)) * smoothstep(1.0, 0.6, r) * clear, 1.0);
-      }`,
+export function createSun() {
+  const material = (fragmentShader: string) => new ShaderMaterial({
+    uniforms: {}, vertexShader: sunVertex, fragmentShader,
     blending: AdditiveBlending, depthWrite: false, depthTest: false, transparent: true,
   });
-  // A camera-facing quad.
+  const disc = material(/* glsl */ `
+    varying vec2 vUv; varying vec3 vWorld; varying float vRise;
+    void main() {
+      vec2 q = (vUv - 0.5) * 2.0;
+      // Closest approach of the line of sight to the centre of the Earth, in planet radii.
+      vec3 d = normalize(vWorld - cameraPosition);
+      float t = -dot(cameraPosition, d);
+      float miss = t > 0.0 ? length(cameraPosition + d * t) : length(cameraPosition);
+      float deg = length(q) * ${degrees(DISC_QUAD)};
+      vec3 tint = mix(vec3(1.0, 0.36, 0.08), vec3(1.0, 0.9, 0.74), smoothstep(1.0, 1.03, miss));
+      gl_FragColor = vec4(tint * smoothstep(0.4, 0.3, deg) * 1.25 * smoothstep(1.0, 1.004, miss), 1.0);
+    }`);
+  const glare = material(/* glsl */ `
+    varying vec2 vUv; varying float vRise;
+    float hash(float n) { return fract(sin(n * 91.7) * 4375.85); }
+    void main() {
+      vec2 q = (vUv - 0.5) * 2.0;
+      float r = length(q), deg = r * ${degrees(GLARE_QUAD)};
+      float seen = smoothstep(-0.38, 0.5, vRise);
+      if (seen <= 0.0 || r >= 1.0) discard;
+      float high = smoothstep(0.2, 5.0, vRise);
+      // How far each colour spreads: through the thick air near the edge little but red is left.
+      vec3 wide = mix(vec3(2.05, 1.12, 0.56), vec3(2.15, 1.62, 1.12), high);
+      vec3 light = 7.0 * exp(-deg / (wide * 0.3)) + 0.95 * exp(-deg / wide) + 0.075 * exp(-deg / (wide * 3.2));
+      // The needles a closed aperture adds around a point of light: thin, each of its own length.
+      float a = atan(q.y, q.x) / 6.2831853 * 22.0 + 0.31, k = floor(a);
+      float off = (fract(a) - 0.5 + (hash(k) - 0.5) * 0.45) / 22.0 * 6.2831853;
+      float across = deg * abs(off), len = 1.0 + 2.6 * hash(k + 40.0) * hash(k + 7.0);
+      float needle = exp(-pow(across / (0.035 + 0.012 * deg), 2.0)) * exp(-deg / len) * smoothstep(0.2, 1.0, deg);
+      light += needle * mix(vec3(0.7, 0.3, 0.1), vec3(0.95, 0.78, 0.56), high) * mix(0.5, 1.0, high);
+      gl_FragColor = vec4(light * seen * smoothstep(1.0, 0.55, r), 1.0);
+    }`);
+  // Camera-facing quads.
   const geo = new BufferGeometry();
   geo.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
   geo.setAttribute('uv', new BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1]), 2));
-  const mesh = new Mesh(geo, mat);
-  mesh.frustumCulled = false;
-  mesh.renderOrder = -1;
+  const discMesh = new Mesh(geo, disc), glareMesh = new Mesh(geo, glare);
+  discMesh.renderOrder = -1;
+  discMesh.scale.setScalar(DISC_QUAD); glareMesh.scale.setScalar(GLARE_QUAD);
+  discMesh.frustumCulled = glareMesh.frustumCulled = false;
+  const over = new Scene();
+  over.add(glareMesh);
   return {
-    mesh,
+    disc: discMesh,
+    /** The glare, to be drawn over the finished picture. */
+    over,
+    /** Degrees of the Sun above the edge of the Earth, from the camera (180 is straight overhead). */
+    rise(dir: Vector3, camera: { position: Vector3 }) {
+      const far = Math.max(camera.position.length(), 1.0001), rad = 180 / Math.PI;
+      const down = -camera.position.dot(dir) / far;
+      return (Math.acos(Math.max(-1, Math.min(1, down))) - Math.asin(1 / far)) * rad;
+    },
     /** In its direction from wherever the camera is: the Sun is at infinity. */
-    place(dir: Vector3, camera?: Vector3) {
-      mesh.position.copy(dir).multiplyScalar(150);
-      if (camera) mesh.position.add(camera);
-      mesh.scale.setScalar(SUN_QUAD);
+    place(dir: Vector3, camera: { position: Vector3; quaternion: Quaternion }, visible: boolean) {
+      for (const m of [discMesh, glareMesh]) {
+        m.visible = visible;
+        m.position.copy(dir).multiplyScalar(150).add(camera.position);
+        m.quaternion.copy(camera.quaternion);
+      }
     },
   };
 }

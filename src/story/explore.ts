@@ -8,6 +8,7 @@ import { PEOPLE } from './people';
 import { NATURE } from './nature';
 import { SKY_CHAPTERS } from './sky';
 import type { Director } from './director';
+import { closeCountry } from './country';
 import { t } from '../i18n';
 import { dayShort, monthYear, num } from '../i18n/format';
 import { showCredit, type HolderId } from './holders';
@@ -144,7 +145,7 @@ const FROM_CHAPTER: Record<string, string> = {
   pianeta: 'adesso', respiro: 'venti', correnti: 'correnti', calore: 'mare', febbre: 'anomalia', fioritura: 'plancton', pioggia: 'pioggia',
   fuoco: 'fuochi', terremoti: 'terremoti', ghiaccio: 'ghiaccio', luci: 'luci', lassu: 'stazione', popolazione: 'popolazione', nascite: 'nascite', vita: 'vita',
   bambini: 'bambini', saldo: 'saldo', luce: 'elettricita', fuga: 'asilo', verde: 'verde', foreste: 'foreste', mangrovie: 'mangrovie', acido: 'acido', integrita: 'integrita', aria: 'aria', coralli: 'coralli',
-  citta: 'citta', rotte: 'rotte', impronta: 'co2', esilio: 'rifugiati', rotte_asilo: 'asilomondo', accendersi: 'nottiluci', dighe: 'dighe', guerre: 'guerre', tempeste: 'tempeste', ondate: 'ondate', fumo: 'fumo', fulmini: 'fulmini', neve: 'neve', smog: 'smog', ozono: 'ozono', petrolio: 'petrolio', aurora: 'aurora', satelliti: 'satelliti', partenze: 'partenze', bolidi: 'bolidi',
+  citta: 'citta', rotte: 'rotte', impronta: 'co2', esilio: 'rifugiati', rotte_asilo: 'asilomondo', accendersi: 'nottiluci', dighe: 'dighe', guerre: 'guerre', tempeste: 'tempeste', ondate: 'ondate', fumo: 'fumo', fulmini: 'fulmini', neve: 'neve', smog: 'smog', ozono: 'ozono', petrolio: 'petrolio', migrazioni: 'migrazioni', guerra: 'guerra', aurora: 'aurora', satelliti: 'satelliti', partenze: 'partenze', bolidi: 'bolidi',
 };
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -165,7 +166,6 @@ export class Explorer {
 
   constructor(private globe: Globe, private director: Director) {
     this.build();
-    $('layers-btn').addEventListener('click', () => this.toggle());
     $('explore-close').addEventListener('click', () => this.toggle(false));
   }
 
@@ -201,6 +201,7 @@ export class Explorer {
     }));
     $('ex-iss').addEventListener('click', () => this.reachStation());
     $('ex-compare').addEventListener('click', () => this.setComparing(!this.comparing));
+    $('swipe-close').addEventListener('click', () => this.setComparing(false));
     const handle = $('swipe-handle');
     handle.addEventListener('pointerdown', (e) => {
       handle.setPointerCapture(e.pointerId);
@@ -257,8 +258,11 @@ export class Explorer {
     $('explore').setAttribute('aria-hidden', String(!v));
     document.body.classList.toggle('exploring', v);
     this.globe.rig.setFrameShift(v ? -0.1 : 0.14);
+    // The link of a view belongs to the open panel: reloading a story opens the title.
+    if (!v) history.replaceState(null, '', location.pathname + location.search);
     if (v) {
-      const ch = this.director.chapter;
+      closeCountry();
+      const ch = this.director.chapter, framed = this.director.framed;
       if (this.director.playing || ch) {
         const from = ch ? FROM_CHAPTER[ch.id] : null;
         this.director.leave();
@@ -266,11 +270,26 @@ export class Explorer {
       }
       if (this.layer.people && this.globe.year) this.year = Math.round(this.globe.year);
       this.apply();
+      // A story may have left the camera low over an ocean, looking at the horizon: here the whole
+      // planet has to be in reach, whatever is chosen. A view the visitor chose is left alone.
+      const rig = this.globe.rig, to = rig.destination;
+      if (framed && !rig.focused && (to.tilt > 30 || to.dist < 0.9)) {
+        void rig.flyTo({ lon: rig.lon, lat: Math.max(-50, Math.min(50, rig.lat)), dist: Math.max(to.dist, 2.6) }, 4);
+      }
     }
+  }
+
+  /** The story starts again: the panel gives way, and the hour is the one of now. */
+  leave() {
+    this.toggle(false);
+    if (this.hours) { this.hours = 0; $<HTMLInputElement>('ex-hours').value = '0'; this.applyTime(); }
   }
 
   select(id: string) {
     this.setComparing(false);
+    // Beside the station there is only sea and sky: any other layer needs the planet.
+    const rig = this.globe.rig, s = this.globe.station;
+    if (rig.focused && id !== 'stazione') void rig.flyTo({ lon: s.lon, lat: Math.max(-50, Math.min(50, s.lat)), dist: 2.6 }, 4);
     this.layer = LAYERS.find((l) => l.id === id) ?? this.layer;
     this.raised = !!this.layer.look().lift;
     if (this.layer.people) this.year = Math.min(this.year, this.layer.id === 'asilo' ? 2025 : 2024);
@@ -333,8 +352,10 @@ export class Explorer {
     this.comparing = on;
     $('swipe').classList.toggle('on', on);
     $('ex-compare').classList.toggle('active', on);
+    // On a phone the panel covers the planet: it steps aside while the two are compared.
+    document.body.classList.toggle('comparing', on);
     if (!on) { this.globe.setCompare(null); return; }
-    this.moveSwipe((0.5 + this.globe.rig.frameShift) * innerWidth);
+    this.moveSwipe(this.globe.rig.portrait ? innerWidth / 2 : (0.5 + this.globe.rig.frameShift) * innerWidth);
   }
 
   private moveSwipe(x: number) {
@@ -377,7 +398,8 @@ export class Explorer {
     }
     if (!c) { box.classList.remove('on'); return; }
     const d = await c.detail(this.globe).catch(() => null);
-    if (!d || layer !== this.layer) return;
+    if (layer !== this.layer) return;
+    if (!d) { box.classList.remove('on'); return; } // the words of another layer are not for this one
     $('ex-note-kind').textContent = c.kind ? t.kinds[c.kind] : '';
     $('ex-note-text').textContent = d.text;
     $('ex-note-source').textContent = d.source;
@@ -441,11 +463,14 @@ export class Explorer {
     const m = /^#([a-z0-9]+)(?:\/(-?[\d.]+),(-?[\d.]+),([\d.]+))?(?:\/(\d{4}))?$/.exec(hash);
     const layer = m && LAYERS.find((l) => l.id === m[1]);
     if (!m || !layer) return false;
+    this.toggle(true);
+    this.setComparing(false);
     this.layer = layer;
     this.raised = !!layer.look().lift;
-    if (m[5]) this.year = Number(m[5]);
-    if (this.open) this.apply(); else this.toggle(true);
-    if (m[2]) void this.globe.rig.flyTo({ lon: Number(m[2]), lat: Number(m[3]), dist: Number(m[4]) }, 3);
+    if (m[5]) this.year = Math.min(layer.id === 'asilo' ? 2025 : 2024, Math.max(this.firstYear(), Number(m[5])));
+    this.apply();
+    const [lon, lat, dist] = [Number(m[2]), Number(m[3]), Number(m[4])];
+    if (m[2] && [lon, lat, dist].every(Number.isFinite) && dist > 0) void this.globe.rig.flyTo({ lon, lat: Math.max(-85, Math.min(85, lat)), dist }, 3);
     return true;
   }
 }

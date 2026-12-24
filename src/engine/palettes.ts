@@ -199,16 +199,16 @@ export const PALETTES: Record<string, Stop[]> = {
   ],
   // Marine heatwave categories (Hobday et al.): moderate, strong, severe, extreme.
   mhw: [
-    [0.0, '#ffd27a', 0.0],
-    [0.12, '#ffd27a', 0.0],
-    [0.2, '#ffd27a', 0.7],
-    [0.375, '#ffd27a', 0.7],
-    [0.45, '#ff8a3d', 0.85],
-    [0.625, '#ff8a3d', 0.85],
-    [0.7, '#ff3d2e', 0.92],
-    [0.875, '#ff3d2e', 0.92],
-    [0.95, '#d1004f', 1],
-    [1.0, '#d1004f', 1],
+    [0.0, '#f0a04a', 0.0],
+    [0.12, '#f0a04a', 0.0],
+    [0.2, '#f0a04a', 0.62],
+    [0.375, '#f0a04a', 0.62],
+    [0.45, '#ff6a2c', 0.85],
+    [0.625, '#ff6a2c', 0.85],
+    [0.7, '#f0243a', 0.94],
+    [0.875, '#f0243a', 0.94],
+    [0.95, '#c4006a', 1],
+    [1.0, '#c4006a', 1],
   ],
   // Surface pH: deep blue where the sea is most basic, amber where it has turned most acidic.
   acid: [

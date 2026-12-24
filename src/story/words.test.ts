@@ -22,5 +22,9 @@ describe('narrations', () => {
       for (const c of chapters) expect([c, parts(say(dicts[l][c].narrate)).length]).toEqual([c, parts(say(dicts.it[c].narrate)).length]);
     });
   }
+  // A list one line short has put that line somewhere else (six credits once ended among the lightning).
+  const lists = (n: unknown, path = ''): [string, number][] => (Array.isArray(n) ? [[path, n.length]]
+    : n && typeof n === 'object' ? Object.entries(n).flatMap(([k, v]) => lists(v, `${path}.${k}`)) : []);
+  for (const l of LANGS) it(`${l}: every list is as long as in Italian`, () => expect(lists(dicts[l])).toEqual(lists(dicts.it)));
   it('gives a longer line more time', () => expect(readingTime('a'.repeat(120), 'it')).toBeGreaterThan(readingTime('a'.repeat(40), 'it')));
 });

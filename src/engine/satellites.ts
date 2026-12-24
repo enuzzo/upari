@@ -1,4 +1,5 @@
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Points, ShaderMaterial, Vector3 } from 'three';
+import { AdditiveBlending, BufferAttribute, BufferGeometry, LineLoop, Points, ShaderMaterial, Vector3 } from 'three';
+import { DOT } from './pixel';
 import { hexToLinear } from './palettes';
 import { fresh } from './fresh';
 
@@ -58,7 +59,7 @@ export async function loadSatellites(name = 'satellites', colors: string[] = KIN
   const material = new ShaderMaterial({
     uniforms: {
       uMinutes: { value: 0 }, uGmst: { value: 0 }, uSun: { value: new Vector3(1, 0, 0) }, uOpacity: { value: 0 },
-      uPixelRatio: { value: Math.min(devicePixelRatio, 2) }, uMu: { value: MU }, uPlain: { value: name === 'satellites' ? 0 : 1 },
+      uPixelRatio: DOT, uMu: { value: MU }, uPlain: { value: name === 'satellites' ? 0 : 1 },
     },
     vertexShader: /* glsl */ `
       attribute vec4 el0; // a (Earth radii), e, i, node
@@ -116,5 +117,24 @@ export async function loadSatellites(name = 'satellites', colors: string[] = KIN
   points.frustumCulled = false;
   points.renderOrder = 4;
   points.visible = false;
+  if (name === 'satellites') {
+    // The orbit where a satellite keeps pace with the ground below: 42 164 km from the centre of the Earth.
+    const ring = new LineLoop(new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(
+      Array.from({ length: 360 }, (_, k) => [Math.cos(k * Math.PI / 180) * 6.6107, 0, Math.sin(k * Math.PI / 180) * 6.6107]).flat()), 3)), new ShaderMaterial({
+      uniforms: { uOpacity: material.uniforms.uOpacity },
+      vertexShader: /* glsl */ `
+        varying float vFar;
+        void main() {
+          // It comes out only from far away, when all of it is in view.
+          vFar = smoothstep(7.0, 13.0, length(cameraPosition));
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`,
+      fragmentShader: 'uniform float uOpacity; varying float vFar; void main() { gl_FragColor = vec4(vec3(1.0, 0.42, 0.18) * 0.45 * vFar * uOpacity, 1.0); }',
+      blending: AdditiveBlending, depthWrite: false, transparent: true,
+    }));
+    ring.frustumCulled = false;
+    ring.renderOrder = 4;
+    points.add(ring);
+  }
   return { points, material, meta, base: Date.parse(meta.base) };
 }

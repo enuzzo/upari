@@ -1,4 +1,5 @@
 import { BufferAttribute, BufferGeometry, Points, ShaderMaterial, type IUniform } from 'three';
+import { DOT } from './pixel';
 
 // The Earth in miniature, for shots where the planet is a speck beside something huge (the Sun
 // to scale, the Moon's orbit): a small globe drawn as a point sprite, a constant few dozen pixels
@@ -12,7 +13,7 @@ export function createEarthRing(earth: { uDay: IUniform; uNight: IUniform; uSun:
   const geo = new BufferGeometry();
   geo.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0]), 3));
   const material = new ShaderMaterial({
-    uniforms: { uOpacity: { value: 0 }, uPixelRatio: { value: Math.min(devicePixelRatio, 2) }, uDay: earth.uDay, uNight: earth.uNight, uSun: earth.uSun },
+    uniforms: { uOpacity: { value: 0 }, uPixelRatio: DOT, uDay: earth.uDay, uNight: earth.uNight, uSun: earth.uSun },
     vertexShader: /* glsl */ `
       uniform float uPixelRatio;
       void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_PointSize = 48.0 * uPixelRatio; }`,

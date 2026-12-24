@@ -353,6 +353,37 @@ it halfway ("start with a bang, and every scene must land"):
 - The Sun is a round disc with its own glare, and the title screen opens as it rises. Light can now
   also come from behind the planet (`sun: 'night'`): flights and city air are always seen at night.
 
+Seventh round, 24 December 2026 (1.8.0), "make the opening Sun better, and the graphics of any other
+scene": every chapter was photographed at several moments, the weak ones were redrawn, the strong
+ones left alone.
+
+- **The opening Sun** rises through the air: an ember line along the horizon, a disc flattened and
+  reddened while it is low, then white with fine rays; blue air and a glint on the sea below it. The
+  bloom was rebuilt (its blur kernels had been cut short and drew boxes), and the glare is a pass of
+  its own after it.
+- **Night has light in it**: airglow, moonlit sea and air at the edge, brighter cities; stars by
+  their real magnitude and a Milky Way with its dark lanes.
+- **Data that look like what they are**: heat that shimmers in the water (marine heatwaves, corals),
+  dust in the wind, ice in plates, snow on the relief, oil as an iridescent film, the ozone map
+  fading where the polar night leaves no measurement. The effects move only the texture: colours and
+  shapes remain those of the data.
+- **The aurora** is thin folded curtains, as bright at every point as NOAA's forecast says there.
+- **Camera**: flights go where the data are strongest today (`heart` in `src/story/chapters.ts`).
+- **Phones**: points are sized by the screen (`src/engine/pixel.ts`); the same dots as on a desktop
+  used to burn the picture out. Labels stack instead of overlapping and stay clear of legend and words.
+- **The asteroid** passing by is a rock, larger than to scale: nobody has a picture of these bodies, and
+  the chapter's panel says that shape and size are imagined.
+- **Sound**: three ambiences for "The threads of the world" (a substation, a cabin, a data centre).
+- **Sturdier** (66 faults found by five testers): a missing file no longer stops the planet, a chapter
+  whose data did not come says so in one line and gives way to the next, and one that is late starts
+  its years when they can be seen. With the sound off no audio is downloaded.
+- **Every screen**: the title gives way to the words when they are long (`fit` in
+  `src/story/director.ts`), with rules for tablets, small phones and phones held sideways; the clock
+  leaves the top bar when the names of the stories need its place; Arabic reads the right way in charts
+  and panels.
+- `tools/qa/survey.mjs` photographs every chapter, random views or every entry of the exploration, and
+  counts the pixels that are not finite numbers before the bloom.
+
 Left open by the fourth round:
 
 - Done the same evening: "Who knocks" is daily. The workflow runs
@@ -360,8 +391,8 @@ Left open by the fourth round:
   cache; the committed day is the fallback when a source fails.
 - The texts of the new chapters in Chinese, Japanese, Korean, Arabic, Hindi and Russian
   await a native review, like the rest of those dictionaries.
-- New sounds for the machine (a power-grid hum, a cabin in flight, a data centre): the
-  chapters reuse the city, sky, station and wind ambiences.
+- [x] New sounds for the machine (a power-grid hum, a cabin in flight, a data centre): done in the
+  seventh round.
 - An idea from watched.earth: "the satellites that passed over you this week", from the
   place the visitor chose in Your place.
 - Submarine cables: TeleGeography's map is CC BY-NC-SA, to be checked before using it.

@@ -1,4 +1,5 @@
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Points, ShaderMaterial, Vector3 } from 'three';
+import { DOT } from './pixel';
 import { lonLatToVec } from './astro';
 
 // The falls of the fireballs whose velocity before entry is known (about a third of them):
@@ -38,7 +39,7 @@ export function createMeteors(list: Fireball[]) {
   const material = new ShaderMaterial({
     uniforms: {
       uClock: { value: 0 }, uReplay: { value: 13 }, uOpacity: { value: 0 }, uTime: { value: 0 },
-      uLoop: { value: -1 }, uPixelRatio: { value: Math.min(devicePixelRatio, 2) },
+      uLoop: { value: -1 }, uPixelRatio: DOT,
     },
     vertexShader: /* glsl */ `
       attribute vec4 fall; // along the fall 0 top .. 1 burst, place in the replay, size, index

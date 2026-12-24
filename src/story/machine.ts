@@ -231,7 +231,7 @@ export const MACHINE: Chapter[] = titled([
     id: 'centrali',
     credit: ['wri'],
     kind: 'inventory',
-    mood: 'curious', sound: 'city',
+    mood: 'curious', sound: 'grid',
     look: { sun: 'studio', clouds: 0, dim: 0.76, desat: 0.75, night: 0, atmo: 0.7, spots: 'plants', spotReplay: 5, bloom: 1.15 },
     duration: 32, hero: 0,
     legend: fuelLegend,
@@ -282,7 +282,7 @@ export const MACHINE: Chapter[] = titled([
     id: 'rotteaeree',
     credit: ['openflights', 'wdi'],
     kind: 'inventory',
-    mood: 'open', sound: 'sky',
+    mood: 'open', sound: 'cabin',
     // Always at night: over a sunlit ocean the routes would drown in the glare.
     look: { sun: 'night', clouds: 0.2, night: 1, dim: 0.55, desat: 0.45, airways: 1, airReplay: 6, bloom: 0.9 },
     duration: 33, hero: 0,
@@ -336,7 +336,8 @@ export const MACHINE: Chapter[] = titled([
           say: t.rotteaeree.lonely({ n: num(lonely), share: num(lonely / a.airports.length * 100) }),
         },
         {
-          shot: { lon: (far.a.lon + far.b.lon) / 2 + (Math.abs(far.a.lon - far.b.lon) > 180 ? 180 : 0), lat: (far.a.lat + far.b.lat) / 2, dist: 3.6 }, seconds: 4.3, drift: 0.8, hold: 2,
+          shot: { lon: (far.a.lon + far.b.lon) / 2 + (Math.abs(far.a.lon - far.b.lon) > 180 ? 180 : 0), lat: (far.a.lat + far.b.lat) / 2, dist: 3.3 }, seconds: 4.3, drift: 0.8, hold: 2,
+          look: { airFar: 1 }, keep: true,
           say: t.rotteaeree.far({ a: far.a.city, b: far.b.city, km: num(far.km) }),
           badges: [far.a, far.b].map((x) => ({ lon: x.lon, lat: x.lat, altKm: 0, title: x.city, sub: x.iata })),
         },
@@ -431,10 +432,11 @@ export const MACHINE: Chapter[] = titled([
     id: 'rete',
     credit: ['telegeography', 'wdi'],
     kind: 'inventory',
-    mood: 'curious', sound: 'station',
+    mood: 'curious', sound: 'servers',
     // Not shares on a map: the threads themselves. Every cable lights up in the year it went
     // into service, and pulses run along it.
-    look: { sun: 'studio', clouds: 0, dim: 0.9, desat: 0.85, night: 0, atmo: 0.6, cables: 1, years: [1990, 2026], yearSeconds: 8, bloom: 1.3 },
+    // By night, with the cities it joins alight.
+    look: { sun: 'night', clouds: 0, dim: 0.3, desat: 0.3, night: 0.75, atmo: 0.8, cables: 1, years: [1990, 2026], yearSeconds: 8, bloom: 1.1 },
     duration: 30, hero: 1, clock: 'year',
     narrate: async (g) => {
       const n = await net(g);
@@ -486,7 +488,7 @@ export const MACHINE: Chapter[] = titled([
     id: 'sonde',
     credit: ['dshield', 'dbip', 'cisa'],
     kind: 'observed',
-    mood: 'grave', sound: 'station',
+    mood: 'grave', sound: 'servers',
     look: { style: 'blueprint', sun: 'studio', clouds: 0, night: 0, stars: 0.8, atmo: 0.5, spots: 'scans', spotReplay: 6, bloom: 1.35 },
     duration: 22, hero: 0,
     narrate: async () => {
@@ -520,9 +522,9 @@ export const MACHINE: Chapter[] = titled([
     id: 'guerra',
     credit: ['dcid', 'naturalEarth'],
     kind: 'inventory',
-    mood: 'grave', sound: 'station',
+    mood: 'grave', sound: 'servers',
     // Twenty years of cyber incidents between rival states, from the one that started each to the one it hit.
-    look: { sun: 'studio', clouds: 0, dim: 0.93, desat: 0.92, night: 0, stars: 0.7, atmo: 0.45, strikes: 1, years: [2000, 2021], yearSeconds: 10, bloom: 1.45 },
+    look: { sun: 'night', clouds: 0, dim: 0.3, desat: 0.5, night: 0.6, stars: 0.7, atmo: 0.7, strikes: 1, years: [2000, 2021], yearSeconds: 10, bloom: 1.15 },
     duration: 40, impact: 'soft', hero: 0, clock: 'year',
     legend: strikeLegend,
     narrate: async (g) => {

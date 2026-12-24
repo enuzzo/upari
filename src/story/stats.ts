@@ -35,9 +35,10 @@ async function scan(globe: Globe, id: DataId, visit: (lon: number, lat: number, 
 
 let land: Promise<Sampler> | null = null;
 function landSampler(globe: Globe): Promise<Sampler> {
-  land ??= new Promise((resolve) => {
+  land ??= new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(Sampler.fromImage(img, 1440));
+    img.onerror = () => { land = null; reject(new Error('no relief')); };
     img.src = 'earth/relief-4k.webp';
   });
   void globe;
@@ -50,7 +51,8 @@ export const stats = {
     const f = globe.flowSampler('wind')!;
     let best: Extreme = { lon: 0, lat: 0, value: 0 };
     for (let lat = -70; lat <= 70; lat += 0.5) for (let lon = -180; lon < 180; lon += 0.5) {
-      const [r, g] = f.s.read(lon, lat);
+      const [r, g, known] = f.s.read(lon, lat);
+      if (known < 0.5) continue;
       const kmh = Math.hypot((r - 0.5) * 2 * f.scale, (g - 0.5) * 2 * f.scale) * 3.6;
       if (kmh > best.value) best = { lon, lat, value: kmh };
     }

@@ -2,7 +2,7 @@ import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RGBAFormat, Repeat
 import { PALETTES, paletteTexture, type Stop } from './palettes';
 import { t } from '../i18n';
 import { num } from '../i18n/format';
-import { fresh } from './fresh';
+import { fresh, getJson } from './fresh';
 
 export type DataId = 'chlorophyll' | 'sst' | 'anomaly' | 'rain' | 'ice' | 'ndvi' | 'aerosol' | 'coral' | 'forest'
   | 'ozone' | 'no2' | 'snow' | 'so2' | 'aurora' | 'ships' | 'built' | 'sealevel' | 'waves' | 'mangroves' | 'bii' | 'nightlights' | 'ims' | 'lightning' | 'mhw' | 'odiac' | 'acid' | 'carbon';
@@ -26,7 +26,7 @@ export interface DataDef {
   palette: Stop[];
   /** x: lit by the sun, y: glow (emissive), z: mask (0 any, 1 ocean, 2 land), w: drawn above clouds. */
   style: [number, number, number, number];
-  /** Surface effect: 1 draws rain as falling streaks, 2 forest loss by year, 3 aurora (only in the dark). */
+  /** Surface effect: 1 draws rain as falling streaks, 2 forest loss by year, 3 aurora (only in the dark), 4 heat in the water, 5 dust in the wind, 6 edges of the polar night faded, 7 plates of ice, 8 snow on the relief. */
   fx?: number;
   /** Frames per second of a series, and seconds to rest on the last frame. */
   fps?: number;
@@ -57,7 +57,7 @@ export const DATA: Record<DataId, DataDef> = {
     format: (x) => (x < 0.1 ? t.data.rainTrace : t.data.rain(num(x, 1))),
   },
   ice: {
-    palette: PALETTES.ice, style: [0.8, 0.05, 1, 0], fps: 2.6, hold: 2.5,
+    palette: PALETTES.ice, style: [0.8, 0.05, 1, 0], fx: 7, fps: 2.6, hold: 2.5,
     decode: lin, format: (x) => t.data.ice(num(x)),
   },
   ndvi: {
@@ -65,7 +65,7 @@ export const DATA: Record<DataId, DataDef> = {
     decode: lin, format: (x) => (x < 0.15 ? t.data.bare : t.data.ndvi(num(x, 2))),
   },
   coral: {
-    palette: PALETTES.coral, style: [0.35, 0.5, 1, 0], fps: 1.4, hold: 2.5,
+    palette: PALETTES.coral, style: [0.35, 0.5, 1, 0], fx: 4, fps: 1.4, hold: 2.5,
     decode: lin, format: (x) => (x < 1 ? t.data.noStress : t.data.coral(num(x, 1))),
   },
   forest: {
@@ -73,11 +73,11 @@ export const DATA: Record<DataId, DataDef> = {
     decode: (v) => 2000 + Math.round(v * 25.5), format: (x) => t.data.forest(x),
   },
   aerosol: {
-    palette: PALETTES.aerosol, style: [0.2, 0.08, 0, 1], fps: 1.4, hold: 2.5,
+    palette: PALETTES.aerosol, style: [0.2, 0.08, 0, 1], fx: 5, fps: 1.4, hold: 2.5,
     decode: lin, format: (x) => t.data.aerosol(num(x, 2)),
   },
   ozone: {
-    palette: PALETTES.ozone, style: [0.35, 0.3, 0, 1], fps: 1.4, hold: 2.5,
+    palette: PALETTES.ozone, style: [0.35, 0.3, 0, 1], fx: 6, fps: 1.4, hold: 2.5,
     decode: lin, format: (x) => t.data.ozone(num(x)),
   },
   no2: {
@@ -85,12 +85,12 @@ export const DATA: Record<DataId, DataDef> = {
     decode: (v, m) => Math.pow(10, lin(v, m)), format: (x) => t.data.no2(num(x / 1e15, 1)),
   },
   snow: {
-    palette: PALETTES.snow, style: [0.95, 0.04, 2, 0], fps: 1.4, hold: 2.5,
+    palette: PALETTES.snow, style: [0.95, 0.04, 2, 0], fx: 8, fps: 1.4, hold: 2.5,
     decode: lin, format: (x) => (x < 5 ? t.data.noSnow : t.data.snow(num(x))),
   },
   mhw: {
     // Categories of Hobday et al.: 0 none, then 1 moderate ... 4 extreme, as quarters.
-    palette: PALETTES.mhw, style: [0.2, 0.6, 1, 0],
+    palette: PALETTES.mhw, style: [0.2, 0.6, 1, 0], fx: 4,
     decode: (v) => Math.round(v * 4), format: (x) => t.data.mhw[Math.max(0, Math.min(4, x))],
   },
   odiac: {
@@ -177,6 +177,13 @@ export function loadTexture(url: string, opts: { mipmaps?: boolean; repeat?: boo
   });
 }
 
+/** One flat colour, where a picture did not arrive. */
+export function plainTexture(r: number, g: number, b: number): Texture {
+  const t = new DataTexture(new Uint8Array([r, g, b, 255]), 1, 1, RGBAFormat);
+  t.needsUpdate = true;
+  return t;
+}
+
 /** A large image decoded off the main thread (flipped here: WebGL ignores flipY for bitmaps). */
 export async function loadBitmapTexture(url: string, anisotropy = 1): Promise<Texture> {
   const res = await fetch(url);
@@ -243,7 +250,7 @@ export class LayerStore {
     let p = this.cache.get(id);
     if (!p) {
       p = id === 'aurora' ? this.aurora() : (async () => {
-        const meta: LayerMeta = await (await fetch(fresh(`layers/${id}.json`))).json();
+        const meta: LayerMeta = await getJson(fresh(`layers/${id}.json`));
         const files = meta.frames ? meta.frames.map((f) => f.file) : [`${id}.png`];
         const split = !!meta.frames?.[0]?.conf;
         const [tex, conf] = await Promise.all([
@@ -274,7 +281,7 @@ export class LayerStore {
    * with no cookies), and fall back to the copy of this morning when it does not answer.
    */
   private async aurora() {
-    const meta: LayerMeta & { kp?: { now: number; max24h: number } | null } = await (await fetch(fresh('layers/aurora.json'))).json();
+    const meta: LayerMeta & { kp?: { now: number; max24h: number } | null } = await getJson(fresh('layers/aurora.json'));
     try {
       const res = await fetch('https://services.swpc.noaa.gov/json/ovation_aurora_latest.json', { signal: AbortSignal.timeout(8000), credentials: 'omit', referrerPolicy: 'no-referrer' });
       const d = await res.json() as { 'Forecast Time': string; coordinates: [number, number, number][] };

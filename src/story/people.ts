@@ -206,7 +206,7 @@ export const PEOPLE: Chapter[] = titled([
       };
     },
     beats: async () => [
-      { shot: { lon: 24, lat: 38, dist: 2.4 }, seconds: 4, drift: 1.4, hold: 2 },
+      { shot: { lon: 14, lat: 40, dist: 1.5 }, seconds: 4, drift: 1.4, hold: 2 },
       { shot: { lon: 100, lat: 30, dist: 2.7 }, seconds: 4, drift: 2, part: 1 },
     ],
   },
@@ -708,7 +708,8 @@ export const PEOPLE: Chapter[] = titled([
     // No sound and no music swell: the dots are people killed.
     mood: 'grave',
     look: { ...LOOK, dim: 0.62, desat: 0.85, spots: 'conflicts', spotReplay: 8, bloom: 0.8 },
-    duration: 14, impact: 'none', chart: 'conflicts',
+    // The places first, one by one; the count of the years when they have all been seen.
+    duration: 25, impact: 'none', chart: 'conflicts', chartAfter: 20,
     narrate: async () => {
       const c = await conflicts();
       return t.guerre.narrate({ year: c.latest, deaths: num(Math.round(c.year.best / 1000) * 1000), countries: c.countries });
@@ -726,6 +727,10 @@ export const PEOPLE: Chapter[] = titled([
         source: t.guerre.source,
       };
     },
-    beats: async () => [{ shot: { lon: 30, lat: 18, dist: 3.0 }, drift: 0.5 }],
+    beats: async () => [
+      { shot: { lon: 32, lat: 26, dist: 2.5 }, drift: 0.6, hold: 3 },
+      { shot: { lon: 24, lat: 10, dist: 1.6 }, seconds: 5.5, drift: 0.5, hold: 0.6 },
+      { shot: { lon: 34, lat: 20, dist: 3.4 }, seconds: 4.5, drift: 0.5, frameShift: 0.1 },
+    ],
   },
 ]);

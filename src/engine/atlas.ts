@@ -2,12 +2,14 @@ import {
   AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, DataTexture, FloatType, LineSegments, NearestFilter, Points,
   RGFormat, RedFormat, ShaderMaterial, Vector3, ClampToEdgeWrapping, type Texture,
 } from 'three';
+import { DOT } from './pixel';
 import { lonLatToVec } from './astro';
 import { paletteTexture, type Stop } from './palettes';
 import { countryAt, loadCountries, type Country } from '../story/geo';
 import { t } from '../i18n';
 import { countryName } from '../i18n/regions';
 import type { PulsePlace } from './pulse';
+import { getBuffer, getJson } from './fresh';
 
 // The people of the planet, from verified snapshots: World Bank WDI (CC BY 4.0, which
 // distributes UN WPP, UN IGME and ILO series), UNHCR asylum applications (CC BY 4.0) and
@@ -186,13 +188,14 @@ export class Atlas {
     return this.loading;
   }
 
-  get ready() { return !!this.idMap; }
+  /** Everything it draws is there: set last, so a file that is missing leaves it false. */
+  ready = false;
 
   private async build() {
-    const get = async (f: string) => (await fetch(`statistics/${f}`)).json();
+    const get = (f: string) => getJson(`statistics/${f}`);
     const [world, health, electricity, asylum, countries, dust] = await Promise.all([
       get('world.json'), get('health.json'), get('electricity.json'), get('asylum.json'), loadCountries(),
-      fetch('statistics/dust.bin').then((r) => r.arrayBuffer()),
+      getBuffer('statistics/dust.bin'),
     ]);
     this.years = world.years;
     // Natural Earth names are Italian; prefer them for the places the borders know.
@@ -225,6 +228,7 @@ export class Atlas {
       const made = this.makeFlows(all.relations, (r) => REGION_COLORS[all.region[r.origin]] ?? [0.9, 0.9, 0.9]);
       this.flowsAll = made.points; this.arcsAll = made.arcs;
     }
+    this.ready = true;
   }
 
   /**
@@ -292,7 +296,8 @@ export class Atlas {
     let t = this.textures.get(id);
     if (t) return t;
     const data = new Float32Array(SLOTS * this.years.length * 2);
-    const s = this.series.get(id)!;
+    // An optional indicator that did not arrive has no value anywhere.
+    const s = this.series.get(id) ?? {};
     for (const [code, slot] of this.slots) {
       const row = s[code];
       if (!row) continue;
@@ -384,7 +389,7 @@ export class Atlas {
   /** Mean over countries weighted by their population that year: the value for the world's people. */
   worldMean(id: AtlasId, year: number): number | null {
     const y = Math.round(year) - this.years[0];
-    const pop = this.series.get('population')!, s = this.series.get(id)!;
+    const pop = this.series.get('population')!, s = this.series.get(id) ?? {};
     let sum = 0, w = 0;
     for (const [code, row] of Object.entries(s)) {
       const v = row[y], p = pop[code]?.[y];
@@ -462,7 +467,7 @@ export class Atlas {
     g.setAttribute('rank', new BufferAttribute(rank, 1));
     const popTex = this.values('population');
     const material = new ShaderMaterial({
-      uniforms: { uPop: { value: popTex }, uShare: { value: popTex as Texture }, uShareOn: { value: 0 }, uRest: { value: 0.16 }, uYear: { value: 0 }, uYears: { value: this.years.length }, uOpacity: { value: 0 }, uScale: { value: PEOPLE_PER_DOT }, uPixelRatio: { value: Math.min(devicePixelRatio, 2) } },
+      uniforms: { uPop: { value: popTex }, uShare: { value: popTex as Texture }, uShareOn: { value: 0 }, uRest: { value: 0.16 }, uYear: { value: 0 }, uYears: { value: this.years.length }, uOpacity: { value: 0 }, uScale: { value: PEOPLE_PER_DOT }, uPixelRatio: DOT },
       vertexShader: /* glsl */ `
         attribute float slot, rank;
         uniform sampler2D uPop;
@@ -603,7 +608,7 @@ export class Atlas {
     g.setAttribute('phase', new BufferAttribute(new Float32Array(phase), 1));
     g.setAttribute('tint', new BufferAttribute(new Float32Array(color), 3));
     const material = new ShaderMaterial({
-      uniforms: { uCounts: { value: countTex }, uYear: { value: 0 }, uYears: { value: this.years.length }, uTime: { value: 0 }, uOpacity: { value: 0 }, uPixelRatio: { value: Math.min(devicePixelRatio, 2) } },
+      uniforms: { uCounts: { value: countTex }, uYear: { value: 0 }, uYears: { value: this.years.length }, uTime: { value: 0 }, uOpacity: { value: 0 }, uPixelRatio: DOT },
       vertexShader: /* glsl */ `
         attribute vec3 dest, tint;
         attribute float rel, k, phase;

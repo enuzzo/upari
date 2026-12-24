@@ -42,6 +42,8 @@
     <div class="top-actions">
       <form class="search" id="search" role="search" autocomplete="off">
         <input id="search-input" type="search" data-t-placeholder="page.search" data-t-aria="page.search" enterkeyhint="search" spellcheck="false" />
+        <!-- With two fields a form is sent by Enter only if it has a button to send it. -->
+        <button class="sr-only" type="submit" tabindex="-1" data-t="page.search"></button>
         <div class="search-panel">
           <p class="search-note" id="search-note" aria-live="polite"></p>
           <ol class="search-results" id="search-results"></ol>
@@ -84,9 +86,10 @@
   </section>
 
   <!-- Before and after: drag the line (src/story/explore.ts). -->
-  <div class="swipe" id="swipe" aria-hidden="true">
+  <div class="swipe" id="swipe">
     <i class="swipe-line"></i>
     <button class="swipe-handle" id="swipe-handle" data-t-aria="explore.compare"></button>
+    <button class="icon-btn swipe-close" id="swipe-close" data-t-aria="page.close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <span class="swipe-label swipe-a" id="swipe-a"></span><span class="swipe-label swipe-b" id="swipe-b"></span>
   </div>
 

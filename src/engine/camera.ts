@@ -59,6 +59,8 @@ export class CameraRig {
   get altitudeKm() { return this.dist * 6371; }
   get busy() { return !!this.flight || !!this.focus; }
   get focused() { return !!this.focus; }
+  /** Where the camera is going, or where it is when it is not flying. */
+  get destination(): Required<Shot> { return this.flight?.to ?? this.current(); }
 
   /**
    * Fly to a moving object and stay with it: `dist` in planet radii, seen from behind

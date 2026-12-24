@@ -18,14 +18,19 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 await setLang(detect()).catch(() => setLang('en'));
 
 const canvas = $<HTMLCanvasElement>('scene');
-const globe = new Globe(canvas);
+const globe = (() => {
+  try { return new Globe(canvas); } catch (err) {
+    // No WebGL 2: the name, and why there is nothing else.
+    document.querySelector('.intro-line')!.textContent = t.page.noWebgl;
+    $('veil').classList.add('named', 'alone');
+    throw err;
+  }
+})();
 const director = new Director(globe);
 const sound = new Sound();
 const explorer = new Explorer(globe, director);
-// Back to the story: the panel gives way.
-$('play-btn').addEventListener('click', () => { if (director.playing) explorer.toggle(false); });
-$('stories').addEventListener('click', () => explorer.toggle(false));
-$('next-story').addEventListener('click', () => explorer.toggle(false));
+// Back to the story, from wherever a chapter starts: what was open over the planet gives way.
+director.onStart = () => { explorer.leave(); closeCountry(); };
 let started = false;
 
 const soundBtn = $('sound-btn');
@@ -48,18 +53,17 @@ function soundOf(): { ambience: Ambience | null; mood: Mood } {
 
 async function boot() {
   const bar = $('loader-bar');
-  $('start-btn').setAttribute('disabled', '');
-  $('people-btn').setAttribute('disabled', '');
-  $('nature-btn').setAttribute('disabled', '');
-  $('explore-btn').setAttribute('disabled', '');
-  $('sky-btn').setAttribute('disabled', '');
-  $('machine-btn').setAttribute('disabled', '');
+  const buttons = document.querySelectorAll('.intro-actions button');
+  buttons.forEach((b) => b.setAttribute('disabled', ''));
+  // On a slow line the name does not wait for the planet.
+  setTimeout(() => $('veil').classList.add('named'), 1800);
   await globe.init((p) => (bar.style.width = `${Math.round(p * 100)}%`));
   // The planet is already where it will stay: it does not slide in, it comes out of the dark,
   // while the sharper textures arrive. Shaders are compiled first, behind the black.
   // Low over the sleeping cities, looking to where the dawn is about to break.
-  globe.rig.setFrameShift(0.1, true);
-  globe.rig.cutTo(sunriseShot(globe, -5));
+  // On a phone held upright the dawn breaks above the name, clear of the words.
+  titleShift();
+  globe.rig.cutTo(sunriseShot(globe, -6.2));
   // The orbit goes east: whoever stays on the title sees the Sun come up.
   globe.rig.drift = 0.2;
   globe.setLook({ sun: 'real', clouds: 1, night: 1, exposure: 0.95 });
@@ -71,27 +75,29 @@ async function boot() {
   document.body.classList.add('ready');
   // The words follow the first light.
   setTimeout(() => $('veil').classList.add('shown'), 900);
-  setTimeout(() => {
-    $('start-btn').removeAttribute('disabled');
-    $('people-btn').removeAttribute('disabled');
-    $('nature-btn').removeAttribute('disabled');
-    $('explore-btn').removeAttribute('disabled');
-    $('sky-btn').removeAttribute('disabled');
-    $('machine-btn').removeAttribute('disabled');
-  }, 900);
+  setTimeout(() => buttons.forEach((b) => b.removeAttribute('disabled')), 900);
   if (kiosk) setTimeout(() => begin('pianeta'), 9000);
   // A shared link opens the explorer on what it showed.
   if (/^#[a-z]+/.test(location.hash)) setTimeout(() => { begin(null); explorer.restore(location.hash); }, 700);
   // Warm the first chapters while the title is on screen.
-  void globe.prepare({ flow: 'wind' });
+  void globe.prepare({ flow: 'wind' }).catch(() => {});
 }
 
+/** Where the planet of the title is; a phone turned on its side while it shows is framed again. */
+function titleShift() { if (!started) globe.rig.setFrameShift(globe.rig.portrait ? 0.27 : 0.1, true); }
+addEventListener('resize', titleShift);
+
 function begin(story: string | null, chapter = 0) {
-  if (started) return;
+  // Not before the planet is there: a key pressed on the black page would start it unseen.
+  if (started || !document.body.classList.contains('ready')) return;
   started = true;
+  // The second half of a double click would land on the planet and pause the story.
+  $('veil').style.pointerEvents = 'auto';
+  setTimeout(() => { $('veil').style.pointerEvents = ''; }, 700);
   sound.start();
   $('veil').classList.add('gone');
   document.body.classList.add('started');
+  fitTop();
   globe.rig.setFrameShift(0.14);
   if (story) {
     director.setStory(story);
@@ -100,8 +106,8 @@ function begin(story: string | null, chapter = 0) {
     director.setPlaying(false);
     globe.rig.drift = 0;
     $('caption').classList.add('hidden');
-    globe.rig.flyTo({ lon: 12, lat: 38, dist: 2.6 });
     explorer.toggle(true);
+    void globe.rig.flyTo({ lon: 12, lat: 38, dist: 2.6 });
     $('hint').classList.add('on');
     setTimeout(() => $('hint').classList.remove('on'), 6000);
   }
@@ -152,8 +158,12 @@ $('machine-btn').addEventListener('click', () => begin('macchina'));
 $('money-btn').addEventListener('click', () => begin('denaro'));
 $('explore-btn').addEventListener('click', () => begin(null));
 $('brand').addEventListener('click', () => { if (started) director.go(0); });
-$('zoom-in').addEventListener('click', () => globe.rig.zoomBy(0.5));
-$('zoom-out').addEventListener('click', () => globe.rig.zoomBy(2));
+const zoom = (k: number) => { director.steered = true; globe.rig.zoomBy(k); };
+$('zoom-in').addEventListener('click', () => zoom(0.5));
+$('zoom-out').addEventListener('click', () => zoom(2));
+$('layers-btn').addEventListener('click', () => { if (started) explorer.toggle(); else begin(null); });
+// A second link pasted in the same tab.
+addEventListener('hashchange', () => { if (/^#[a-z]+/.test(location.hash)) { begin(null); if (started) explorer.restore(location.hash); } });
 $('fs-btn').addEventListener('click', () => toggleFullscreen());
 $('credits-btn').addEventListener('click', () => $('credits').classList.add('on'));
 $('credits-close').addEventListener('click', () => $('credits').classList.remove('on'));
@@ -183,7 +193,7 @@ for (const code of LANGS) {
   b.lang = code;
   b.setAttribute('role', 'option');
   b.textContent = NATIVE[code];
-  b.addEventListener('click', () => { showMenu(false); if (code !== lang) void setLang(code as Lang, true); });
+  b.addEventListener('click', () => { showMenu(false); if (code !== lang) setLang(code as Lang, true).catch(() => {}); });
   li.appendChild(b);
   langList.appendChild(li);
 }
@@ -195,6 +205,8 @@ addEventListener('click', (e) => { if (!langMenu.contains(e.target as Node)) sho
 
 const search = initSearch((p: Place) => {
   if (!started) begin(null);
+  // On a phone the panel covers the planet, and the place with it.
+  if (innerWidth <= 720) explorer.toggle(false);
   director.showPlace(p.lon, p.lat, p.name, p.context);
   globe.rig.drift = 0;
   const { dist, tilt } = framing(p);
@@ -212,11 +224,12 @@ addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { closeCountry(); $('credits').classList.remove('on'); closeAbout(); closeClasse(); showMenu(false); director.closeDrawer(); search.close(); explorer.toggle(false); return; }
   if (e.key === '/') { e.preventDefault(); search.open(); return; }
   if (!started) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); begin('pianeta'); } return; }
-  if (e.key === ' ') { e.preventDefault(); director.setPlaying(!director.playing); if (director.playing) explorer.toggle(false); }
+  if (e.key === ' ') { e.preventDefault(); director.setPlaying(!director.playing); }
   // Shift with the arrows turns the planet anywhere; in Esplora the arrows alone do.
   else if (e.key.startsWith('Arrow') && (e.shiftKey || explorer.isOpen)) {
     e.preventDefault();
     const d = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, 8], ArrowDown: [0, -8] }[e.key] ?? [0, 0];
+    director.steered = true;
     globe.rig.turnBy(d[0], d[1]);
   }
   else if (e.key === 'ArrowRight') director.next();
@@ -229,8 +242,8 @@ addEventListener('keydown', (e) => {
   else if (e.key === 'l' || e.key === 'L') explorer.toggle();
   else if (e.key === 'p' || e.key === 'P') void postcard();
   else if (e.key === 'i' || e.key === 'I') { if (director.drawerOpen) director.closeDrawer(); else void director.openDrawer(); }
-  else if (e.key === '+' || e.key === '=') globe.rig.zoomBy(0.6);
-  else if (e.key === '-') globe.rig.zoomBy(1.6);
+  else if (e.key === '+' || e.key === '=') zoom(0.6);
+  else if (e.key === '-') zoom(1.6);
 });
 
 /** What is at the centre of the planet on screen, said aloud for screen readers. */
@@ -311,7 +324,18 @@ function showClock() {
 }
 
 /** Text blocks that read right to left in Arabic. The legends keep their left-to-right scale. */
-const BLOCKS = ['caption', 'drawer', 'explore', 'credits', 'about', 'intro', 'search', 'telemetry', 'hint', 'anchors', 'probe', 'clock', 'data-clock'];
+const BLOCKS = ['caption', 'drawer', 'explore', 'credits', 'about', 'intro', 'search', 'telemetry', 'hint', 'anchors', 'probe', 'clock', 'data-clock', 'chart-cap'];
+
+/** The top bar holds the names of the stories, the clock and the buttons: the clock goes first when
+ *  they do not fit, then the names scroll. */
+function fitTop() {
+  const top = document.querySelector('.top')!, stories = $('stories');
+  top.classList.remove('no-clock');
+  if (document.body.classList.contains('started') && stories.scrollWidth > stories.clientWidth + 1) top.classList.add('no-clock');
+  stories.querySelector('.current')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+addEventListener('resize', fitTop);
+void document.fonts.ready.then(fitTop);
 
 /** Every word of the page in the language of the moment. */
 function applyPage() {
@@ -347,6 +371,7 @@ function applyPage() {
     b.setAttribute('aria-selected', String(b.dataset.lang === lang));
   });
   for (const id of BLOCKS) $(id).dir = t.lang.dir;
+  fitTop();
   showSound(sound.enabled);
   showClock();
 }
@@ -355,13 +380,26 @@ onLang(() => {
   applyPage();
   director.relabel();
   explorer.relabel();
+  fitTop();
 });
 
 boot().catch((err) => {
   console.error(err);
   $('loader-bar').style.width = '100%';
   document.querySelector('.intro-line')!.textContent = t.page.noWebgl;
-  $('veil').classList.add('shown');
+  $('veil').classList.add('named', 'alone');
+});
+
+// The graphics may be taken away (a driver, a phone short of memory): the story waits, and if they do
+// not come back the page opens again. Once a minute at most.
+canvas.addEventListener('webglcontextlost', () => {
+  director.setPlaying(false);
+  const back = setTimeout(() => {
+    let last = 0;
+    try { last = Number(sessionStorage.getItem('upari.reload')); sessionStorage.setItem('upari.reload', String(Date.now())); } catch { return; }
+    if (Date.now() - last > 60000) location.reload();
+  }, 5000);
+  canvas.addEventListener('webglcontextrestored', () => clearTimeout(back), { once: true });
 });
 
 if (import.meta.env.DEV) Object.assign(window, { upari: { globe, director, sound, probeEl: probe, jump: (i: number, story?: string) => { begin(story ?? director.story.id); if (story) director.setStory(story); void director.go(i); }, advance: async (sec: number) => { for (let t = 0; t < sec; t += 1 / 30) { globe.tick(1 / 30); if (Math.round(t * 30) % 15 === 0) await new Promise((r) => setTimeout(r, 0)); } } } });

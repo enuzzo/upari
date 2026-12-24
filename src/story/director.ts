@@ -27,10 +27,26 @@ const FLIGHT = 4;
 /** Seconds for the words of a chapter to leave, before those of the next one come. */
 const PAUSE = 1.1;
 const wait = (seconds: number) => new Promise<void>((r) => setTimeout(r, seconds * 1000));
+/** Seconds a chapter without its data stays, before the story goes on. */
+const MISSING = 6;
 /** How bright the sound that brings a chapter in is. */
 export const FORCE = { none: 0, soft: 0.45, full: 1 } as const;
 
-interface Anchor { el: HTMLElement; lon: number; lat: number; alt: number; follow?: 'iss' }
+/** `seq`: its place from top to bottom among the others, kept until it is clearly another one. */
+interface Anchor { el: HTMLElement; lon: number; lat: number; alt: number; follow?: 'iss'; push: number; seq: number }
+
+/** Marks that close stay with the word before them, marks that open with the word after: no line starts with a comma. */
+function glued(segments: string[]): string[] {
+  const out: string[] = [];
+  let open = '';
+  for (const s of segments) {
+    if (/^[（「『《〈“‘【]+$/.test(s)) open += s;
+    else if (out.length && !open && /^[^\p{L}\p{N}\s]+$/u.test(s) && !/^[—–\-+−]/.test(s)) out[out.length - 1] += s;
+    else { out.push(open + s); open = ''; }
+  }
+  if (open) out.push(open);
+  return out;
+}
 
 /** Plays the chapters like a documentary: camera, look, narration, timing. */
 export class Director {
@@ -44,6 +60,8 @@ export class Director {
   /** The scenes of the chapter's narration, and those still to be said on the shot of now. */
   private lines: string[] = [];
   private queue: string[] = [];
+  /** The lines some shots carry with them. */
+  private says: string[] = [];
   private said = '';
   /** The moment (in the chapter's seconds) when the line on screen has been read. */
   private readUntil = 0;
@@ -53,6 +71,10 @@ export class Director {
   private following = false;
   /** The viewer left the chapter (a place search): resuming restarts it. */
   private detour = false;
+  /** The viewer has moved the camera since the story last did. */
+  steered = false;
+  /** The data of the chapter did not come: it says so, and the story goes on. */
+  private missing = false;
   /** The chapter's chart is up (some wait for the planet to speak first: `chartAfter`). */
   private chartShown = false;
   private countries: Country[] | null = null;
@@ -76,16 +98,22 @@ export class Director {
     globe.rig.onUserInput = () => {
       if (this.playing) this.setPlaying(false);
       this.following = false;
+      this.steered = true;
       globe.rig.drift = 0;
     };
+    addEventListener('resize', () => this.fit());
   }
 
   get chapters(): Chapter[] { return this.story.chapters; }
   get chapter(): Chapter | null { return this.chapters[this.index] ?? null; }
+  /** The camera is where a chapter put it, not where the viewer did. */
+  get framed() { return !!this.chapter && !this.detour && !this.steered; }
 
   /** Switch documentary: the rail shows its chapters; call go() to start it. */
   /** Called when the last chapter of a story ends, with the story that would follow. */
   onEnd: (next: Story) => void = () => {};
+  /** Called when a chapter starts: whatever was open over the planet gives way. */
+  onStart: () => void = () => {};
   /** Called when the story sets off for another chapter, with the force of its sound (0 to 1). */
   onTurn: (force: number) => void = () => {};
 
@@ -97,7 +125,10 @@ export class Director {
     this.story = story;
     this.index = -1;
     this.buildRail();
-    document.querySelectorAll<HTMLButtonElement>('#stories button').forEach((b) => b.classList.toggle('current', b.dataset.story === id));
+    document.querySelectorAll<HTMLButtonElement>('#stories button').forEach((b) => {
+      b.classList.toggle('current', b.dataset.story === id);
+      if (b.dataset.story === id) b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+    });
   }
 
   private buildStories() {
@@ -175,13 +206,15 @@ export class Director {
     const token = this.token;
     if (this.lineReady) {
       const k = this.lines.indexOf(this.said);
-      void c.narrate(this.globe).catch(() => '').then((text) => {
+      if (this.missing) this.speak(this.absent);
+      else void c.narrate(this.globe).catch(() => '').then((text) => {
         if (token !== this.token || !text) return;
         // The same scene in the new words; a line of a shot of its own waits for the next one.
         this.lines = parts(text);
         this.queue = this.queue.length ? this.lines.slice(-this.queue.length) : [];
         if (k >= 0) this.speak(this.lines[Math.min(k, this.lines.length - 1)]);
         else if (this.playing) void this.frame(c, token, Math.max(0.01, this.elapsed));
+        this.fit();
       });
       void this.hero(c, token);
     }
@@ -198,11 +231,12 @@ export class Director {
   setPlaying(v: boolean) {
     this.playing = v;
     this.showPlaying();
+    if (v && this.index < 0) { void this.go(0); return; }
     if (v && this.chapter) {
       // Resuming: back to the chapter's framing, at the moment where it stopped.
       if (this.detour) this.go(this.index);
       else if (this.elapsed > this.chapter.duration - 2 && this.lastShot) this.next();
-      else void this.frame(this.chapter, this.token, this.elapsed);
+      else if (!this.missing) void this.frame(this.chapter, this.token, this.elapsed);
     }
   }
 
@@ -222,8 +256,11 @@ export class Director {
   /** Start chapter i at a fraction of its length (a drag along its bar). */
   async goAt(i: number, f: number) {
     if (i !== this.index) {
-      await this.go(i);
-      for (let k = 0; k < 80 && !this.lineReady; k++) await new Promise((r) => setTimeout(r, 100));
+      const going = this.go(i), token = this.token;
+      await going;
+      for (let k = 0; k < 80 && !this.lineReady; k++) await wait(0.1);
+      // Another chapter was chosen meanwhile.
+      if (token !== this.token) return;
     }
     const c = this.chapter;
     if (c) this.seek(f * c.duration);
@@ -233,7 +270,7 @@ export class Director {
    *  that holds that moment (a quick flight to its shot, the rest of it, the beats after). */
   seek(t: number) {
     const c = this.chapter;
-    if (!c) return;
+    if (!c || this.missing) return;
     t = Math.min(c.duration - 0.5, Math.max(0, t));
     this.globe.shiftClocks(t - this.elapsed);
     this.elapsed = t;
@@ -252,15 +289,19 @@ export class Director {
   async go(i: number) {
     const c = this.chapters[i], g = this.globe;
     $('next-story').classList.remove('on');
+    this.onStart();
     const token = ++this.token;
     this.frameRun++;
     this.index = i;
     this.detour = false;
+    this.steered = false;
+    this.missing = false;
     this.elapsed = 0;
     this.lineReady = false;
     this.lastShot = false;
     this.lines = [];
     this.queue = [];
+    this.says = [];
     this.said = '';
     this.readUntil = 0;
     this.following = false;
@@ -281,18 +322,22 @@ export class Director {
     showChart(null);
     showProbe(false);
     const beatsJob = c.beats(g).catch(() => [] as Beat[]), textJob = c.narrate(g).catch(() => '');
-    const ready = Promise.all([g.prepare(c.look).catch(() => {}), beatsJob, textJob]);
-    await Promise.all([Promise.race([ready, wait(PATIENCE)]), wait(PAUSE)]);
-    const beats = await beatsJob;
+    let bare = false;
+    const drawn = g.prepare(c.look).then(() => true, () => { bare = true; if (token === this.token) $('legend').classList.remove('on'); return !!c.explains; });
+    const all = Promise.all([drawn, beatsJob, textJob]);
+    const inTime = await Promise.all([Promise.race([all, wait(PATIENCE)]), wait(PAUSE)]).then(([r]) => r);
     if (token !== this.token) return;
 
     g.setLook({ ...c.look });
     this.onTurn(FORCE[c.impact ?? 'full']);
 
-    this.legend(c);
-    this.chartShown = !c.chartAfter;
-    if (this.chartShown) showChart(c.chart ?? null);
-    showProbe(!!c.probe);
+    const instruments = () => {
+      if (!bare) this.legend(c);
+      this.chartShown = !c.chartAfter;
+      if (this.chartShown) showChart(c.chart ?? null);
+      showProbe(!!c.probe);
+    };
+    if (inTime) instruments();
     $('cap-num').textContent = roman(i);
     $('cap-kicker').textContent = c.kicker;
     $('cap-kind').textContent = c.kind ? t.kinds[c.kind] : '';
@@ -303,11 +348,28 @@ export class Director {
     $('cap-line').innerHTML = '';
     $('cap-hero').hidden = true;
     void cap.offsetWidth;
-    cap.classList.remove('out', 'hidden');
+    cap.classList.remove('out', 'hidden', 'missing');
+    // Past the patience the title comes anyway, with a light that says the rest is on its way.
+    cap.classList.toggle('waiting', !inTime);
+    this.fit();
 
+    const beats = await beatsJob;
+    if (token !== this.token) return;
+    this.says = beats.flatMap((b) => b.say ?? []);
     void this.frame(c, token, 0, beats);
     this.lines = parts(await textJob);
     if (token !== this.token) return;
+    if (!inTime && this.lines.length) {
+      // What was late starts from its beginning now: the years do not run where nobody sees them.
+      await Promise.race([drawn, wait(20)]);
+      if (token !== this.token) return;
+      g.setLook({ ...c.look });
+      instruments();
+    }
+    cap.classList.remove('waiting');
+    if (!this.lines.length) { this.excuse(); return; }
+    void drawn.then((ok) => { if (!ok && token === this.token) this.excuse(); });
+    this.fit();
     // The scenes that no shot claims follow one another on the first.
     const claimed = new Set(beats.map((b) => b.part));
     this.queue = this.lines.filter((_, k) => k > 0 && !claimed.has(k));
@@ -318,6 +380,44 @@ export class Director {
     void this.pin(c, token);
     void this.badges(c, token);
     void this.ahead(i, token);
+  }
+
+  /** What is said where the data are not. */
+  private get absent() { const s = t.page.nothingHere; return `${s.charAt(0).toLocaleUpperCase(t.lang.locale)}${s.slice(1)}${/^(zh|ja)$/.test(lang) ? '。' : '.'}`; }
+
+  /** The data of the chapter did not come: no scale, no date and no figure for what is not drawn. */
+  private excuse() {
+    this.missing = true;
+    this.frameRun++;
+    this.lines = [];
+    this.queue = [];
+    this.chartShown = true;
+    $('cap-hero').hidden = true;
+    this.clearAnchors();
+    $('caption').classList.add('missing');
+    $('legend').classList.remove('on');
+    showChart(null);
+    this.speak(this.absent);
+    this.lineReady = true;
+    this.lastShot = true;
+  }
+
+  /** Long words on a low screen: the title gives way until the longest line of the chapter fits. */
+  fit() {
+    const cap = $('caption'), line = $('cap-line');
+    const longest = [...this.lines, ...this.says, this.said].reduce((a, b) => (b.length > a.length ? b : a), '');
+    const ghost = line.cloneNode(false) as HTMLElement;
+    ghost.removeAttribute('id');
+    ghost.textContent = longest;
+    cap.classList.remove('tight', 'tighter');
+    line.style.display = 'none';
+    line.after(ghost);
+    // Upright the planet keeps the upper part; otherwise the words stop under the top bar.
+    const limit = this.globe.rig.portrait ? innerHeight * 0.4 : document.querySelector('.top')!.getBoundingClientRect().bottom + 4;
+    for (const size of ['tight', 'tighter']) if (cap.getBoundingClientRect().top < limit) cap.classList.add(size);
+    document.documentElement.style.setProperty('--words-top', `${Math.round(cap.getBoundingClientRect().top)}px`);
+    ghost.remove();
+    line.style.display = '';
   }
 
   /** What the next chapter needs comes in while this one plays, so that the flight there never waits. */
@@ -334,11 +434,12 @@ export class Director {
     const el = $('cap-hero');
     if (c.hero === undefined) { el.hidden = true; return; }
     const f = (await c.detail(this.globe).catch(() => null))?.facts.at(c.hero);
-    if (token !== this.token) return;
+    if (token !== this.token || this.missing) return;
     el.hidden = !f;
     if (!f) return;
     el.querySelector('span')!.textContent = f.label;
     el.querySelector('b')!.textContent = f.value;
+    this.fit();
   }
 
   /** The planet where the shot wants it on screen. */
@@ -350,7 +451,7 @@ export class Director {
   /** The labels a chapter puts on the globe. */
   private async badges(c: Chapter, token: number) {
     const list = await c.badges?.(this.globe).catch(() => []) ?? [];
-    if (token !== this.token) return;
+    if (token !== this.token || this.missing) return;
     for (const b of list) this.addBadge(b);
   }
 
@@ -366,6 +467,7 @@ export class Director {
   /** Camera choreography for a chapter. */
   private async frame(c: Chapter, token: number, from = 0, ready?: Beat[]) {
     const run = ++this.frameRun, rig = this.globe.rig;
+    this.steered = false;
     const beats = ready ?? await c.beats(this.globe).catch(() => [] as Beat[]);
     if (token !== this.token || run !== this.frameRun) return;
     const live = () => token === this.token && run === this.frameRun && this.playing;
@@ -423,7 +525,7 @@ export class Director {
       await rig.focusOn(() => ({ pos: s.position, fwd: s.velocity }), { dist: 0.000055, yaw: 28, pitch: 22 }, 11);
       if (!live()) return;
       const last = await c.arrive?.(this.globe).catch(() => '');
-      if (last && token === this.token) this.speak(last);
+      if (last && token === this.token) { this.speak(last); this.fit(); }
     }
     this.lastShot = true;
   }
@@ -438,7 +540,7 @@ export class Director {
     el.innerHTML = '';
     // Chinese and Japanese have no spaces: the words come from the segmenter.
     const words = /^(zh|ja)$/.test(lang) && 'Segmenter' in Intl
-      ? Array.from(new Intl.Segmenter(t.lang.locale, { granularity: 'word' }).segment(text), (s) => s.segment)
+      ? glued(Array.from(new Intl.Segmenter(t.lang.locale, { granularity: 'word' }).segment(text), (s) => s.segment))
       : text.split(/(\s+)/);
     let k = 0;
     for (const w of words) {
@@ -466,7 +568,7 @@ export class Director {
   private async pin(c: Chapter, token: number) {
     if (!c.pin) return;
     const p = await c.pin(this.globe).catch(() => null);
-    if (!p || token !== this.token) return;
+    if (!p || token !== this.token || this.missing) return;
     this.globe.setLook({ ...c.look, pin: { lon: p.lon, lat: p.lat } }, true);
     setTimeout(() => {
       if (token !== this.token) return;
@@ -482,6 +584,9 @@ export class Director {
   leave() {
     if (this.playing) this.setPlaying(false);
     if (!this.chapter) return;
+    // A chapter on its way in stops here.
+    this.token++;
+    this.frameRun++;
     this.detour = true;
     this.following = false;
     this.clearAnchors();
@@ -494,7 +599,10 @@ export class Director {
   /** Leave the story to show a place the viewer looked for. */
   showPlace(lon: number, lat: number, name: string, context: string) {
     this.setPlaying(false);
+    this.token++;
+    this.frameRun++;
     this.detour = true;
+    this.steered = true;
     this.following = false;
     this.clearAnchors();
     $('legend').classList.remove('on');
@@ -523,6 +631,7 @@ export class Director {
 
   private anchorStation() {
     const s = this.globe.station;
+    if (!s.known) return; // without its orbit there is no place to write it
     const el = document.createElement('div');
     el.innerHTML = '<b></b><small></small>';
     el.querySelector('b')!.textContent = t.station.name;
@@ -536,7 +645,7 @@ export class Director {
     el.style.opacity = '0';
     $('anchors').appendChild(el);
     requestAnimationFrame(() => (el.style.opacity = '1'));
-    this.anchors.push({ el, lon, lat, alt, follow });
+    this.anchors.push({ el, lon, lat, alt, follow, push: 0, seq: 1e9 });
   }
 
   private clearAnchors() {
@@ -549,9 +658,10 @@ export class Director {
 
   async openDrawer() {
     const c = this.chapter;
-    if (!c) return;
+    if (!c || this.missing) return;
+    const token = this.token;
     const d = await c.detail(this.globe).catch(() => null);
-    if (!d) return;
+    if (!d || token !== this.token) return;
     $('drawer-kicker').textContent = `${roman(this.index)} · ${c.kicker}`;
     $('drawer-title').textContent = c.title;
     $('drawer-facts').innerHTML = '';
@@ -616,7 +726,7 @@ export class Director {
       if (!li.classList.contains('scrub')) this.progress(li, Math.min(1, this.elapsed / c.duration));
       // The chapter ends when its time is over, its last shot has come and its words have been read;
       // a language that needs more words gets the seconds for them.
-      const over = this.elapsed - c.duration;
+      const over = this.elapsed - (this.missing ? MISSING : c.duration);
       if (over >= 0 && ((this.lastShot && !this.reading) || over > 25)) {
         if (this.index === this.chapters.length - 1) {
           // The end: leave the viewer free to explore, and offer the next story.
@@ -647,6 +757,7 @@ export class Director {
     }
 
     // Labels pinned to places.
+    const boxes: { a: Anchor; x: number; y: number; w: number; h: number; slide: number }[] = [];
     for (const a of this.anchors) {
       if (a.follow === 'iss') {
         a.lon = s.lon; a.lat = s.lat; a.alt = s.altKm;
@@ -657,22 +768,31 @@ export class Director {
       const p = this.globe.screenOf(v);
       a.el.style.transform = `translate(${p.x}px, ${Math.max(76, p.y)}px)`;
       // Near the right edge the words go on the other side of the point, so they stay on screen.
-      const w = (a.el.firstElementChild as HTMLElement | null)?.offsetWidth ?? 0;
-      a.el.classList.toggle('left', p.x > innerWidth * 0.76 || p.x + 44 + w > innerWidth - 12);
+      const inner = a.el.firstElementChild as HTMLElement | null, w = inner?.offsetWidth ?? 0;
+      const left = p.x > innerWidth * 0.76 || p.x + 44 + w > innerWidth - 12;
+      a.el.classList.toggle('left', left);
       // Within about 50 km the station itself is on screen: the label would sit on it.
       const onTop = a.follow === 'iss' && s.range < 0.008;
-      a.el.style.visibility = p.visible && !onTop ? 'visible' : 'hidden';
+      const shown = p.visible && !onTop;
+      a.el.style.visibility = shown ? 'visible' : 'hidden';
+      // On a phone neither side may have room for it: it slides in from the edge.
+      const x = left ? p.x - 44 - w : p.x + 44, slide = p.x < 0 || p.x > innerWidth ? 0 : Math.max(14, Math.min(innerWidth - w - 14, x)) - x;
+      if (shown && inner) boxes.push({ a, x: x + slide, slide, y: Math.max(76, p.y) - 14, w, h: inner.offsetHeight });
     }
+    this.settleLabels(boxes, dt);
 
-    this.telemetry(c, dt);
+    // A chapter left behind has nothing more to say about the planet.
+    const told = this.detour || this.missing ? null : c;
+    this.telemetry(told, dt);
+    const clock = this.missing ? undefined : this.detour ? 'data' : c?.clock;
 
-    const frame = c?.clock === 'data' ? this.globe.dataFrameTime() : null;
+    const frame = clock === 'data' ? this.globe.dataFrameTime() : null;
     const dc = $('data-clock');
-    const run = c?.clock === 'year' ? this.globe.yearRunning : null;
-    const ring = c?.clock === 'rings' ? this.globe.ringYear : null;
-    const replay = c?.clock === 'replay' && c.replay ? this.globe.spotProgress() : null;
-    const lapse = c?.clock === 'lapse' ? this.globe.timeOffset : null;
-    const pulse = c?.clock === 'pulse' ? this.globe.pulseCount : null;
+    const run = clock === 'year' ? this.globe.yearRunning : null;
+    const ring = clock === 'rings' ? this.globe.ringYear : null;
+    const replay = clock === 'replay' && c?.replay ? this.globe.spotProgress() : null;
+    const lapse = clock === 'lapse' ? this.globe.timeOffset : null;
+    const pulse = clock === 'pulse' ? this.globe.pulseCount : null;
     dc.classList.toggle('plain', !!pulse);
     // Over the planet, wherever the framing puts it.
     dc.style.setProperty('--globe-x', this.globe.rig.portrait ? '50%' : `${((0.5 + this.globe.rig.frameShift) * 100).toFixed(2)}%`);
@@ -721,5 +841,41 @@ export class Director {
       $('data-dot').style.left = `${(this.globe.dataFrameProgress() * 100).toFixed(2)}%`;
       dc.classList.add('on');
     } else dc.classList.remove('on');
+  }
+
+  /** Two places close together would print one name over the other: the lower one steps down, gently;
+   *  and no name ends up on the legend, on the date or behind the words. */
+  private settleLabels(boxes: { a: Anchor; x: number; y: number; w: number; h: number; slide: number }[], dt: number) {
+    if (!boxes.length) return;
+    // From top to bottom; two that are almost level keep the order they had, so they never cross over.
+    boxes.sort((p, q) => p.a.seq - q.a.seq || p.y - q.y);
+    for (let i = 1; i < boxes.length; i++) for (let k = i; k > 0 && boxes[k].y < boxes[k - 1].y - 12; k--) [boxes[k], boxes[k - 1]] = [boxes[k - 1], boxes[k]];
+    boxes.forEach((b, i) => { b.a.seq = i; });
+
+    const rect = (id: string, on: boolean) => (on ? $(id).getBoundingClientRect() : null);
+    const cap = $('caption');
+    const words = rect('caption', !cap.classList.contains('hidden') && !cap.classList.contains('out'));
+    const plates = [$('rail').getBoundingClientRect(), rect('legend', $('legend').classList.contains('on')), rect('data-clock', $('data-clock').classList.contains('on')), $('chart').classList.contains('on') ? document.querySelector('.ch-born')?.getBoundingClientRect() ?? null : null].filter((r) => r !== null);
+    type Box = (typeof boxes)[number];
+    const meets = (b: Box, r: DOMRect, gap = 0) => b.x < r.right && b.x + b.w > r.left && b.y + b.h + gap > r.top && b.y - gap < r.bottom;
+    const level = (b: Box, o: Box) => b.x < o.x + o.w + 10 && o.x < b.x + b.w + 10 && b.y < o.y + o.h + 8 && o.y < b.y + b.h + 8;
+    const from = boxes.map((b) => b.y);
+    boxes.forEach((b, i) => {
+      for (const o of boxes.slice(0, i)) if (level(b, o)) b.y = o.y + o.h + 8;
+      for (const r of plates) if (meets(b, r)) b.y = r.top > innerHeight / 2 ? r.top - b.h - 10 : r.bottom + 10;
+    });
+    // The words of the chapter push the names back up, one against the other.
+    for (let i = boxes.length - 1; words && i >= 0; i--) {
+      const b = boxes[i];
+      if (meets(b, words, 14)) b.y = words.top - b.h - 14;
+      for (const o of boxes.slice(i + 1)) if (level(b, o)) b.y = Math.min(b.y, o.y - b.h - 8);
+    }
+    boxes.forEach((b, i) => {
+      const move = b.y - from[i];
+      // Too far from its point, or on something else: better no name than one in the wrong place.
+      if (Math.abs(move) > 120 || b.y < 60 || plates.some((r) => meets(b, r)) || (words && meets(b, words))) b.a.el.style.visibility = 'hidden';
+      b.a.push += (move - b.a.push) * (1 - Math.exp(-dt * 5));
+      (b.a.el.firstElementChild as HTMLElement).style.translate = Math.abs(b.a.push) > 0.3 || b.slide ? `${b.slide.toFixed(1)}px ${b.a.push.toFixed(1)}px` : '';
+    });
   }
 }

@@ -209,7 +209,7 @@ const it = {
       ['Dighe', 'Global Dam Watch v1.0, Lehner et al. 2024, CC BY 4.0'],
       ['Rotte dell’asilo', 'UNHCR Refugee Data Finder, domande di asilo da ogni origine, CC BY 4.0; regioni della Banca Mondiale, CC BY 4.0'],
       ['Le persone', 'World Bank, World Development Indicators (con dati ONU World Population Prospects, UN IGME e ILO), CC BY 4.0; domande di asilo UNHCR Refugee Data Portal, CC BY 4.0; confini Natural Earth, pubblico dominio'],
-      ['Musica e suoni', 'composti per Upari con Magnific (Google Lyria, ElevenLabs)'],
+      ['Musica e suoni', 'composti per Upari con Magnific (Google Lyria, ElevenLabs) · OpenAI Sound'],
       ['Ricerca dei luoghi', '<a href="https://nominatim.org" target="_blank" rel="noopener">Nominatim</a>, dati © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors, ODbL'],
       ['Traduzioni', 'scritte con l’aiuto di Claude (Anthropic) a partire dal testo italiano'],
       ['Bordi delle placche', 'Peter Bird, «An updated digital model of plate boundaries» (2003), modello PB2002; versione GeoJSON di Hugo Ahlenius (Nordpil), ODC Public Domain Dedication and License'],
@@ -1158,7 +1158,7 @@ const it = {
     count: 'passaggi entro 20 distanze lunari nei prossimi 60 giorni',
     speed: (name: string) => `la velocità di ${name} rispetto alla Terra`,
     distance: 'distanze lunari, il passaggio più vicino',
-    text: 'Il Center for Near Earth Object Studies del JPL calcola i passaggi ravvicinati di tutti gli asteroidi conosciuti. Molti sono piccoli, poche decine di metri, e vengono scoperti solo pochi giorni prima.',
+    text: 'Il Center for Near Earth Object Studies del JPL calcola i passaggi ravvicinati di tutti gli asteroidi conosciuti. Molti sono piccoli, poche decine di metri, e vengono scoperti solo pochi giorni prima. La forma della roccia e la sua grandezza sono immaginate: di questi asteroidi si vede solo un punto di luce.',
     source: (day: string) => `NASA/JPL CNEOS · Close-Approach Data · aggiornato al ${day}`,
   },
   voyager: {

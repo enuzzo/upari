@@ -127,12 +127,14 @@ export function createSunBody() {
     group,
     /** This morning's visible-light image, once. */
     load() {
+      // The day at 304 Å is what the chapter speaks of: without it there is no Sun to show as measured.
       loading ??= Promise.all([
         loadTexture(fresh('sky/sun-hmi.jpg'), { mipmaps: true, repeat: false })
-          .then((t) => { uniforms.uImage.value = t; uniforms.uHasImage.value = 1; }),
+          .then((t) => { uniforms.uImage.value = t; uniforms.uHasImage.value = 1; }).catch(() => {}),
         loadTexture(fresh('sky/sun-304.jpg'), { mipmaps: true, repeat: false })
           .then((t) => { uniforms.uAtlas.value = t; uniforms.uHasAtlas.value = 1; }),
-      ].map((p) => p.catch(() => {}))).then(() => {});
+      ]).then(() => {});
+      loading.catch(() => { loading = null; });
       return loading;
     },
     update(sunDir: Vector3, camera: { position: Vector3; quaternion: import('three').Quaternion }, opacity: number, time: number) {

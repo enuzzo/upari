@@ -4,7 +4,11 @@
 let locale = 'en-GB';
 export function setLocale(l: string) { locale = l; }
 
-export const num = (n: number, d = 0) => n.toLocaleString(locale, { maximumFractionDigits: d, minimumFractionDigits: d });
+export const num = (n: number, d = 0) => {
+  // A file cut short gives no number: better no sentence than one that says "NaN".
+  if (!Number.isFinite(n)) throw new RangeError('not a number');
+  return n.toLocaleString(locale, { maximumFractionDigits: d, minimumFractionDigits: d });
+};
 
 /** A day ("2026-10-25") is read at noon UTC, so it never slips into the day before. */
 const dateOf = (iso: string | number | Date) => (typeof iso === 'string' && iso.length === 10 ? new Date(`${iso}T12:00:00Z`) : new Date(iso));

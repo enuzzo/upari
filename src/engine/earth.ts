@@ -119,7 +119,7 @@ uniform float uDataSplit;
 uniform float uDataMix;
 uniform vec4 uDataStyle; // x: lit, y: glow, z: mask (0 any, 1 ocean, 2 land), w: above clouds
 uniform vec2 uDataRange;
-uniform float uDataFx;   // 1: rain, drawn as falling streaks; 2: forest loss, year by year; 3: aurora, only in the dark
+uniform float uDataFx;   // 1: rain, drawn as falling streaks; 2: forest loss, year by year; 3: aurora, only in the dark; 4: heat in the water; 5: dust in the wind; 6: a map whose edges fade; 7: ice; 8: snow
 uniform float uLossYear; // forest loss: years since 2000 on screen, fractional
 
 // Atlas: countries coloured by a statistic, year by year.
@@ -136,6 +136,7 @@ uniform float uAtlasHover;
 uniform float uAtlasFill;
 
 
+uniform float uAirglow;  // the faint light of the night air
 uniform vec4 uMoon;      // xyz: direction, w: moonlight at the ground
 uniform vec4 uPin;       // xyz: direction, w: intensity
 uniform float uPinScale; // shrinks the pulse as the camera comes down
@@ -201,7 +202,7 @@ float isoline(float v) {
 // held at a few pixels on screen, blending two octaves so zooming never pops.
 float rainDashes(vec2 km, float t) {
   float pxKm = max(length(fwidth(vPos)) * 6371.0, 1e-3);
-  float level = log2(pxKm * 10.0);
+  float level = log2(pxKm * 14.0);
   float l0 = floor(level);
   float s = 0.0;
   for (int k = 0; k < 2; k++) {
@@ -247,10 +248,12 @@ void main() {
   float hN = decodeHeight(texture(uRelief, uv + vec2(0.0, texel.y)).r);
   float hS = decodeHeight(texture(uRelief, uv - vec2(0.0, texel.y)).r);
   float kmX = 2.0 * PI * 6371.0 * texel.x * cosLat, kmY = PI * 6371.0 * texel.y;
+  // At the poles a texel is a needle: its slope from west to east is noise, drawn as spokes.
+  float poleFade = smoothstep(0.05, 0.25, cosLat);
   float land = smoothstep(0.500, 0.507, hc);
   // With the water gone (or drawn as lines) the sea floor has its relief too.
   float bare = max(uHypso, uBlueprint);
-  vec2 slope = vec2((hE - hW) / (2.0 * kmX), (hN - hS) / (2.0 * kmY)) * uReliefGain * max(land, bare * 0.55);
+  vec2 slope = vec2((hE - hW) * poleFade / (2.0 * kmX), (hN - hS) / (2.0 * kmY)) * uReliefGain * max(land, bare * 0.55);
   vec3 n = normalize(N - slope.x * east - slope.y * north);
 
   // ---- Albedo.
@@ -352,6 +355,8 @@ void main() {
   // Moonlight, from the real Moon and its phase; drawn cool, as the eye sees the night.
   float night = smoothstep(0.06, -0.12, NL);
   vec3 moonC = vec3(0.62, 0.74, 1.0) * uMoon.w * night;
+  // Without the Sun the clouds still show, grey-blue, by the light of the stars and of the air itself.
+  sky += vec3(0.42, 0.55, 0.80) * uAirglow * 1.8 * night;
   vec3 surface = albedo * (sunT * nl * (1.0 - cloudShadow * 0.55) * uSunPower + sky + moonC * max(dot(n, uMoon.xyz), 0.0) * (1.0 - cloudShadow * 0.5));
 
   // Ocean glint.
@@ -360,8 +365,14 @@ void main() {
   // negative number is not a number. The glow then spread that one pixel into a black square (until 1.7.2).
   float grazing = clamp(1.0 - dot(N, V), 0.0, 1.0);
   float fres = 0.02 + 0.98 * pow(grazing, 5.0);
-  // A bright core and a faint wide halo: a milky disc would hide the sea and its clouds.
-  float glint = pow(max(dot(N, H), 0.0), 160.0) * 0.6 + pow(max(dot(N, H), 0.0), 24.0) * 0.012;
+  // The Sun on the water: a small hot heart in a wide sheet of light, uneven as the sea is, with its
+  // slicks and its streams. An even disc is a grey ball, not a sea.
+  float nh = max(dot(N, H), 0.0);
+  float glint = pow(nh, 420.0) * 0.55 + pow(nh, 70.0) * 0.13 + pow(nh, 16.0) * 0.012;
+  if (glint * uGlint > 0.004) {
+    float streams = fbm(vec3(N.x * 14.0, N.y * 34.0, N.z * 14.0) + fbm(N * 9.0) * 2.2);
+    glint *= 0.35 + 1.5 * smoothstep(0.25, 0.75, streams);
+  }
   // Seen from near the ground the glint fills the sea: let waves break it up, as in photographs from orbit.
   // The pattern runs downwind with today's wind, a little faster where it blows harder.
   if (glint * uGlint > 0.002 && uGlintWaves > 0.001) {
@@ -370,10 +381,14 @@ void main() {
     float chop = fbm(N * vec3(1900.0, 2600.0, 1900.0) - drift * 1900.0 + vec3(uTime * 0.03, 0.0, 0.0));
     glint *= mix(1.0, 0.25 + 1.1 * smoothstep(0.2, 0.85, waves) * (0.6 + 0.6 * chop), uGlintWaves);
   }
-  surface += (1.0 - land) * sunT * glint * (1.0 - cloud) * uSunPower * (1.0 - uBaseDim) * uGlint * (1.0 - bare);
+  surface += (1.0 - land) * sunT * vec3(1.0, 0.93, 0.80) * glint * (1.0 - cloud) * uSunPower * (1.0 - uBaseDim) * uGlint * (1.0 - bare);
   surface += (1.0 - land) * fres * vec3(0.10, 0.18, 0.32) * smoothstep(-0.2, 0.4, NL) * 0.35 * (1.0 - uBaseDim) * (1.0 - bare);
   vec3 Hm = normalize(uMoon.xyz + V);
-  surface += (1.0 - land) * moonC * pow(max(dot(N, Hm), 0.0), 160.0) * 0.8 * (1.0 - cloud) * uGlint * (1.0 - bare);
+  float mh = max(dot(N, Hm), 0.0), moonPath = pow(mh, 300.0) * 0.8 + pow(mh, 60.0) * 0.12;
+  if (moonPath * uMoon.w > 0.0005) moonPath *= 0.15 + 1.8 * smoothstep(0.3, 0.75, fbm(vec3(N.x * 40.0, N.y * 95.0, N.z * 40.0) + fbm(N * 22.0) * 2.2));
+  // The Moon on the water, and the deep blue the sea gives back of a moonlit sky.
+  surface += (1.0 - land) * moonC * vec3(0.30, 0.55, 1.0) * 0.035 * smoothstep(-0.1, 0.7, dot(N, uMoon.xyz)) * (1.0 - bare);
+  surface += (1.0 - land) * moonC * moonPath * (1.0 - cloud) * uGlint * (1.0 - bare);
 
   // ---- The planet as a drawing: coasts, lines of equal height, the grid of the globe.
   if (uBlueprint > 0.001) {
@@ -404,18 +419,31 @@ void main() {
     vec4 d = d1;
     if (blend > 0.0) d = mix(d1, textureBicubic(uData2, uv, uDataSize), blend);
     if (uDataSplit > 0.5) d.g = mix(texture(uConf, uv).r, texture(uConf2, uv).r, blend);
+    if (uDataFx > 5.5 && uDataFx < 6.5) {
+      // Where the polar night begins the satellite's passes end one by one, in steps like a saw:
+      // the map fades out over a few degrees instead.
+      float seen = 0.0;
+      for (int k = 0; k < 14; k++) {
+        float at = float(k) * 0.8976 + (k < 7 ? 0.0 : 0.4488), far = k < 7 ? 0.05 : 0.11;
+        vec3 p = normalize(N + (east * cos(at) + north * sin(at)) * far);
+        vec2 q = vec2(atan(-p.z, p.x) / (2.0 * PI) + 0.5, asin(clamp(p.y, -1.0, 1.0)) / PI + 0.5);
+        seen += uDataSplit > 0.5 ? mix(textureLod(uConf, q, 0.0).r, textureLod(uConf2, q, 0.0).r, blend)
+                                 : mix(textureLod(uData, q, 0.0).g, textureLod(uData2, q, 0.0).g, blend);
+      }
+      d.g *= smoothstep(0.45, 1.0, seen / 14.0);
+    }
     float v = clamp((d.r - uDataRange.x) / max(uDataRange.y - uDataRange.x, 1e-4), 0.0, 1.0);
     vec4 pal = texture(uPalette, vec2(v, 0.5));
     pal.rgb *= pal.rgb;
     float mask = uDataStyle.z < 0.5 ? 1.0 : (uDataStyle.z < 1.5 ? 1.0 - land : land);
     float a = clamp(d.g * 1.15, 0.0, 1.0) * pal.a * mask * uDataMix;
-    if (uDataFx > 2.5) {
+    if (uDataFx > 2.5 && uDataFx < 3.5) {
       // Aurora: light of its own, seen only where it is dark, with curtains that shimmer.
       float night = smoothstep(0.1, -0.14, NL);
       // It breathes slowly along the oval.
       float sheet = 0.85 + 0.15 * sin(uTime * 0.6 + uv.x * 12.0 + sin(uTime * 0.21) * 2.0);
-      a *= night * sheet * 0.8;
-    } else if (uDataFx > 1.5) {
+      a *= night * sheet * 0.25;
+    } else if (uDataFx > 1.5 && uDataFx < 2.5) {
       // Forest loss: the year of loss is a code, never blended between neighbours.
       vec4 f = texelFetch(uData, ivec2(uv * uDataSize), 0);
       float year = floor(f.r * 25.5 + 0.5);
@@ -426,12 +454,51 @@ void main() {
       float k = exp(-max(age, 0.0) / 2.5);
       pal = vec4(mix(scar, fresh, k), 1.0);
       a = shown * clamp(f.g * 1.4, 0.0, 1.0) * (0.55 + 0.45 * k) * mask * uDataMix;
-    } else if (uDataFx > 0.5) {
+    } else if (uDataFx > 0.5 && uDataFx < 1.5) {
       float dashes = rainDashes(vec2(uv.x * 40075.0 * cosLat, uv.y * 20004.0), uTime * 0.8);
-      a *= 0.42 + 0.75 * dashes;
-      pal.rgb *= 0.8 + 0.45 * dashes;
+      a *= 0.55 + 0.6 * dashes;
+      pal.rgb *= 0.75 + 0.7 * dashes;
     }
     float light = mix(1.0, 0.25 + 0.75 * smoothstep(-0.15, 0.35, NL), uDataStyle.x);
+    if (uDataFx > 7.5) {
+      // Snow takes the light like the ground it covers: slopes in the sun, blue hollows in the shade.
+      vec2 slope = vec2((hE - hW) * poleFade / (2.0 * kmX), (hN - hS) / (2.0 * kmY)) * 16.0;
+      float up = clamp((dot(normalize(N - slope.x * east - slope.y * north), L) - NL) * 1.7, -0.42, 0.25);
+      light *= 0.70 + up + 0.16 * (vnoise(N * 70.0) - 0.5);
+      pal.rgb *= mix(vec3(0.66, 0.81, 1.0), vec3(1.0), smoothstep(-0.25, 0.2, up));
+    } else if (uDataFx > 6.5) {
+      // Ice is not white paint: plates of slightly different age, blue where they part.
+      vec3 q = N * 46.0 + fbm(N * 18.0) * 1.6;
+      float plates = vnoise(q), parting = 1.0 - smoothstep(0.0, 0.05, abs(fbm(q * 1.4 + 3.0) - 0.47));
+      light *= 0.60 + 0.26 * plates;
+      pal.rgb *= mix(vec3(1.0), vec3(0.42, 0.66, 0.86), parting * 0.55 + (1.0 - v) * 0.35);
+    } else if (uDataFx > 3.5 && uDataFx < 5.5) {
+      // Dust and smoke hang in the air in wisps: the haze keeps its amount and takes the grain of the
+      // wind that carries it (stretched along it, drifting with it).
+      if (uDataFx > 4.5) {
+        vec3 along = normalize(east * w.x + north * w.y + N * 1e-3), across = cross(N, along);
+        float t0 = fract(uTime / 40.0), t1 = fract(uTime / 40.0 + 0.5);
+        vec3 q0 = N - along * (t0 - 0.5) * 0.06, q1 = N - along * (t1 - 0.5) * 0.06;
+        float wisp = mix(fbm(q1 * 26.0 + fbm(q1 * 11.0) * 2.4), fbm(q0 * 26.0 + fbm(q0 * 11.0) * 2.4), 1.0 - abs(1.0 - 2.0 * t0));
+        float body = smoothstep(0.28, 0.72, wisp);
+        a = clamp(a * (0.45 + 1.1 * body), 0.0, 1.0);
+        light *= 0.82 + 0.36 * body;
+      } else {
+        // Heat in the water: the light that waves gather and scatter, slow, over the same colour.
+        vec3 q = N * 17.0 + vec3(uTime * 0.012, 0.0, -uTime * 0.009);
+        vec2 warp = vec2(fbm(q), fbm(q + 5.2));
+        float ridge = 1.0 - abs(2.0 * fbm(N * 38.0 + vec3(warp, warp.x) * 3.4) - 0.93) * 2.6;
+        light *= 0.74 + 0.75 * pow(clamp(ridge, 0.0, 1.0), 3.0);
+      }
+    }
+    if (uDataFx < 0.5 || uDataFx > 3.5 && uDataFx < 7.5) {
+      // A map with a body: the sea floor and the mountains show through as a faint relief, and the
+      // ball turns away at the edges. Little enough that a colour still says its number.
+      vec2 bump = vec2((hE - hW) * poleFade / (2.0 * kmX), (hN - hS) / (2.0 * kmY)) * mix(7.0, 5.0, land);
+      vec3 nb = normalize(N - bump.x * east - bump.y * north);
+      light *= 1.0 + clamp((dot(nb, L) - NL) * 0.9, -0.2, 0.2);
+      light *= 0.80 + 0.24 * smoothstep(0.0, 0.75, dot(N, V));
+    }
     dataColor = vec4(pal.rgb * light, a);
     if (uDataStyle.w < 0.5) {
       surface = mix(surface, dataColor.rgb, a);
@@ -526,10 +593,17 @@ void main() {
   // ---- City lights on the night side.
   float lights = max(texture(uNight, uv).r - 0.165, 0.0) / 0.835; // Black Marble keeps a faint land base
   float dark = smoothstep(0.08, -0.18, NL);
-  vec3 sodium = vec3(1.0, 0.68, 0.36);
-  // Steeper and compressed at the top: crisp networks of light instead of glowing blobs.
-  float city = pow(lights, 2.1) * uNightGain * 2.4;
-  col += sodium * city / (1.0 + 0.55 * city) * dark * (1.0 - cloud * 0.75);
+  vec3 sodium = vec3(1.0, 0.6, 0.26);
+  // Steep, so that they are networks and not blobs: amber at the edges, almost white where they are densest.
+  float city = pow(lights, 2.5) * uNightGain * 2.6;
+  if (city * dark > 0.002) {
+    // The map has 5 km pixels: close up, streets and quarters break the light into grains.
+    float pxKm = length(fwidth(vPos)) * 6371.0, fine = smoothstep(7.0, 2.0, pxKm);
+    float grains = vnoise(N * 2400.0) * vnoise(N * 1100.0 + 9.0);
+    city *= mix(1.0, 0.25 + 3.0 * smoothstep(0.08, 0.62, grains), fine);
+    vec3 warm = mix(sodium, vec3(1.0, 0.86, 0.66), smoothstep(0.5, 3.5, city));
+    col += warm * city / (1.0 + 0.28 * city) * dark * (1.0 - cloud * 0.75);
+  }
 
   // ---- Pin: a soft pulse that draws the eye to a place.
   if (uPin.w > 0.001) {
@@ -547,6 +621,8 @@ void main() {
   vec3 inscatter = scatter(cameraPosition, rd, tHit, L, 10, trans);
   float haze = uHaze * (1.0 - 0.9 * uBlueprint);
   col = col * mix(vec3(1.0), trans, haze) + inscatter * uAtmoPower * haze;
+  // By night the Moon lights the air too: a blue breath towards the edge.
+  col += moonC * vec3(0.20, 0.42, 0.85) * pow(grazing, 3.0) * 0.5 * smoothstep(-0.3, 0.5, dot(N, uMoon.xyz)) * haze;
   // A drawing has no air: a thin glow at the edge holds the sphere together.
   col += vec3(0.10, 0.42, 0.56) * pow(grazing, 3.2) * 0.5 * uBlueprint;
 
@@ -637,6 +713,7 @@ export function createEarth(uniforms: EarthUniforms): Mesh {
 export const atmosphereFragment = /* glsl */ `
 precision highp float;
 ${atmosphereGLSL}
+${noiseGLSL}
 uniform vec3 uSun;
 uniform float uAtmoPower;
 uniform float uLimb;
@@ -649,11 +726,29 @@ void main() {
   vec3 L = normalize(uSun);
   vec3 trans;
   vec3 c = scatter(cameraPosition, rd, 1e9, L, 16, trans) * uAtmoPower * uLimb;
-  // Airglow: oxygen near 95 km glows faintly green all night. Seen edge-on, it draws the night limb.
   vec3 pc = cameraPosition + rd * max(-dot(cameraPosition, rd), 0.0);
   float hT = length(pc) - R_PLANET;
-  float glow = exp(-pow((hT - 95.0 / 6371.0 * ATM_SCALE) / (22.0 / 6371.0 * ATM_SCALE), 2.0));
-  c += vec3(0.36, 0.8, 0.52) * glow * smoothstep(0.1, -0.2, dot(normalize(pc), L)) * uAirglow;
+  // Seen from over the night the edge is exposed as in photographs from orbit: it burns towards the
+  // place where the Sun is, the light bent forwards by the dust of the lowest air.
+  float dark = smoothstep(0.05, -0.3, dot(normalize(cameraPosition), L));
+  if (dark > 0.0) {
+    float mu = max(dot(rd, L), 0.0);
+    c *= 1.0 + dark * (0.35 + 1.0 * pow(mu, 22.0));
+    // The last kilometres are cloud tops against the light: a broken line of ember.
+    float low = exp(-pow(max(hT, 0.0) / (7.0 / 6371.0 * ATM_SCALE), 2.0)) * dark;
+    if (low > 0.01) {
+      vec3 at = normalize(pc);
+      float tops = smoothstep(0.4, 0.62, fbm(at * vec3(70.0, 160.0, 70.0)));
+      c = mix(c, c * vec3(0.5, 0.2, 0.12), low * tops * 0.85);
+      c += vec3(0.9, 0.2, 0.03) * low * (1.0 - tops) * pow(mu, 14.0) * smoothstep(-0.35, -0.12, dot(at, L) - 0.12) * 0.5 * min(uAtmoPower, 5.0) / 5.0;
+    }
+  }
+  // Airglow: oxygen near 90 km glows faintly green all night. Seen edge-on it is a thread of light
+  // above the dark air, never thinner than a pixel (and then fainter by as much), with a veil below.
+  float line = 5.0 / 6371.0 * ATM_SCALE, wide = max(line, length(vec2(dFdx(hT), dFdy(hT))) * 0.75);
+  float over = (hT - 88.0 / 6371.0 * ATM_SCALE) / wide;
+  float glow = exp(-over * over) * 1.5 * clamp(1.6 * line / wide - 0.35, 0.0, 1.0) + 0.10 * smoothstep(6.0, 1.5, wide / line) * smoothstep(0.0, 88.0, hT / ATM_SCALE * 6371.0) * step(over, 0.0);
+  c += vec3(0.42, 0.8, 0.40) * glow * smoothstep(0.05, -0.25, dot(normalize(pc), L)) * uAirglow;
   gl_FragColor = vec4(c, 1.0);
 }
 `;

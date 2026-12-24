@@ -1,7 +1,8 @@
 import {
-  AdditiveBlending, BufferAttribute, BufferGeometry, Points, ShaderMaterial, Vector3, Vector2, Group,
+  AdditiveBlending, BufferAttribute, BufferGeometry, Color, Points, ShaderMaterial, Vector3, Vector2, Group,
   CustomBlending, MaxEquation, OneFactor, Scene, DirectionalLight, HemisphereLight, AmbientLight, Matrix4, Mesh, MeshStandardMaterial, DoubleSide, PerspectiveCamera, Box3, type Material,
 } from 'three';
+import { DOT } from './pixel';
 import { json2satrec, propagate, gstime, eciToGeodetic, type SatRec } from 'satellite.js';
 import { lonLatToVec } from './astro';
 import { t } from '../i18n';
@@ -22,7 +23,7 @@ export function createFires(data: Float32Array) {
   geo.setAttribute('position', new BufferAttribute(pos, 3));
   geo.setAttribute('fire', new BufferAttribute(attr, 3));
   const material = new ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uReveal: { value: 0 }, uOpacity: { value: 0 }, uPixelRatio: { value: Math.min(devicePixelRatio, 2) }, uHeight: { value: 1000 } },
+    uniforms: { uTime: { value: 0 }, uReveal: { value: 0 }, uOpacity: { value: 0 }, uPixelRatio: DOT, uHeight: { value: 1000 } },
     vertexShader: /* glsl */ `
       attribute vec3 fire; // frp (MW), age (days), random
       uniform float uTime, uReveal, uPixelRatio, uHeight;
@@ -88,7 +89,7 @@ export function createQuakes(list: Quake[], newest: number) {
   geo.setAttribute('position', new BufferAttribute(pos, 3));
   geo.setAttribute('quake', new BufferAttribute(attr, 4));
   const material = new ShaderMaterial({
-    uniforms: { uClock: { value: week }, uTime: { value: 0 }, uOpacity: { value: 0 }, uPixelRatio: { value: Math.min(devicePixelRatio, 2) } },
+    uniforms: { uClock: { value: week }, uTime: { value: 0 }, uOpacity: { value: 0 }, uPixelRatio: DOT },
     vertexShader: /* glsl */ `
       attribute vec4 quake; // magnitude, depth km, seconds since the start of the week, random
       uniform float uClock, uTime, uPixelRatio;
@@ -166,6 +167,7 @@ export class Station {
   private pivot = new Group();
   private sunLight = new DirectionalLight(0xfff4e6, 3);
   private moonLight = new DirectionalLight(0x9db4ff, 0);
+  private dayBlue = new Color(0x3d5a80);
   private earthshine = new HemisphereLight(0x000000, 0x3d5a80, 0);
   readonly velocity = new Vector3();
   /** Distance from the camera, planet radii (Infinity when unknown). */
@@ -184,11 +186,14 @@ export class Station {
   lon = 0;
   lat = 0;
   altKm = 0;
+  /** The orbit has been asked for: settled when it came or did not. */
+  ready: Promise<void> = Promise.resolve();
+  get known() { return !!this.satrec; }
   speedKmh = 0;
 
   constructor() {
     this.material = new ShaderMaterial({
-      uniforms: { uTime: { value: 0 }, uOpacity: { value: 0 }, uPixelRatio: { value: Math.min(devicePixelRatio, 2) } },
+      uniforms: { uTime: { value: 0 }, uOpacity: { value: 0 }, uPixelRatio: DOT },
       vertexShader: /* glsl */ `
         uniform float uPixelRatio;
         void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_PointSize = 34.0 * uPixelRatio; }`,
@@ -317,11 +322,14 @@ export class Station {
     // At night the real Moon lights the station, exposed like the planet's night side.
     if (moon) {
       this.moonLight.position.copy(moon.dir);
-      this.moonLight.intensity = 0.9 * moon.brightness * (1 - lit) * Math.max(0, Math.sign(this.position.dot(moon.dir) + 0.3));
+      this.moonLight.intensity = (1 - lit) * (0.35 + 2.2 * moon.brightness * Math.max(0, Math.min(1, (this.position.dot(moon.dir) + 0.3) * 3)));
     }
     this.sunLight.intensity = 3.2 * lit;
     this.earthshine.position.copy(up);
-    this.earthshine.intensity = 0.9 * Math.min(1, Math.max(0, (up.dot(sun) + 0.1) / 0.4));
+    // By night the air glows green below it and the windows of the cities light its belly a little.
+    const day = Math.min(1, Math.max(0, (up.dot(sun) + 0.1) / 0.4));
+    this.earthshine.groundColor.setHex(0x4a6b50).lerp(this.dayBlue, day);
+    this.earthshine.intensity = 0.35 + 0.55 * day;
   }
 
   /**
@@ -329,9 +337,11 @@ export class Station {
    * CelesTrak asks clients not to download the same data more than once per update,
    * so visitors call it only when the local copy is more than two days old.
    */
-  async load() {
+  load() { return (this.ready = this.fetchOrbit()); }
+
+  private async fetchOrbit() {
     const read = async (url: string) => {
-      const r = await fetch(url);
+      const r = await fetch(url, { signal: AbortSignal.timeout(15000) });
       if (!r.ok) throw new Error(String(r.status));
       const [omm] = await r.json();
       return omm as { EPOCH: string };
@@ -416,10 +426,11 @@ export class Station {
     this.orbitMaterial.uniforms.uOpacity.value = opacity * Math.min(1, Math.max(0, (this.range - 0.004) / 0.03));
     this.orbitMaterial.uniforms.uTime.value = time;
     this.group.visible = opacity > 0.001;
-    if (!this.group.visible) return;
+    // Where it is is known before it is shown: the camera sets off towards it.
     const p = this.at(date, this.position);
+    if (p) { this.lon = p.lon; this.lat = p.lat; this.altKm = p.alt; }
+    if (!this.group.visible) return;
     if (p) {
-      this.lon = p.lon; this.lat = p.lat; this.altKm = p.alt;
       const ahead = new Vector3();
       if (this.at(new Date(date.getTime() + 1000), ahead)) this.velocity.copy(ahead).sub(this.position);
       (this.dot.geometry.attributes.position as BufferAttribute).set([this.position.x, this.position.y, this.position.z]);

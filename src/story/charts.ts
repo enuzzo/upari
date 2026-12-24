@@ -183,74 +183,30 @@ const FLYBYS: Record<'v1' | 'v2', [number, 'jupiter' | 'saturn' | 'uranus' | 'ne
 };
 const ORBITS: ['jupiter' | 'saturn' | 'uranus' | 'neptune' | '', number][] = [['', 1], ['jupiter', 5.2], ['saturn', 9.5], ['uranus', 19.2], ['neptune', 30.1]];
 
-/** A label placed where it overlaps nothing already placed, around (x, y), with a leader line
- *  when it had to move away. Boxes are estimated from the length of the text. */
-interface Box { x0: number; y0: number; x1: number; y1: number }
-function place(g: Element, taken: Box[], x: number, y: number, s: string | string[], cls: string, size: number, W: number, H: number, color?: string) {
-  const rows = Array.isArray(s) ? s : [s];
-  const w = Math.max(...rows.map((r) => r.length)) * size * 0.56, h = size * 1.2 * rows.length;
-  const tries: [number, number][] = [[10, -8], [10, 16], [-10, -8], [-10, 16]];
-  for (const r of [28, 46, 64, 90, 120, 150]) for (const a of [-60, -120, 60, 120, -30, -150, 30, 150, -90, 90]) tries.push([Math.cos((a * Math.PI) / 180) * r, Math.sin((a * Math.PI) / 180) * r]);
-  for (const [dx, dy] of tries) {
-    const left = dx < 0, bx = left ? x + dx - w : x + dx, by = y + dy - size;
-    const b = { x0: bx - 3, y0: by - 3, x1: bx + w + 3, y1: by + h + 3 };
-    if (b.x0 < 4 || b.x1 > W - 4 || b.y0 < 44 || b.y1 > H - 4) continue;
-    if (taken.some((o) => b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0)) continue;
-    taken.push(b);
-    if (Math.hypot(dx, dy) > 20) el('line', { x1: x, y1: y, x2: left ? bx + w : bx, y2: by + size * 0.75, class: 'ch-leader' }, g);
-    rows.forEach((r, i) => {
-      const e = text(g, left ? bx + w : bx, y + dy + i * size * 1.2, r, cls, left ? 'end' : 'start');
-      if (color) e.setAttribute('fill', color);
-    });
-    return true;
-  }
-  return false;
-}
-
-/** A few lines of text beside a probe: right-aligned, at the free place nearest to it, with a
- *  leader line when it had to move away. */
-function block(g: Element, taken: Box[], s: string, [px, py]: [number, number], W: number, H: number) {
-  const y = py - 20;
+/** Words in rows of at most `width` pixels at this size (an estimate: Asian letters are square). */
+function rowsOf(s: string, width: number, size: number) {
+  const wide = (x: string) => [...x].reduce((n, c) => n + (c.codePointAt(0)! > 0x2e7f ? 1 : 0.5), 0) * size;
   const out: string[] = [];
-  const width = W < 700 ? 30 : 40;
-  for (const w of s.split(' ')) { const l = out.at(-1); if (l && (l + ' ' + w).length <= width) out[out.length - 1] = l + ' ' + w; else out.push(w); }
-  const w = Math.max(...out.map((l) => l.length)) * 13.5 * 0.56, h = out.length * 18;
-  // On the right edge first, then further in.
-  for (const right of [W - 8, W - 8 - w * 0.5, W - 8 - w]) {
-    for (let d = 0; d < H; d += 8) {
-      for (const top of [y + d, y - d]) {
-        if (top < 44 || top + h > H - 66 || right - w < 20) continue;
-        const b = { x0: right - w - 4, y0: top - 4, x1: right + 4, y1: top + h + 2 };
-        if (taken.some((o) => b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0)) continue;
-        taken.push(b);
-        out.forEach((l, i) => text(g, right, top + 13 + i * 18, l, 'ch-dest', 'end'));
-        // The nearest corner of the block to the probe, joined to it when they are apart.
-        const cx = Math.min(Math.max(px, b.x0), b.x1), cy = Math.min(Math.max(py, b.y0), b.y1);
-        if (Math.hypot(cx - px, cy - py) > 26) {
-          el('line', { x1: px, y1: py, x2: cx, y2: cy, class: 'ch-leader' }, g);
-          const n = Math.ceil(Math.hypot(cx - px, cy - py) / 6);
-          for (let j = 0; j <= n; j++) { const x = px + ((cx - px) * j) / n, yy = py + ((cy - py) * j) / n; taken.push({ x0: x - 3, y0: yy - 3, x1: x + 3, y1: yy + 3 }); }
-        }
-        return;
-      }
-    }
-  }
+  const words = /[\u3040-\u9fff]/.test(s) ? [...s] : s.split(/(?<= )/);
+  for (const w of words) { const l = out.at(-1); if (l !== undefined && wide(l + w.trimEnd()) <= width) out[out.length - 1] = l + w; else out.push(w); }
+  return out.map((l) => l.trim());
 }
 
 /**
  * The Voyagers leaving the planets behind: their real paths since 1977 (Horizons), seen from a
  * little above the plane of the planets, the view widening as they go, from Jupiter's orbit to
- * the edge of the Sun's wind and beyond; then the way each one is heading. Each probe has its
- * colour and a line in the legend with its distance today; each meeting with a planet has one
- * label, placed where it overlaps nothing.
+ * the edge of the Sun's wind (a sphere, here 120 times as far as the Earth) and beyond. No panel:
+ * thin lines on the stars. Each probe has its colour and its name beside it; at the end, how far
+ * it is today and the way it is heading. The words have places of their own, away from the lines:
+ * the planets under the Sun, the probes in the column on the right.
  */
 async function voyager(svg: SVGElement, cap: HTMLElement) {
   const d = await climate.voyager();
   const mine = token; // showChart counts each chart it shows: a newer one stops this animation
   // Drawn in real pixels (the panel's own width), so the text keeps its size on any screen.
-  const W = Math.max(560, Math.round(svg.getBoundingClientRect().width || 760)), H = Math.round(W * 0.63);
-  const cx = Math.round(W * 0.2), cy = Math.round(H * 0.52);
-  const COL = { v1: '#ffcf8a', v2: '#8fc0ff' } as const;
+  const W = Math.max(280, Math.round(svg.getBoundingClientRect().width || 620)), small = W < 480;
+  const H = Math.round(W * (innerWidth <= 720 ? 0.6 : 0.5)), cy = Math.round(H * 0.5), half = H / 2 - 5, cx = Math.round(half + (small ? 2 : 6));
+  const COL = { v1: '#ffcf8a', v2: '#9cc6ff' } as const, SIZE = small ? 11.5 : 13;
   cap.textContent = t.charts.voyager(num(d.v1.au, 1), num(d.v1.lightHours, 2));
   frame(svg, W, H);
   const paths = d.paths as Record<'v1' | 'v2', [number, number, number, number][]> | undefined;
@@ -271,103 +227,109 @@ async function voyager(svg: SVGElement, cap: HTMLElement) {
     const a = p[i - 1], b = p[i], f = (year - a[0]) / (b[0] - a[0]);
     return [year, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f, a[3] + (b[3] - a[3]) * f];
   };
-  // One meeting per planet: the probes that passed it and the years.
-  const meetings = (['jupiter', 'saturn', 'uranus', 'neptune'] as const).map((planet) => ({
-    planet, who: (['v1', 'v2'] as const).flatMap((k) => FLYBYS[k].filter((f) => f[1] === planet).map((f) => ({ k, when: f[0] }))),
-  }));
-  const y0 = paths.v1[0][0], y1 = end('v1')[0], SECONDS = 15;
+  const y0 = paths.v1[0][0], y1 = end('v1')[0], SECONDS = 14, HELIO = 120;
+  // At the end the sphere of the Sun's wind just fills the height.
+  const far = Math.hypot(end('v1')[1], end('v1')[2], end('v1')[3]), K = (half / HELIO) * far;
   const t0 = performance.now();
+  const defs = (g: Element) => {
+    const box = el('defs', {}, g);
+    const stops = (id: string, list: [number, string, number][], kind = 'radialGradient', attrs: Record<string, string | number> = {}) => {
+      const e = el(kind, { id, ...attrs }, box);
+      for (const [o, c, a] of list) el('stop', { offset: o, 'stop-color': c, 'stop-opacity': a }, e);
+    };
+    stops('vy-sun', [[0, '#fff6e2', 1], [0.12, '#ffdf9e', 0.95], [0.3, '#ffb95e', 0.28], [1, '#ffb95e', 0]]);
+    stops('vy-wind', [[0, '#8fb4ff', 0], [0.7, '#8fb4ff', 0.025], [0.96, '#8fb4ff', 0.1], [1, '#8fb4ff', 0.05]]);
+    // A path is faint where it began and bright at the probe.
+    for (const k of ['v1', 'v2'] as const) stops(`vy-${k}`, [[0, COL[k], 0.35], [1, COL[k], 1]], 'linearGradient', { gradientUnits: 'userSpaceOnUse', x1: cx, y1: cy, x2: cx + K * 0.8, y2: cy });
+  };
   const draw = (now: number) => {
     if (token !== mine || !svg.isConnected) return;
     const k = Math.min(1, (now - t0) / 1000 / SECONDS);
     // Slow at the planets (to Neptune, 1989, in the first six seconds), faster in the empty years after.
-    const split = 0.4, mid = 1990;
+    const split = 0.42, mid = 1990;
     const year = k < split ? y0 + (mid - y0) * (k / split) : mid + (y1 - mid) * ((k - split) / (1 - split));
     const p1 = at('v1', year), p2 = at('v2', year);
     const reach = Math.max(9, Math.hypot(p1[1], p1[2], p1[3]), Math.hypot(p2[1], p2[2], p2[3]));
-    const s = (W - cx - 70) / (reach * 1.08);
+    const s = K / reach;
     svg.innerHTML = '';
-    // Everything inside the panel (an inner svg clips): the widest orbits would spill over.
     const g = el('svg', { x: 0, y: 0, width: W, height: H, overflow: 'hidden' }, svg);
-    const taken: Box[] = [{ x0: 0, y0: 0, x1: 150, y1: 50 }];
-    // The legend, bottom left, where neither path goes: each probe, its colour, its distance today.
-    (['v1', 'v2'] as const).forEach((key, i) => {
-      const ly = H - 40 + i * 24;
-      el('line', { x1: 14, x2: 36, y1: ly - 5, y2: ly - 5, stroke: COL[key], 'stroke-width': 2.4 }, g);
-      text(g, 44, ly, t.charts.probeNow(key === 'v1' ? 1 : 2, num(d[key].au, 0), num(d[key].lightHours, 1)), 'ch-legend');
-    });
-    taken.push({ x0: 0, y0: H - 62, x1: 360, y1: H });
-    // The planets' orbits shrink towards the Sun as the view widens; the planets are named by
-    // their meetings. First everything drawn, as obstacles; then the words, around them.
-    for (const [, r] of ORBITS) {
-      if (r * s < 2) continue;
-      el('ellipse', { cx, cy, rx: r * s, ry: r * s * Math.sin(tilt), class: 'ch-orbit' }, g);
+    defs(g);
+    // The edge of the Sun's wind.
+    const wind = HELIO * s;
+    if (wind < half * 1.4) {
+      const a = Math.min(1, (half * 1.4 - wind) / (half * 0.4));
+      el('circle', { cx, cy, r: wind, fill: 'url(#vy-wind)', opacity: a }, g);
+      el('circle', { cx, cy, r: wind, class: 'ch-helio', fill: 'none', opacity: a }, g);
     }
-    const helio = 120 * s < W;
-    if (helio) el('ellipse', { cx, cy, rx: 120 * s, ry: 120 * s * Math.sin(tilt), class: 'ch-helio' }, g);
-    el('circle', { cx, cy, r: 6, class: 'ch-sunpt' }, g);
-    taken.push({ x0: cx - 9, y0: cy - 9, x1: cx + 9, y1: cy + 9 });
-    const obstacle = (ax: number, ay: number, bx: number, by: number) => {
-      const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 6);
-      for (let j = 0; j <= n; j++) { const x = ax + ((bx - ax) * j) / n, y = ay + ((by - ay) * j) / n; taken.push({ x0: x - 4, y0: y - 4, x1: x + 4, y1: y + 4 }); }
-    };
-    const heads: Record<'v1' | 'v2', [number, number]> = { v1: [0, 0], v2: [0, 0] };
+    // The planets' orbits shrink towards the Sun as the view widens.
+    for (const [, r] of ORBITS) if (r * s >= 3) el('ellipse', { cx, cy, rx: r * s, ry: r * s * Math.sin(tilt), class: 'ch-orbit', opacity: Math.min(1, Math.max(0, (cx * 1.5 - r * s) / (cx * 0.5))) }, g);
+    el('circle', { cx, cy, r: small ? 13 : 18, fill: 'url(#vy-sun)' }, g);
+    // The meetings: a dot where each probe passed each planet, with the name of the planet while they stand apart.
+    const spots: { planet: string; years: number[]; x: number; y: number }[] = [];
+    const heads = {} as Record<'v1' | 'v2', [number, number]>;
     for (const key of ['v2', 'v1'] as const) {
       const pts = paths[key].filter((q) => q[0] <= year).map((q) => project(q[1], q[2], q[3], s));
       const head = at(key, year), [hx, hy] = project(head[1], head[2], head[3], s);
       heads[key] = [hx, hy];
       pts.push([hx, hy]);
-      el('polyline', { points: pts.map((q) => q.join(',')).join(' '), class: `ch-vpath ch-${key}`, stroke: COL[key] }, g);
-      for (let i = 1; i < pts.length; i++) obstacle(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]);
-      // Where it is heading, once it is here: the line goes on, dashed.
+      const part = el('g', { class: `ch-${key}` }, g), line = pts.map((q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(' ');
+      el('polyline', { points: line, class: 'ch-vpath', stroke: COL[key], 'stroke-width': 6, 'stroke-opacity': 0.09 }, part);
+      el('polyline', { points: line, class: 'ch-vpath', stroke: `url(#vy-${key})`, 'stroke-width': 1.4 }, part);
+      // Where it is heading, once it is here: the line goes on, dotted.
       if (k >= 1) {
         const prev = at(key, year - 3), [px, py] = project(prev[1], prev[2], prev[3], s);
-        const dx = hx - px, dy = hy - py, n = Math.hypot(dx, dy) || 1;
-        el('line', { x1: hx, y1: hy, x2: hx + (dx / n) * 46, y2: hy + (dy / n) * 46, class: 'ch-heading', stroke: COL[key] }, g);
-        obstacle(hx, hy, hx + (dx / n) * 46, hy + (dy / n) * 46);
+        const dx = hx - px, dy = hy - py, n = Math.hypot(dx, dy) || 1, more = small ? 17 : 32;
+        el('line', { x1: hx + (dx / n) * 7, y1: hy + (dy / n) * 7, x2: hx + (dx / n) * more, y2: hy + (dy / n) * more, class: 'ch-heading', stroke: COL[key] }, part);
       }
-      el('circle', { cx: hx, cy: hy, r: 5, fill: COL[key], class: `ch-head ch-${key}` }, g);
-      taken.push({ x0: hx - 10, y0: hy - 10, x1: hx + 10, y1: hy + 10 });
-    }
-    // The meetings: a dot where each probe passed each planet.
-    const spots: { planet: string; years: string; x: number; y: number }[] = [];
-    for (const m of meetings) {
-      const seen = m.who.filter((w) => w.when <= year);
-      if (!seen.length) continue;
-      let mx = 0, my = 0;
-      for (const w of seen) {
-        const f = at(w.k, w.when), [fx, fy] = project(f[1], f[2], f[3], s);
-        // The dots only while the planets stand apart; the place is kept for the label.
-        if (s * 5 >= 9) {
-          el('circle', { cx: fx, cy: fy, r: 3, fill: COL[w.k], class: 'ch-meet' }, g);
-          taken.push({ x0: fx - 5, y0: fy - 5, x1: fx + 5, y1: fy + 5 });
-        }
-        mx += fx / seen.length; my += fy / seen.length;
+      for (const [when, planet] of FLYBYS[key]) {
+        if (when > year) continue;
+        const f = at(key, when), [fx, fy] = project(f[1], f[2], f[3], s);
+        if (s * 5 >= 9) el('circle', { cx: fx, cy: fy, r: 2.4, fill: COL[key], class: 'ch-meet' }, part);
+        const same = spots.find((q) => q.planet === planet);
+        if (same) { same.years.push(Math.floor(when)); if (fy > same.y) { same.x = fx; same.y = fy; } } else spots.push({ planet, years: [Math.floor(when)], x: fx, y: fy });
       }
-      spots.push({ planet: t.charts[m.planet], years: [...new Set(seen.map((w) => Math.floor(w.when)))].join(', '), x: mx, y: my });
+      el('circle', { cx: hx, cy: hy, r: 9, fill: COL[key], opacity: 0.16 }, part);
+      el('circle', { cx: hx, cy: hy, r: 3.2, fill: '#fffaf0' }, part);
     }
-    // The words, around what is drawn.
-    place(g, taken, cx, cy, t.charts.theSun, 'ch-tick ch-sunname', 14, W, H);
-    // One label per meeting while they stand apart; once the view has widened and they crowd
-    // around the Sun, one label for all of them, with a leader line.
-    const crowded = spots.some((a, i) => spots.some((b, j) => j > i && Math.hypot(a.x - b.x, a.y - b.y) < 54));
-    if (spots.length && (crowded || s * 5 <= 22)) {
-      const gx = spots.reduce((a, p) => a + p.x, 0) / spots.length, gy = spots.reduce((a, p) => a + p.y, 0) / spots.length;
-      const names = spots.map((p) => p.planet), half = Math.ceil(names.length / 2);
-      const rows = names.length > 2 ? [names.slice(0, half).join(' · '), names.slice(half).join(' · ')] : [names.join(' · ')];
-      if (!place(g, taken, gx, gy, rows, 'ch-tick ch-meetname', 14, W, H)) {
-        // No room around the Sun: under the year, joined to the planets by a leader line.
-        rows.forEach((r, i) => text(g, 14, 76 + i * 17, r, 'ch-tick ch-meetname', 'start'));
-        el('line', { x1: gx, y1: gy, x2: 22, y2: 76 + rows.length * 17 - 8, class: 'ch-leader' }, g);
+    // The planets met so far: each name under its dot, then all of them under the Sun.
+    const name = (planet: string) => t.charts[planet as 'jupiter'];
+    const crowded = spots.some((a, i) => spots.some((b, j) => j > i && Math.abs(a.x - b.x) < (small ? 64 : 84) && Math.abs(a.y - b.y) < 18));
+    if (!crowded && s * 5 > 22) {
+      for (const p of spots) {
+        text(g, p.x, p.y + 20, name(p.planet), 'ch-tick ch-meetname', 'middle').style.fontSize = `${SIZE}px`;
+        if (!small) text(g, p.x, p.y + 35, [...new Set(p.years)].sort().join(' · '), 'ch-tick', 'middle').style.fontSize = '11px';
       }
-    } else for (const p of spots) place(g, taken, p.x, p.y, `${p.planet} · ${p.years}`, 'ch-tick ch-meetname', 14, W, H);
-    if (k >= 1) {
-      // Each destination as a block beside its probe, where it covers no path and no dot.
-      block(g, taken, t.charts.heading1, heads.v1, W, H);
-      block(g, taken, t.charts.heading2, heads.v2, W, H);
+    } else if (spots.length) {
+      const names = spots.map((p) => name(p.planet)), y = Math.min(H - 34, cy + Math.max(24, 30.1 * s * Math.sin(tilt) + 20));
+      const rows = names.length > 2 ? [names.slice(0, 2), names.slice(2)] : [names];
+      rows.forEach((r, i) => { text(g, cx, y + i * SIZE * 1.35, r.join(' · '), 'ch-tick ch-meetname', 'middle').style.fontSize = `${SIZE - 1}px`; });
     }
-    if (helio) place(g, taken, cx + 120 * s * 0.7, cy + 120 * s * Math.sin(tilt) * 0.72, t.charts.heliopause, 'ch-tick', 14, W, H);
-    text(g, 14, 40, String(Math.floor(year)), 'ch-big');
+    if (wind < half * 1.3) {
+      const e = text(g, cx, cy - wind + (small ? 18 : 24), t.charts.heliopause, 'ch-tick ch-windname', 'middle');
+      e.style.fontSize = `${SIZE - 1}px`;
+      e.setAttribute('opacity', String(Math.min(1, Math.max(0, (half * 1.3 - wind) / (half * 0.3)))));
+    }
+    for (const key of ['v1', 'v2'] as const) {
+      const [hx, hy] = heads[key], n = key === 'v1' ? 1 : 2, x = Math.min(hx + (small ? 20 : 36), W - (small ? 74 : 96));
+      const part = el('g', { class: `ch-${key}` }, g);
+      // The first probe's words start above it and the second's below, so that they stay apart.
+      const today = t.charts.probeNow(n, num(d[key].au, 0), num(d[key].lightHours, 2)).split(' · ').slice(1);
+      const facts = small ? today : [today.join(' · ')], way = small ? [] : rowsOf(n === 1 ? t.charts.heading1 : t.charts.heading2, W - x - 4, 12).slice(0, 4);
+      const tall = SIZE * 1.4 * facts.length + 16.5 * way.length + 8;
+      const top = Math.min(H - tall, Math.max(16, n === 1 ? hy - (small ? 4 : 10) : hy + (small ? 4 : 10)));
+      const title = text(part, x, top, `Voyager ${n}`, 'ch-label', 'start');
+      title.style.fontSize = `${small ? 15 : 19}px`;
+      title.setAttribute('fill', COL[key]);
+      if (k < 1) continue;
+      // Here, today: its distance; then, where there is room, the way it is heading.
+      const more = el('g', { class: 'ch-bar ch-here' }, part);
+      let y = top + SIZE * 1.45;
+      for (const r of facts) { const e = text(more, x, y, r, 'ch-legend', 'start'); e.style.fontSize = `${SIZE}px`; y += SIZE * 1.4; }
+      for (const r of way) { const e = text(more, x, y + 2, r, 'ch-dest', 'start'); e.style.fontSize = '12px'; y += 16.5; }
+    }
+    const big = text(g, small ? W - 2 : 0, small ? H - 4 : 26, String(Math.floor(year)), 'ch-big', small ? 'end' : 'start');
+    big.style.fontSize = small ? '20px' : '28px';
+    if (small && k >= 1) big.remove();
     if (k < 1) requestAnimationFrame(draw);
   };
   requestAnimationFrame(draw);

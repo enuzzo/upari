@@ -5,6 +5,7 @@ import {
 import { lonLatToVec } from './astro';
 import { hexToLinear } from './palettes';
 import { liftGLSL, type EarthUniforms } from './earth';
+import { getJson } from './fresh';
 
 // Lines on the globe: the boundaries of the tectonic plates as ribbons of light that follow
 // the relief, and the air routes as arcs that rise from one airport and come down on another.
@@ -20,7 +21,7 @@ export interface Plates {
 }
 
 export async function loadPlates(u: EarthUniforms): Promise<Plates> {
-  const d = await (await fetch('earth/plates.json')).json() as { km: [number, number, number]; steps: [number, number, number, number, number][] };
+  const d = await getJson('earth/plates.json') as { km: [number, number, number]; steps: [number, number, number, number, number][] };
   const n = d.steps.length;
   const a = new Float32Array(n * 3), b = new Float32Array(n * 3), tint = new Float32Array(n * 3), uvA = new Float32Array(n * 2), uvB = new Float32Array(n * 2);
   const v = new Vector3();
@@ -96,12 +97,14 @@ export interface Airways {
   airports: Airport[];
   count: number;
   longest: { km: number; a: Airport; b: Airport };
+  /** The longest route again, as a thread with a pulse that flies it: for when it is told alone. */
+  far: { mesh: Mesh; material: ShaderMaterial };
   asOf: string;
 }
 
 /** Every route as a great-circle arc, the short hops first when the story draws them. */
 export async function loadAirways(): Promise<Airways> {
-  const d = await (await fetch('statistics/airways.json')).json() as {
+  const d = await getJson('statistics/airways.json') as {
     asOf: string; count: number; routes: number[]; longest: { km: number; a: number; b: number };
     airports: [number, number, number, string, string, string][];
   };
@@ -164,7 +167,18 @@ export async function loadAirways(): Promise<Airways> {
   lines.frustumCulled = false;
   lines.renderOrder = 4;
   lines.visible = false;
-  return { lines, material, airports, count: d.count, longest: { km: d.longest.km, a: airports[d.longest.a], b: airports[d.longest.b] }, asOf: d.asOf };
+  const t: Threads = { a: [], b: [], km: [], info: [], tint: [] };
+  const va = vec[d.longest.a], vb = vec[d.longest.b], w = Math.acos(Math.min(1, Math.max(-1, va.dot(vb))));
+  for (let k = 0; k < 90; k++) {
+    at(va, vb, w, k / 90, p); at(va, vb, w, (k + 1) / 90, q);
+    t.a.push(p.x, p.y, p.z); t.b.push(q.x, q.y, q.z);
+    t.km.push(w * 6371 * k / 90, w * 6371 * (k + 1) / 90);
+    t.info.push(0, 0, 0);
+    t.tint.push(1.0, 0.74, 0.40);
+  }
+  const far = threadMesh(t, 3, 5200, 1.25);
+  far.mesh.renderOrder = 5;
+  return { lines, material, far, airports, count: d.count, longest: { km: d.longest.km, a: airports[d.longest.a], b: airports[d.longest.b] }, asOf: d.asOf };
 }
 
 export interface Cable { id: string; name: string; km: number | null; year: number | null; planned: boolean; landings: number; lines: [number, number][][] }
@@ -241,7 +255,7 @@ function threadMesh(t: Threads, width: number, spacing: number, gain = 1, flash 
         float pulse = exp(-ph * 26.0) * 1.6;
         float flash = 1.0 + 3.0 * exp(-vBorn * uFlash);
         // Others dimmed when one is singled out; the one singled out keeps all its light.
-        float dim = vFocus < -0.5 ? 0.14 : vFocus > 0.5 ? 1.0 / max(uGain, 0.2) : 1.0;
+        float dim = vFocus < -0.5 ? 0.3 : vFocus > 0.5 ? 1.0 / max(uGain, 0.2) : 1.0;
         vec3 col = (vColor * (0.32 + pulse) * flash + vec3(1.0, 0.9, 0.75) * pulse * 0.35) * dim * uGain;
         gl_FragColor = vec4(col * edge * smoothstep(0.0, 0.14, vFace) * uOpacity, 1.0);
       }`,
@@ -259,7 +273,7 @@ function threadMesh(t: Threads, width: number, spacing: number, gain = 1, flash 
  * cable appears in the year it came into service (`uYear`); one can be singled out (`uFocus`).
  */
 export async function loadCables(): Promise<Cables> {
-  const d = await (await fetch('statistics/cables.json')).json() as { retrieved: string; landings: [number, number][]; cables: (Cable & { color: string })[] };
+  const d = await getJson('statistics/cables.json') as { retrieved: string; landings: [number, number][]; cables: (Cable & { color: string })[] };
   const t: Threads = { a: [], b: [], km: [], info: [], tint: [] };
   const p = new Vector3(), q = new Vector3();
   d.cables.forEach((c, index) => {
@@ -291,7 +305,7 @@ export async function loadCables(): Promise<Cables> {
       }
     }
   });
-  const { mesh, material } = threadMesh(t, 1.7, 2600);
+  const { mesh, material } = threadMesh(t, 2.0, 2600, 1.45);
   return { mesh, material, list: d.cables, landings: d.landings, retrieved: d.retrieved };
 }
 
@@ -315,7 +329,7 @@ export interface Strikes {
  * incidents between the same two states fan out at slightly different heights.
  */
 export async function loadStrikes(): Promise<Strikes> {
-  const d = await (await fetch('statistics/cyberwar.json')).json() as {
+  const d = await getJson('statistics/cyberwar.json') as {
     retrieved: string; states: [string, number, number, number][]; incidents: [number, number, number, number, number, string][];
   };
   const states = d.states.map(([iso, cow, lon, lat]) => ({ iso, cow, lon, lat }));
@@ -354,7 +368,7 @@ export async function loadStrikes(): Promise<Strikes> {
     }
   });
   // Dozens of arcs share a path between the same two states: each alone is faint.
-  const { mesh, material } = threadMesh(t, 1.4, 4200, 0.45);
+  const { mesh, material } = threadMesh(t, 1.7, 4200, 0.45);
   return { mesh, material, states, list, retrieved: d.retrieved };
 }
 
@@ -378,7 +392,7 @@ export interface Trade {
  * `info.y`, so one can be singled out.
  */
 export async function loadTrade(): Promise<Trade> {
-  const d = await (await fetch('statistics/trade.json')).json() as {
+  const d = await getJson('statistics/trade.json') as {
     year: number; total: number; retrieved: string; places: [string, number, number][];
     goods: { key: string; value: number; tonnes: number; routes: number; lead: [string, number][]; flows: [number, number, number, number][] }[];
   };
@@ -434,7 +448,7 @@ export interface Journeys {
  * Birds fly a little above the sea; whales, turtles and seals stay on it.
  */
 export async function loadJourneys(): Promise<Journeys> {
-  const d = await (await fetch('statistics/migrations.json')).json() as {
+  const d = await getJson('statistics/migrations.json') as {
     retrieved: string; days: number;
     species: (Journeys['species'][number] & { tracks: { id: string; pts: [number, number, number][] }[] })[];
   };

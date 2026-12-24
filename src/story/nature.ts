@@ -1,7 +1,7 @@
 import type { Globe } from '../engine/globe';
 import { DATA, type DataId } from '../engine/layers';
 import { PALETTES } from '../engine/palettes';
-import { legend, signed, titled, type Beat, type Chapter, type Legend } from './chapters';
+import { heart, legend, signed, titled, type Beat, type Chapter, type Legend } from './chapters';
 import { JOURNEY_COLORS } from '../engine/lines';
 import { loadCountries, placeBelow } from './geo';
 import { climate } from './charts';
@@ -266,7 +266,7 @@ export const NATURE: Chapter[] = titled([
     },
     beats: async () => [
       { shot: { lon: -57, lat: -9, dist: 1.35 }, seconds: 4, drift: 1.4, hold: 2.6 },
-      { shot: { lon: 110, lat: 0, dist: 1.5 }, seconds: 4, drift: 2, part: 1 },
+      { shot: { lon: 23, lat: -4, dist: 1.4 }, seconds: 4, drift: 1.2, part: 1 },
     ],
   },
   {
@@ -377,7 +377,8 @@ export const NATURE: Chapter[] = titled([
       };
     },
     beats: async () => [
-      { shot: { lon: -14, lat: 18, dist: 1.9 }, seconds: 4, drift: 1.4, hold: 1.2 },
+      // Off the coast of Africa, where the desert goes to sea.
+      { shot: { lon: -16, lat: 13, dist: 1.0, tilt: 40, heading: -28 }, seconds: 4, drift: 1.4, hold: 1.2 },
       { shot: { lon: 60, lat: 22, dist: 3.1 }, seconds: 4, drift: 2, part: 1 },
     ],
   },
@@ -450,7 +451,7 @@ export const NATURE: Chapter[] = titled([
     mood: 'grave', sound: 'waves',
     look: { ...LOOK, dim: 0.72, desat: 0.75, spots: 'slicks', spotReplay: 6, bloom: 1.2 },
     duration: 12, impact: 'soft', hero: 0,
-    legend: legend([[0, '#7fd6d0'], [1, '#d48bff']], 'slicks'),
+    legend: legend([[0, '#4fc3d9'], [1, '#d86fd0']], 'slicks'),
     narrate: async () => {
       const s = await slickStats();
       return t.petrolio.narrate({ count: num(s.count), km2: num(s.km2), top: s.top });
@@ -468,7 +469,7 @@ export const NATURE: Chapter[] = titled([
       };
     },
     beats: async () => [
-      { shot: { lon: 52, lat: 24, dist: 1.8 }, seconds: 4, drift: 1.4, hold: 2.4 },
+      { shot: { lon: 52, lat: 23, dist: 1.05, tilt: 26 }, seconds: 4, drift: 1.4, hold: 2.4 },
       { shot: { lon: 80, lat: 14, dist: 2.9 }, seconds: 4, drift: 2, part: 1 },
     ],
   },
@@ -500,10 +501,14 @@ export const NATURE: Chapter[] = titled([
         source: t.coralli.source,
       };
     },
-    beats: async () => [
-      { shot: { lon: 149, lat: -17, dist: 1.3 }, seconds: 4, drift: 1.4, hold: 1.2 },
-      { shot: { lon: 162, lat: -6, dist: 2.9 }, seconds: 4, drift: 2, part: 1 },
-    ],
+    beats: async (g) => {
+      // The Great Barrier Reef with the ocean beside it, then the seas where the heat has lasted longest.
+      const hot = await heart(g, 'coral', 4);
+      return [
+        { shot: { lon: 166, lat: -14, dist: 1.7, tilt: 12 }, seconds: 4, drift: 1.4, hold: 1.2 },
+        { shot: { lon: hot.lon, lat: hot.lat * 0.8, dist: 2.3 }, seconds: 5, drift: 1.6, part: 1 },
+      ];
+    },
   },
   {
     id: 'acido',
